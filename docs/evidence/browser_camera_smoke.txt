@@ -1,0 +1,35 @@
+# Browser-camera end-to-end check (2026-11-24T07:38:25Z): scripts/browser_camera_smoke.py against the dev server; Chromium 156.0.8078.73 built on Ubuntu 24.04.5 LTS with --use-fake-device-for-media-stream playing data/samples/video/synthetic_walkthrough.mp4 (MJPEG, 30 fps) as the camera
+PASS  login as admin -> 200
+PASS  detector and face models loaded
+PASS  sample person SYN-A001 is enrolled
+PASS  create browser camera BRWS-073826 -> 201
+PASS  fake capture file prepared (47.0 MB MJPEG, 30 fps)
+PASS  signed in through the login form
+PASS  Live monitoring shows 'Share this device's camera' for the browser camera
+PASS  relay started: badge 'Relaying · 0 sent · 0 received · 0 analysed'
+      relaying: 'Relaying · 40 sent · 30 received · 19 analysed' {'state': 'running', 'fps': 6.46, 'latency_ms': 139.3, 'frames_processed': 29, 'active_tracks': 1}
+      relaying: 'Relaying · 80 sent · 70 received · 55 analysed' {'state': 'running', 'fps': 6.48, 'latency_ms': 147.2, 'frames_processed': 62, 'active_tracks': 2}
+      relaying: 'Relaying · 121 sent · 120 received · 95 analysed' {'state': 'running', 'fps': 6.95, 'latency_ms': 119.0, 'frames_processed': 95, 'active_tracks': 1}
+      relaying: 'Relaying · 169 sent · 160 received · 128 analysed' {'state': 'running', 'fps': 6.54, 'latency_ms': 141.6, 'frames_processed': 135, 'active_tracks': 2}
+      relaying: 'Relaying · 209 sent · 200 received · 153 analysed' {'state': 'running', 'fps': 5.27, 'latency_ms': 179.1, 'frames_processed': 153, 'active_tracks': 1}
+      relaying: 'Relaying · 249 sent · 240 received · 176 analysed' {'state': 'running', 'fps': 6.1, 'latency_ms': 161.8, 'frames_processed': 184, 'active_tracks': 2}
+      relaying: 'Relaying · 290 sent · 280 received · 210 analysed' {'state': 'running', 'fps': 6.97, 'latency_ms': 110.1, 'frames_processed': 219, 'active_tracks': 3}
+      relaying: 'Relaying · 330 sent · 320 received · 249 analysed' {'state': 'running', 'fps': 7.77, 'latency_ms': 101.1, 'frames_processed': 257, 'active_tracks': 2}
+      relaying: 'Relaying · 370 sent · 360 received · 271 analysed' {'state': 'running', 'fps': 4.64, 'latency_ms': 202.3, 'frames_processed': 276, 'active_tracks': 2}
+      relaying: 'Relaying · 410 sent · 400 received · 288 analysed' {'state': 'running', 'fps': 3.79, 'latency_ms': 276.4, 'frames_processed': 294, 'active_tracks': 2}
+PASS  camera runtime state is running while relaying (running)
+PASS  frames relayed from the page: 410 sent, 400 received by the server
+PASS  server accepted the relayed frames (received >= 90% of sent; acks every 10 frames)
+PASS  badge 'analysed' (288) is real pipeline output, not ahead of the server runtime count (294)
+      pipeline analysed 294 of 400 received frames (74%); the rest were superseded by newer frames while the CPU was busy
+      screenshot: docs/screenshots/15-live-browser-camera.png
+PASS  'Stop relaying' stopped the camera (state stopped)
+PASS  camera 'Stop' button also ended the page's relay (no 'Relaying' badge, camera stopped)
+PASS  no console errors, page errors or server errors
+      events: 26 {'track_exited': 10, 'face_recognized': 5, 'track_entered': 10, 'face_unknown': 1} source_mode: {'live'}
+PASS  live events stored for the browser camera
+      sightings: 10 recognized: [('SYN-A001', 0.877), ('SYN-B001', 0.819), ('SYN-A001', 0.637), ('SYN-A001', 0.888), ('SYN-A001', 0.881)]
+PASS  enrolled person SYN-A001 recognized from browser-relayed frames
+BROWSER CAMERA SMOKE: ALL CHECKS PASSED
+      cleanup: deleted temporary camera BRWS-073826 -> 200 {'deleted': True, 'events_deleted': 26}
+EXIT=0

@@ -1,0 +1,40 @@
+# --- secrets and local configuration
+.env
+.env.*
+!.env.example
+.secrets/
+**/.secrets/
+
+# --- Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# --- runtime data (database, uploads, encrypted evidence, generated reports)
+backend/data/
+data/runtime/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite3
+
+# --- model weights (download with `python -m app.cli download-models`)
+backend/models/
+*.pt
+*.onnx
+
+# --- Node / frontend build
+node_modules/
+client/dist/
+*.tsbuildinfo
+
+# --- tooling
+.DS_Store
+*.log
+.idea/
+.vscode/

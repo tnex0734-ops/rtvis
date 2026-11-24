@@ -1,0 +1,84 @@
+import { lazy, Suspense, type ReactNode } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Toaster } from "sonner";
+import { AuthProvider, useAuth } from "./auth/AuthProvider";
+import { AppLayout } from "./components/Layout";
+import { Spinner } from "./components/ui";
+import LoginPage from "./pages/Login";
+import { EventStreamProvider } from "./realtime/EventStream";
+
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const LiveMonitoring = lazy(() => import("./pages/LiveMonitoring"));
+const People = lazy(() => import("./pages/People"));
+const PersonProfile = lazy(() => import("./pages/PersonProfile"));
+const Sightings = lazy(() => import("./pages/Sightings"));
+const Trace = lazy(() => import("./pages/Trace"));
+const Reports = lazy(() => import("./pages/Reports"));
+const Cameras = lazy(() => import("./pages/Cameras"));
+const SettingsPage = lazy(() => import("./pages/Settings"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+
+function FullScreenLoader() {
+  return (
+    <div className="flex h-full items-center justify-center">
+      <Spinner label="Loading rtvis" />
+    </div>
+  );
+}
+
+function Protected({ children }: { children: ReactNode }) {
+  const { user, ready } = useAuth();
+  const location = useLocation();
+  if (!ready) return <FullScreenLoader />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  return <>{children}</>;
+}
+
+function Page({ children }: { children: ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="py-16 text-center">
+          <Spinner />
+        </div>
+      }
+    >
+      {children}
+    </Suspense>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <EventStreamProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            element={
+              <Protected>
+                <AppLayout />
+              </Protected>
+            }
+          >
+            <Route index element={<Page><Dashboard /></Page>} />
+            <Route path="live" element={<Page><LiveMonitoring /></Page>} />
+            <Route path="people" element={<Page><People /></Page>} />
+            <Route path="people/:id" element={<Page><PersonProfile /></Page>} />
+            <Route path="sightings" element={<Page><Sightings /></Page>} />
+            <Route path="trace" element={<Page><Trace /></Page>} />
+            <Route path="reports" element={<Page><Reports /></Page>} />
+            <Route path="cameras" element={<Page><Cameras /></Page>} />
+            <Route path="settings" element={<Page><SettingsPage /></Page>} />
+            <Route path="*" element={<Page><NotFound /></Page>} />
+          </Route>
+        </Routes>
+        <Toaster
+          theme="dark"
+          position="bottom-right"
+          toastOptions={{ classNames: { toast: "!bg-ink-850 !border-ink-600 !text-ink-100", description: "!text-ink-300" } }}
+        />
+      </EventStreamProvider>
+    </AuthProvider>
+  );
+}

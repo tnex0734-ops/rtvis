@@ -1,0 +1,17 @@
+# MediaMTX test server for scripts/rtsp_smoke.py: RTSP only, one user with publish/read rights.
+rtmp: no
+hls: no
+webrtc: no
+srt: no
+rtspAddress: :8554
+authInternalUsers:
+  - user: rtvis
+    pass: streampw
+    ips: []
+    permissions:
+      - action: publish
+        path:
+      - action: read
+        path:
+paths:
+  all_others:

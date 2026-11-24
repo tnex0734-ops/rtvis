@@ -1,0 +1,18 @@
+# UI smoke: scripts/capture_screenshots.py against the dev server (2026-11-24T07:37:09Z), Chromium 156.0.8078.73 built on Ubuntu 24.04.5 LTS, models loaded
+saved 02-dashboard.png
+saved 03-live-monitoring.png
+saved 04-registered-individuals.png
+saved 05-individual-profile.png
+saved 06-sighting-history.png
+saved 07-search-trace.png
+saved 08-reports.png
+saved 09-camera-management.png
+saved 10-settings-processing.png
+saved 11-settings-system.png
+saved 12-settings-audit.png
+saved 13-settings-admins.png
+empty-state check: /trace roll_number=NO-SUCH-ROLL-000 shows 'No sightings found' with guidance, 0 rows
+saved 14-dashboard-tablet.png
+
+No console errors, page errors or server errors.
+EXIT=0

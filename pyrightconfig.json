@@ -1,0 +1,8 @@
+{
+  "venvPath": "backend",
+  "venv": ".venv",
+  "extraPaths": ["backend"],
+  "include": ["backend/app", "backend/tests", "backend/alembic", "scripts"],
+  "exclude": ["**/node_modules", "backend/.venv", "client"],
+  "reportMissingModuleSource": "none"
+}

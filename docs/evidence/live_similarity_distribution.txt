@@ -1,0 +1,10 @@
+# Real (source_mode=live) face comparisons stored by the pipeline in the development database
+# while repeatedly processing data/samples/video/synthetic_walkthrough.mp4 (camera SAMPLE-WALK),
+# InsightFace buffalo_l on CPU, threshold 0.45. Query: face_recognition_records grouped by result and person.
+# 'unknown' rows are faces whose best similarity to every enrolled template stayed below the threshold
+# (fictional person C, who is not enrolled, plus partial or blurred faces).
+# extracted 2026-11-24T06:26:14+00:00; records: 3461; time span 2026-11-23 12:32:55.098997 .. 2026-11-24 06:00:47.364763
+camera       result   person        n    min    p05 median    max low-light
+SAMPLE-WALK  matched  SYN-A001    486  0.753  0.757  0.903  0.913       242
+SAMPLE-WALK  matched  SYN-B001    244  0.803  0.817  0.821  0.828         0
+SAMPLE-WALK  unknown  -          2731  0.167  0.177  0.194  0.219         0

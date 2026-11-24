@@ -1,0 +1,45 @@
+flowchart LR
+  subgraph Browser["Browser (React + TypeScript SPA)"]
+    UI["10 pages<br/>Dashboard · Live · People · Profile<br/>Sightings · Trace · Reports · Cameras · Settings"]
+    CAM["Operator webcam<br/>(getUserMedia, opt-in)"]
+  end
+
+  subgraph API["FastAPI process (single uvicorn worker)"]
+    REST["REST /api/*<br/>Bearer session tokens + RBAC"]
+    WS["WebSockets /ws/*<br/>single-use tickets"]
+    SPA["Static SPA<br/>client/dist"]
+    subgraph Workers["Camera workers (1 thread per running camera)"]
+      SRC["Sources<br/>webcam · RTSP/HTTP · upload · browser relay · DEMO"]
+      DET["YOLOv8 + ByteTrack<br/>(Ultralytics, per worker)"]
+      TRK["TrackManager<br/>entry/exit · grace period · identity cache"]
+      FACE["InsightFace buffalo_l<br/>SCRFD + ArcFace on ONNX Runtime"]
+      MATCH["FaceMatcher<br/>cosine similarity vs. authorized templates"]
+      LOG["TraceLogger<br/>events · sightings · sessions · face records"]
+    end
+    BUS["EventBus (pub/sub)"]
+    SVC["Services<br/>query · reports (CSV/PDF) · retention · seed · audit"]
+  end
+
+  subgraph Storage["Storage"]
+    DB[("SQLite (local) or PostgreSQL<br/>SQLAlchemy 2 + Alembic<br/>12 tables")]
+    FS[["DATA_DIR<br/>uploads · encrypted evidence · reports · .secrets"]]
+    MODELS[["MODEL_DIR<br/>yolov8n.pt · buffalo_l ONNX"]]
+  end
+
+  UI -- "HTTPS JSON" --> REST
+  UI -- "events + frame stream" --> WS
+  CAM -- "JPEG frames" --> WS
+  WS -- "relay" --> SRC
+  SRC --> DET --> TRK
+  TRK -- "confirmed person tracks" --> FACE --> MATCH --> TRK
+  TRK --> LOG
+  LOG --> DB
+  LOG -- "encrypted crops" --> FS
+  LOG --> BUS
+  Workers -- "annotated JPEG + overlay JSON" --> WS
+  BUS --> WS
+  REST --> SVC --> DB
+  SVC --> FS
+  DET -.-> MODELS
+  FACE -.-> MODELS
+  REST --> SPA

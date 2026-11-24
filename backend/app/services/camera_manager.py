@@ -1,0 +1,443 @@
+"""Camera workers: capture -> detect/track -> face analysis -> events -> live stream.
+
+Each enabled camera runs in its own thread, isolated from API request handling, so a
+failing camera cannot crash the API. Workers publish the most recent JPEG frame plus
+overlay metadata (boxes, labels, confidences, track IDs, identities) to authenticated
+WebSocket subscribers.
+"""
+
+from __future__ import annotations
+
+import logging
+import secrets
+import threading
+import time
+from collections import deque
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Any
+
+import numpy as np
+
+from ..config import get_settings
+from ..database import SessionLocal, utcnow
+from ..models import Camera, Person
+from ..security import decrypt_text, redact_text
+from ..settings_store import get_runtime_settings
+from ..vision.demo import DEMO_MODEL_NAME
+from ..vision.detector import VisionUnavailable
+from ..vision.registry import VISION
+from ..vision.tracker import TrackManager
+from ..vision.types import FaceObservation, MatchResult, encode_jpeg, person_head_crop, resize_max_width
+from .camera_sources import BrowserRelaySource, CameraSpec, DemoSource, FrameSource, SourceError, build_source
+from .event_service import TraceLogger
+from .evidence import BUS
+
+log = logging.getLogger("rtvis.camera")
+
+MAX_FACES_PER_FRAME = 3
+STREAM_MAX_WIDTH = 960
+
+
+@dataclass
+class LiveFrame:
+    seq: int
+    jpeg: bytes
+    meta: dict[str, Any]
+
+
+@dataclass
+class WorkerStats:
+    state: str = "starting"
+    message: str | None = None
+    started_at: datetime | None = None
+    frames_processed: int = 0
+    fps: float | None = None
+    latency_ms: float | None = None
+    active_tracks: int = 0
+    counts: dict[str, int] = field(default_factory=dict)
+    last_frame_at: float | None = None
+
+
+def load_spec(camera: Camera) -> CameraSpec:
+    target: str | int | None = None
+    if camera.source_uri_encrypted:
+        raw = decrypt_text(camera.source_uri_encrypted)
+        target = int(raw) if camera.source_type == "webcam" else raw
+    return CameraSpec(
+        id=camera.id,
+        camera_code=camera.camera_code,
+        name=camera.name,
+        source_type=camera.source_type,
+        target=target,
+        loop_video=camera.loop_video,
+        is_demo=camera.is_demo or camera.source_type == "demo",
+    )
+
+
+class CameraWorker(threading.Thread):
+    def __init__(self, spec: CameraSpec, manager: "CameraManager") -> None:
+        super().__init__(name=f"camera-{spec.camera_code}", daemon=True)
+        self.spec = spec
+        self.manager = manager
+        self.stop_event = threading.Event()
+        self.run_id = secrets.token_hex(3)
+        self.mode = "demo" if spec.is_demo else "live"
+        self.tracks = TrackManager(spec.camera_code, self.run_id)
+        self.logger = TraceLogger(spec.id, spec.camera_code, self.mode)
+        self.stats = WorkerStats(started_at=utcnow())
+        self.source: FrameSource | None = None
+        self._frame_lock = threading.Condition()
+        self._latest: LiveFrame | None = None
+        self._seq = 0
+        self._times: deque[float] = deque(maxlen=30)
+        self._latencies: deque[float] = deque(maxlen=30)
+        self._frame_index = 0
+        self._demo_people: dict[str, tuple[str, str, str]] = {}
+
+    # ------------------------------------------------------------ public
+
+    def stop(self) -> None:
+        self.stop_event.set()
+        with self._frame_lock:
+            self._frame_lock.notify_all()
+
+    def latest(self) -> LiveFrame | None:
+        return self._latest
+
+    def wait_frame(self, after_seq: int, timeout: float = 2.0) -> LiveFrame | None:
+        with self._frame_lock:
+            if self._latest is None or self._latest.seq <= after_seq:
+                self._frame_lock.wait(timeout)
+            frame = self._latest
+        if frame is None or frame.seq <= after_seq:
+            return None
+        return frame
+
+    def push_browser_frame(self, jpeg: bytes) -> bool:
+        if isinstance(self.source, BrowserRelaySource):
+            return self.source.push(jpeg)
+        return False
+
+    def snapshot(self) -> dict[str, Any]:
+        s = self.stats
+        return {
+            "running": self.is_alive() and not self.stop_event.is_set(),
+            "state": s.state,
+            "message": s.message,
+            "fps": s.fps,
+            "latency_ms": s.latency_ms,
+            "frames_processed": s.frames_processed,
+            "active_tracks": s.active_tracks,
+            "mode": self.mode,
+            "started_at": s.started_at.isoformat() if s.started_at else None,
+            "counts": dict(s.counts),
+        }
+
+    # ------------------------------------------------------------ lifecycle
+
+    def _set_state(self, state: str, message: str | None = None, *, persist: bool = True) -> None:
+        changed = state != self.stats.state or message != self.stats.message
+        self.stats.state = state
+        self.stats.message = redact_text(message) if message else None
+        if not changed:
+            return
+        if persist:
+            status = {
+                "running": "online",
+                "connecting": "connecting",
+                "loading_models": "connecting",
+                "reconnecting": "reconnecting",
+                "error": "error",
+                "completed": "offline",
+                "stopped": "offline",
+                "waiting_for_browser": "connecting",
+            }.get(state, state)
+            try:
+                with SessionLocal() as db:
+                    camera = db.get(Camera, self.spec.id)
+                    if camera is not None:
+                        camera.status = status
+                        camera.last_error = self.stats.message if state in {"error", "reconnecting"} else None
+                        if state == "running":
+                            camera.last_seen_at = utcnow()
+                        db.commit()
+            except Exception:  # pragma: no cover - db contention
+                log.exception("Could not persist camera status")
+        BUS.publish({"type": "camera_status", "camera_id": self.spec.id, "data": self.snapshot()})
+        if state in {"error", "reconnecting"}:
+            log.warning("Camera %s %s: %s", self.spec.camera_code, state, self.stats.message)
+        else:
+            log.info("Camera %s state=%s", self.spec.camera_code, state)
+
+    def run(self) -> None:  # noqa: C901 - main loop is intentionally linear
+        tracker = None
+        try:
+            if self.mode == "live":
+                self._set_state("loading_models", "Loading YOLOv8 and InsightFace models")
+                tracker = VISION.new_tracker()
+                VISION.face_analyzer()
+                VISION.get_matcher()
+            else:
+                self._load_demo_people()
+            reconnect_delay = get_settings().camera_reconnect_seconds
+            while not self.stop_event.is_set():
+                try:
+                    self._set_state("connecting", "Opening source")
+                    self.source = build_source(self.spec, list(self._demo_people))
+                    self.source.open()
+                except SourceError as exc:
+                    if self.spec.source_type == "upload":
+                        self._set_state("error", str(exc))
+                        return
+                    self._set_state("reconnecting", f"{exc} Retrying in {reconnect_delay:.0f}s.")
+                    self.stop_event.wait(reconnect_delay)
+                    continue
+                if isinstance(self.source, BrowserRelaySource):
+                    self._set_state("waiting_for_browser", "Waiting for frames from the operator's browser")
+                outcome = self._process_stream(tracker)
+                self._close_tracks()
+                if self.source is not None:
+                    self.source.close()
+                if outcome == "end":
+                    self._set_state("completed", "Video file finished.")
+                    return
+                if outcome == "stopped":
+                    break
+                if tracker is not None:
+                    tracker.reset()
+                self.tracks = TrackManager(self.spec.camera_code, self.run_id + "r" + secrets.token_hex(1))
+                self._set_state("reconnecting", f"Stream interrupted. Reconnecting in {reconnect_delay:.0f}s.")
+                self.stop_event.wait(reconnect_delay)
+        except VisionUnavailable as exc:
+            self._set_state("error", str(exc))
+        except Exception as exc:  # pragma: no cover - last-resort isolation
+            log.exception("Camera worker %s crashed", self.spec.camera_code)
+            self._set_state("error", f"Worker error: {exc}")
+        finally:
+            self._close_tracks()
+            if self.source is not None:
+                self.source.close()
+            if self.stats.state not in {"error", "completed"}:
+                self._set_state("stopped", None)
+            self.manager._worker_finished(self)
+
+    def _close_tracks(self) -> None:
+        events = self.tracks.close_all(datetime.now(timezone.utc))
+        if events:
+            self.logger.handle(events, None, get_runtime_settings())
+
+    def _load_demo_people(self) -> None:
+        with SessionLocal() as db:
+            people = (
+                db.query(Person)
+                .filter(
+                    Person.is_synthetic.is_(True),
+                    Person.authorization_status == "authorized",
+                    Person.is_active.is_(True),
+                )
+                .all()
+            )
+            self._demo_people = {p.roll_number: (p.id, p.full_name, p.roll_number) for p in people}
+
+    # ------------------------------------------------------------ processing
+
+    def _process_stream(self, tracker) -> str:
+        assert self.source is not None
+        running_announced = False
+        while not self.stop_event.is_set():
+            settings = get_runtime_settings()
+            if not settings.get("processing_enabled", True):
+                self._set_state("stopped", "Processing disabled by the global kill switch.")
+                return "stopped"
+            min_interval = 1.0 / max(1.0, float(settings.get("max_processing_fps", 10.0)))
+            loop_start = time.monotonic()
+            status, frame = self.source.read()
+            if status == "end":
+                return "end"
+            if status == "error":
+                return "error"
+            if status == "wait" or frame is None:
+                if isinstance(self.source, BrowserRelaySource) and self.source.last_push and time.monotonic() - self.source.last_push > 10:
+                    self._set_state("waiting_for_browser", "Browser stream paused")
+                continue
+            if not running_announced or self.stats.state != "running":
+                self._set_state("running", None)
+                running_announced = True
+            frame, _ = resize_max_width(frame, 1280)
+            started = time.perf_counter()
+            self._process_frame(frame, tracker, settings)
+            latency = (time.perf_counter() - started) * 1000
+            self._latencies.append(latency)
+            now_mono = time.monotonic()
+            self._times.append(now_mono)
+            self.stats.frames_processed += 1
+            self.stats.last_frame_at = now_mono
+            if len(self._times) >= 2:
+                span = self._times[-1] - self._times[0]
+                self.stats.fps = round((len(self._times) - 1) / span, 2) if span > 0 else None
+            self.stats.latency_ms = round(sum(self._latencies) / len(self._latencies), 1)
+            elapsed = time.monotonic() - loop_start
+            if elapsed < min_interval:
+                self.stop_event.wait(min_interval - elapsed)
+        return "stopped"
+
+    def _process_frame(self, frame: np.ndarray, tracker, settings: dict) -> None:
+        now = datetime.now(timezone.utc)
+        self._frame_index += 1
+        classes = list(settings.get("object_classes") or ["person"])
+        if self.mode == "live":
+            detections = tracker.track(frame, float(settings["detection_confidence"]), classes)
+        else:
+            assert isinstance(self.source, DemoSource)
+            detections = [d for d in self.source.truth if d.class_name in classes]
+        events = self.tracks.update(
+            detections,
+            now,
+            min_track_frames=int(settings["min_track_frames"]),
+            track_ttl_seconds=float(settings["track_ttl_seconds"]),
+        )
+        cache_seconds = float(settings["identity_cache_seconds"])
+        candidates = self.tracks.face_candidates(
+            self._frame_index,
+            frame_skip=int(settings["frame_skip"]),
+            cache_seconds=cache_seconds,
+            limit=MAX_FACES_PER_FRAME,
+        )
+        threshold = float(settings["recognition_threshold"])
+        for state in candidates:
+            if not state.confirmed:
+                continue
+            if self.mode == "live":
+                observation, match = self._recognize_live(frame, state.bbox, settings, threshold)
+            else:
+                observation, match = self._recognize_demo(state.track_id, state.bbox, threshold)
+            events.extend(
+                self.tracks.apply_face(
+                    state, observation, match, now, self._frame_index, cache_seconds=cache_seconds
+                )
+            )
+        if events:
+            self.logger.handle(events, frame, settings)
+            for event in events:
+                if event.kind in {"track_entered", "object_detected", "face_recognized", "face_unknown"}:
+                    self.stats.counts[event.kind] = self.stats.counts.get(event.kind, 0) + 1
+        self.logger.heartbeat(list(self.tracks.tracks.values()))
+        self.stats.active_tracks = sum(1 for t in self.tracks.tracks.values() if t.confirmed and not t.missing)
+        self._publish_frame(frame, detections, cache_seconds, threshold)
+
+    def _recognize_live(self, frame, bbox, settings, threshold) -> tuple[FaceObservation, MatchResult | None]:
+        analyzer = VISION.face_analyzer()
+        crop, offset = person_head_crop(frame, bbox)
+        observation = analyzer.analyze_crop(
+            crop,
+            offset,
+            min_face=int(settings["face_min_size"]),
+            low_light=bool(settings["low_light_enhancement"]),
+            low_light_threshold=float(settings["low_light_brightness_threshold"]),
+        )
+        if not observation.found or observation.embedding is None:
+            return observation, None
+        match = VISION.get_matcher().match(observation.embedding, threshold, analyzer.model_name)
+        return observation, match
+
+    def _recognize_demo(self, track_id: int, bbox, threshold: float) -> tuple[FaceObservation, MatchResult]:
+        """Scripted DEMO identity: never model output; the threshold rule is still applied."""
+        assert isinstance(self.source, DemoSource)
+        roll, similarity = self.source.identities.get(track_id, (None, 0.2))
+        x1, y1, x2, _ = bbox
+        width = x2 - x1
+        face_box = (x1 + width * 0.25, y1, x2 - width * 0.25, y1 + width * 0.6)
+        observation = FaceObservation(
+            found=True, embedding=None, det_score=None, face_width=int(width * 0.5), face_bbox=face_box, brightness=None
+        )
+        person = self._demo_people.get(roll) if roll else None
+        if person and similarity >= threshold:
+            return observation, MatchResult(True, person[0], person[1], person[2], similarity, threshold, DEMO_MODEL_NAME, "matched")
+        return observation, MatchResult(False, None, None, None, similarity, threshold, DEMO_MODEL_NAME, "unknown")
+
+    def _publish_frame(self, frame: np.ndarray, detections, cache_seconds: float, threshold: float) -> None:
+        small, _ = resize_max_width(frame, STREAM_MAX_WIDTH)
+        try:
+            jpeg = encode_jpeg(small, 72)
+        except ValueError:
+            return
+        height, width = frame.shape[:2]
+        meta = {
+            "camera_id": self.spec.id,
+            "camera_code": self.spec.camera_code,
+            "mode": self.mode,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "width": width,
+            "height": height,
+            "fps": self.stats.fps,
+            "latency_ms": self.stats.latency_ms,
+            "frames_processed": self.stats.frames_processed,
+            "active_tracks": self.stats.active_tracks,
+            "threshold": threshold,
+            "detections": self.tracks.overlay(detections, width, height, cache_seconds),
+        }
+        with self._frame_lock:
+            self._seq += 1
+            self._latest = LiveFrame(self._seq, jpeg, meta)
+            self._frame_lock.notify_all()
+
+
+class CameraManager:
+    def __init__(self) -> None:
+        self._workers: dict[str, CameraWorker] = {}
+        self._lock = threading.RLock()
+
+    def start(self, camera: Camera) -> CameraWorker:
+        settings = get_runtime_settings()
+        if not settings.get("processing_enabled", True):
+            raise RuntimeError("Camera processing is disabled by the global kill switch.")
+        if not camera.enabled:
+            raise RuntimeError("Camera is disabled. Enable it before starting.")
+        with self._lock:
+            existing = self._workers.get(camera.id)
+            if existing is not None and existing.is_alive():
+                return existing
+            worker = CameraWorker(load_spec(camera), self)
+            self._workers[camera.id] = worker
+            worker.start()
+            return worker
+
+    def stop(self, camera_id: str, timeout: float = 5.0) -> bool:
+        with self._lock:
+            worker = self._workers.get(camera_id)
+        if worker is None:
+            return False
+        worker.stop()
+        worker.join(timeout)
+        return True
+
+    def stop_all(self, timeout: float = 5.0) -> int:
+        with self._lock:
+            workers = [w for w in self._workers.values() if w.is_alive()]
+        for worker in workers:
+            worker.stop()
+        for worker in workers:
+            worker.join(timeout)
+        return len(workers)
+
+    def get(self, camera_id: str) -> CameraWorker | None:
+        with self._lock:
+            worker = self._workers.get(camera_id)
+        return worker
+
+    def running(self) -> list[CameraWorker]:
+        with self._lock:
+            return [w for w in self._workers.values() if w.is_alive() and not w.stop_event.is_set()]
+
+    def runtime(self, camera_id: str) -> dict[str, Any]:
+        worker = self.get(camera_id)
+        if worker is None:
+            return {"running": False, "state": "stopped"}
+        return worker.snapshot()
+
+    def _worker_finished(self, worker: CameraWorker) -> None:
+        BUS.publish({"type": "camera_status", "camera_id": worker.spec.id, "data": worker.snapshot()})
+
+
+CAMERAS = CameraManager()

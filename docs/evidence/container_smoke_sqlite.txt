@@ -1,0 +1,32 @@
+PASS  GET /api/health -> 200 {"status":"ok","database":"ok"}
+PASS  SPA index.html served at /
+PASS  SPA fallback for deep link /people/:id
+PASS  manus-routes.json lists 10 pages
+PASS  unauthenticated /api/people -> 401
+PASS  login as admin -> 200
+PASS  POST /api/system/models/load -> 200 {"ok":true,"errors":{},"vision":{"vision_enabled":true,"detector":{"model":"yolov8n.pt","weights_present":true,"state":"ready","error":null,"tracker":"ByteTrack (Ultralytics)"},"face":{"model":"insightface/buffalo_l","weights_present":true,
+      system status: {'environment': 'production', 'database': 'sqlite', 'demo_mode_available': False, 'processing_enabled': True}
+      detector: ready | face: ready
+PASS  SYN-A001 exists with an enrollment
+PASS  camera SAMPLE-WALK exists with an uploaded video
+PASS  start SAMPLE-WALK -> 200 {"id":"619e88c6-741a-46dc-add3-74ce0d2b6f4b","camera_code":"SAMPLE-WALK","name":"Synthetic walkthrough (recorded)","location_label":"Sample corridor","source_ty
+      runtime: {'state': 'running', 'fps': 10.99, 'latency_ms': 2415.3, 'frames_processed': 2, 'active_tracks': 0}
+      runtime: {'state': 'running', 'fps': 9.26, 'latency_ms': 97.2, 'frames_processed': 44, 'active_tracks': 2}
+      runtime: {'state': 'running', 'fps': 8.74, 'latency_ms': 93.6, 'frames_processed': 88, 'active_tracks': 1}
+      runtime: {'state': 'running', 'fps': 9.31, 'latency_ms': 96.3, 'frames_processed': 133, 'active_tracks': 2}
+      runtime: {'state': 'running', 'fps': 7.29, 'latency_ms': 120.4, 'frames_processed': 171, 'active_tracks': 1}
+      runtime: {'state': 'running', 'fps': 6.89, 'latency_ms': 127.6, 'frames_processed': 205, 'active_tracks': 2}
+      runtime: {'state': 'running', 'fps': 7.91, 'latency_ms': 97.0, 'frames_processed': 246, 'active_tracks': 1}
+      runtime: {'state': 'running', 'fps': 7.96, 'latency_ms': 118.3, 'frames_processed': 285, 'active_tracks': 2}
+PASS  stop SAMPLE-WALK -> 200
+      events this run: 16 {'track_exited': 6, 'face_recognized': 3, 'track_entered': 6, 'face_unknown': 1} source_mode: {'live'}
+PASS  pipeline stored detection events
+PASS  all stored events are labelled source_mode=live (real model output)
+      SYN-A001 sightings this run: 2 cosine similarity: [0.907, 0.774]
+PASS  a sighting of the enrolled person SYN-A001 was recorded
+PASS  create report -> 201 {"id":"f2ebe34f-e3f9-4b6c-aeb5-2a9a9a0735a3","title":"Container smoke test","created_at":"2026-11-24T05:54:53.522906Z","created_by_username":"admin","record_cou
+PASS  PDF download (5758 bytes)
+PASS  CSV download (4624 bytes)
+PASS  logout -> 204
+PASS  token rejected after logout -> 401
+CONTAINER SMOKE: ALL CHECKS PASSED

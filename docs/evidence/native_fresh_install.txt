@@ -1,0 +1,117 @@
+# Native fresh-install check (2026-11-24T07:32:41Z): scripts/verify_native_install.sh (README Option 3 on a clean copy of the git-shippable files); Python 3.12.3, node v22.23.4, pnpm 11.25.0
+clean copy: 183 files, 22M
+no .venv, node_modules, dist, database, models or secrets in the copy
+
+### 07:32:42 backend: venv + requirements
+Python 3.12.3
+
+### 07:34:58 python -m app.cli migrate
+Database migrated to head.
+
+### 07:35:00 python -m app.cli download-models --prune
+Downloading YOLO weights to /tmp/rtvis-fresh/backend/models/yolov8n.pt ...
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolov8n.pt to 'yolov8n.pt': 100% ━━━━━━━━━━━━ 6.2MB 239.5MB/s 0.0s
+YOLO weights: /tmp/rtvis-fresh/backend/models/yolov8n.pt (6.2 MB)
+Preparing InsightFace 'buffalo_l' under /tmp/rtvis-fresh/backend/models/insightface (downloads on first use) ...
+download_path: /tmp/rtvis-fresh/backend/models/insightface/models/buffalo_l
+Downloading /tmp/rtvis-fresh/backend/models/insightface/models/buffalo_l.zip from https://github.com/deepinsight/insightface/releases/download/model-zoo/buffalo_l.zip...
+  0%|          | 0/281857 [00:00<?, ?KB/s]  3%|▎         | 7235/281857 [00:00<00:03, 72334.03KB/s]  5%|▌         | 14469/281857 [00:00<00:04, 65673.58KB/s]  7%|▋         | 21077/281857 [00:00<00:05, 48464.97KB/s]  9%|▉         | 26318/281857 [00:00<00:06, 39636.89KB/s] 11%|█         | 30632/281857 [00:00<00:06, 39834.60KB/s] 13%|█▎        | 37459/281857 [00:00<00:05, 47490.99KB/s] 16%|█▌        | 44133/281857 [00:00<00:04, 52494.32KB/s] 18%|█▊        | 49699/281857 [00:01<00:04, 50639.85KB/s] 20%|█▉        | 55547/281857 [00:01<00:04, 52808.82KB/s] 22%|██▏       | 62060/281857 [00:01<00:03, 56300.64KB/s] 25%|██▌       | 71606/281857 [00:01<00:03, 67587.91KB/s] 28%|██▊       | 78927/281857 [00:01<00:02, 69226.74KB/s] 31%|███▏      | 88685/281857 [00:01<00:02, 77563.88KB/s] 34%|███▍      | 96557/281857 [00:01<00:02, 63166.50KB/s] 37%|███▋      | 103381/281857 [00:01<00:02, 62720.02KB/s] 40%|███▉      | 111938/281857 [00:01<00:02, 68694.09KB/s] 42%|████▏     | 119141/281857 [00:02<00:02, 68970.24KB/s] 45%|████▌     | 127687/281857 [00:02<00:02, 73554.41KB/s] 49%|████▊     | 136708/281857 [00:02<00:01, 78287.51KB/s] 51%|█████▏    | 145080/281857 [00:02<00:01, 79854.52KB/s] 55%|█████▍    | 153891/281857 [00:02<00:01, 82259.47KB/s] 58%|█████▊    | 162753/281857 [00:02<00:01, 84128.51KB/s] 61%|██████    | 171624/281857 [00:02<00:01, 85465.16KB/s] 65%|██████▍   | 181832/281857 [00:02<00:01, 90395.58KB/s] 68%|██████▊   | 191917/281857 [00:02<00:00, 93505.59KB/s] 72%|███████▏  | 201938/281857 [00:02<00:00, 95505.45KB/s] 75%|███████▌  | 212161/281857 [00:03<00:00, 97512.14KB/s] 79%|███████▊  | 221929/281857 [00:03<00:00, 94265.45KB/s] 82%|████████▏ | 231390/281857 [00:03<00:00, 83780.32KB/s] 85%|████████▌ | 239995/281857 [00:03<00:00, 77884.77KB/s] 88%|████████▊ | 247991/281857 [00:03<00:00, 73822.21KB/s] 91%|█████████ | 256362/281857 [00:03<00:00, 76402.28KB/s] 94%|█████████▍| 264657/281857 [00:03<00:00, 78176.48KB/s] 98%|█████████▊| 275559/281857 [00:03<00:00, 86798.61KB/s]100%|██████████| 281857/281857 [00:03<00:00, 72838.75KB/s]
+Pruned unused InsightFace files (418 MB freed); kept: det_10g.onnx, w600k_r50.onnx
+InsightFace models ready. NOTE: InsightFace pretrained models are for non-commercial research use only.
+
+### 07:35:14 python -m app.cli check-models
+Detector: OK
+Face analyzer: OK
+{
+  "vision_enabled": true,
+  "inference_device": "auto",
+  "detector": {
+    "model": "yolov8n.pt",
+    "weights_present": true,
+    "state": "ready",
+    "error": null,
+    "tracker": "ByteTrack (Ultralytics)",
+    "device": "cpu"
+  },
+  "face": {
+    "model": "insightface/buffalo_l",
+    "weights_present": true,
+    "state": "ready",
+    "error": null,
+    "runtime": "ONNX Runtime (CPUExecutionProvider)",
+    "templates_loaded": 0,
+    "templates_loaded_at": null
+  },
+  "checked_at": 1795505719.6000507
+}
+
+### 07:35:20 python -m app.cli bootstrap-admin
+========================================================================
+RTVIS first start: created administrator 'admin'
+Initial password (shown once): <redacted>
+Also stored in /tmp/rtvis-fresh/backend/data/.secrets/initial-admin-password (mode 600). Change it under Settings > My account.
+========================================================================
+
+### 07:35:22 client: pnpm install && pnpm build
++ typescript 5.9.3
++ vite 8.3.8
+
+Done in 1.8s using pnpm v11.25.0
+[2mdist/[0m[2massets/[0m[36mui-F_TTUJ37.js                                        [0m[1;2m 71.21 kB[0m[2m │ gzip:  23.89 kB[0m
+[2mdist/[0m[2massets/[0m[36mindex-Bwtk3hNm.js                                     [0m[1;2m275.68 kB[0m[2m │ gzip:  86.08 kB[0m
+[2mdist/[0m[2massets/[0m[36mBarChart-DbVMWXDk.js                                  [0m[1;2m417.32 kB[0m[2m │ gzip: 118.44 kB[0m
+
+✓ built in 785ms
+
+### 07:35:33 run: uvicorn app.main:app --port 3100
+health: {"status":"ok","database":"ok"}
+index.html: HTTP 200
+
+### 07:35:36 scripts/setup_sample_env.py
+person SYN-A001: created
+  enroll SYN-A001: 200 {"person_id":"77b9ed08-5718-48a5-aa83-b08d02bd93b3","accepted":1,"rejected":0,"results":[{"filename":"synthetic_person_a.jpg","accepted":true,"reason":null,"qua
+person SYN-B001: created
+  enroll SYN-B001: 200 {"person_id":"6b522a7e-eee1-4cd4-a38a-78e8fafc2bcd","accepted":1,"rejected":0,"results":[{"filename":"synthetic_person_b.jpg","accepted":true,"reason":null,"qua
+camera SAMPLE-WALK: created
+  upload synthetic_walkthrough.mp4: 200
+camera SAMPLE-PEDS: created
+  upload vtest.avi: 200
+camera BROWSER-01: created
+Done. Open the app, sign in and start a camera from Live monitoring.
+
+### 07:35:39 scripts/container_smoke.py (end-to-end against the native install)
+PASS  GET /api/health -> 200 {"status":"ok","database":"ok"}
+PASS  SPA index.html served at /
+PASS  SPA fallback for deep link /people/:id
+PASS  manus-routes.json lists 10 pages
+PASS  unauthenticated /api/people -> 401
+PASS  login as admin -> 200
+PASS  POST /api/system/models/load -> 200 {"ok":true,"errors":{},"vision":{"vision_enabled":true,"inference_device":"auto","detector":{"model":"yolov8n.pt","weights_present":true,"state":"ready","erro
+      system status: {'environment': 'development', 'database': 'sqlite', 'demo_mode_available': True, 'processing_enabled': True}
+      detector: ready | face: ready
+PASS  SYN-A001 exists with an enrollment
+PASS  camera SAMPLE-WALK exists with an uploaded video
+PASS  start SAMPLE-WALK -> 200 {"id":"b6f3e582-b704-465d-8e0d-cbb0337bd7f1","camera_code":"SAMPLE-WALK","name":"Synthetic walkthrough (recorded)","location_label":"Sample corridor","source_ty
+      runtime: {'state': 'running', 'fps': 7.67, 'latency_ms': 263.8, 'frames_processed': 17, 'active_tracks': 1}
+      runtime: {'state': 'running', 'fps': 9.74, 'latency_ms': 85.3, 'frames_processed': 65, 'active_tracks': 2}
+      runtime: {'state': 'running', 'fps': 9.1, 'latency_ms': 77.5, 'frames_processed': 112, 'active_tracks': 1}
+      runtime: {'state': 'running', 'fps': 8.68, 'latency_ms': 97.9, 'frames_processed': 158, 'active_tracks': 2}
+      runtime: {'state': 'running', 'fps': 6.78, 'latency_ms': 134.7, 'frames_processed': 193, 'active_tracks': 1}
+      runtime: {'state': 'running', 'fps': 7.41, 'latency_ms': 113.3, 'frames_processed': 229, 'active_tracks': 2}
+      runtime: {'state': 'running', 'fps': 8.38, 'latency_ms': 97.7, 'frames_processed': 271, 'active_tracks': 1}
+      runtime: {'state': 'running', 'fps': 7.9, 'latency_ms': 111.3, 'frames_processed': 309, 'active_tracks': 2}
+PASS  stop SAMPLE-WALK -> 200
+      events this run: 16 {'track_exited': 6, 'face_recognized': 3, 'track_entered': 6, 'face_unknown': 1} source_mode: {'live'}
+PASS  pipeline stored detection events
+PASS  all stored events are labelled source_mode=live (real model output)
+      SYN-A001 sightings this run: 2 cosine similarity: [0.912, 0.784]
+PASS  a sighting of the enrolled person SYN-A001 was recorded
+PASS  create report -> 201 {"id":"802f5e43-072c-4bc8-8bfe-3e84f21b3fea","title":"Container smoke test","created_at":"2026-11-24T07:36:22.622966Z","created_by_username":"admin","record_cou
+PASS  PDF download (5772 bytes)
+PASS  CSV download (4624 bytes)
+PASS  logout -> 204
+PASS  token rejected after logout -> 401
+CONTAINER SMOKE: ALL CHECKS PASSED
+
+NATIVE FRESH INSTALL: COMPLETED (copy left in /tmp/rtvis-fresh; delete it when done)
+EXIT=0

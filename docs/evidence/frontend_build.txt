@@ -1,0 +1,7 @@
+# pnpm typecheck && pnpm build (2026-11-24T07:37:47Z), Node v22.23.4, pnpm 11.25.0
+$ tsc --noEmit --pretty false
+TYPECHECK_EXIT=0
+[32m✓[0m 2568 modules transformed.
+[2mdist/[0m[32mindex.html                                                   [0m[1;2m  0.77 kB[0m[2m │ gzip:   0.44 kB[0m
+✓ built in 1.04s
+BUILD_EXIT=0

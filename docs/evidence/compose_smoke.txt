@@ -1,0 +1,72 @@
+# Docker Compose check (2026-11-24T07:30:36Z): scripts/verify_compose.sh with DOCKER='sudo docker', COMPOSE_OVERRIDE=scripts/compose.host-network.yml (this sandbox cannot create Docker bridge networks), RTVIS_PORT=3200; Docker Compose version 2.40.3+ds1-0ubuntu1~24.04.1
+env file: .env.example with POSTGRES_PASSWORD, SECRET_KEY, DATA_ENCRYPTION_KEY and BOOTSTRAP_ADMIN_* filled (values not printed)
+### 07:30:36 docker compose up -d --build
+ rtvis:latest  Built
+ Volume rtvis_pgdata  Created
+ Volume rtvis_rtvis-data  Created
+ Container rtvis-db-1  Created
+ Container rtvis-app-1  Created
+ Container rtvis-db-1  Started
+ Container rtvis-db-1  Healthy
+ Container rtvis-app-1  Started
+### 07:31:38 docker compose ps
+SERVICE   IMAGE                STATUS
+app       rtvis:latest         Up 10 seconds (health: starting)
+db        postgres:16-alpine   Up 16 seconds (healthy)
+health: {"status":"ok","database":"ok"}
+### app startup log (first lines)
+app-1  | Database migrated to head.
+app-1  | Created administrator 'admin' from BOOTSTRAP_ADMIN_* environment variables.
+app-1  | 2026-11-24 07:31:37,028 INFO rtvis.migrations: Database schema is at the latest Alembic revision
+app-1  | INFO:     Application startup complete.
+app-1  | INFO:     Uvicorn running on http://0.0.0.0:3200 (Press CTRL+C to quit)
+### 07:31:38 scripts/setup_sample_env.py
+person SYN-A001: created
+  enroll SYN-A001: 200 {"person_id":"2d4a3b34-47d7-441e-91f8-f6518a7c9fb1","accepted":1,"rejected":0,"results":[{"filename":"synthetic_person_a.jpg","accepted":
+person SYN-B001: created
+  enroll SYN-B001: 200 {"person_id":"49c89a87-91d3-4b37-9106-fa68d6032b93","accepted":1,"rejected":0,"results":[{"filename":"synthetic_person_b.jpg","accepted":
+camera SAMPLE-WALK: created
+  upload synthetic_walkthrough.mp4: 200
+camera SAMPLE-PEDS: created
+  upload vtest.avi: 200
+camera BROWSER-01: created
+Done. Open the app, sign in and start a camera from Live monitoring.
+### 07:31:44 scripts/container_smoke.py
+PASS  GET /api/health -> 200 {"status":"ok","database":"ok"}
+PASS  SPA index.html served at /
+PASS  SPA fallback for deep link /people/:id
+PASS  manus-routes.json lists 10 pages
+PASS  unauthenticated /api/people -> 401
+PASS  login as admin -> 200
+PASS  POST /api/system/models/load -> 200 {"ok":true,"errors":{},"vision":{"vision_enabled":true,"inference_device":"auto","detector":{"model":"yolov8n.pt","weights_present":true,"state":"ready","erro
+      system status: {'environment': 'production', 'database': 'postgresql', 'demo_mode_available': True, 'processing_enabled': True}
+      detector: ready | face: ready
+PASS  SYN-A001 exists with an enrollment
+PASS  camera SAMPLE-WALK exists with an uploaded video
+PASS  start SAMPLE-WALK -> 200 {"id":"e93b0b58-75d7-48c7-9e69-8d97108a7110","camera_code":"SAMPLE-WALK","name":"Synthetic walkthrough (recorded)","location_label":"Sample corridor","source_ty
+      runtime: {'state': 'running', 'fps': 6.1, 'latency_ms': 668.7, 'frames_processed': 7, 'active_tracks': 1}
+      runtime: {'state': 'running', 'fps': 8.17, 'latency_ms': 112.0, 'frames_processed': 50, 'active_tracks': 2}
+      runtime: {'state': 'running', 'fps': 8.92, 'latency_ms': 90.9, 'frames_processed': 95, 'active_tracks': 1}
+      runtime: {'state': 'running', 'fps': 8.57, 'latency_ms': 106.2, 'frames_processed': 137, 'active_tracks': 2}
+      runtime: {'state': 'running', 'fps': 6.43, 'latency_ms': 146.2, 'frames_processed': 170, 'active_tracks': 1}
+      runtime: {'state': 'running', 'fps': 7.53, 'latency_ms': 114.7, 'frames_processed': 205, 'active_tracks': 2}
+      runtime: {'state': 'running', 'fps': 8.06, 'latency_ms': 101.5, 'frames_processed': 246, 'active_tracks': 2}
+      runtime: {'state': 'running', 'fps': 8.0, 'latency_ms': 104.9, 'frames_processed': 286, 'active_tracks': 2}
+PASS  stop SAMPLE-WALK -> 200
+      events this run: 18 {'track_exited': 7, 'face_recognized': 3, 'track_entered': 7, 'face_unknown': 1} source_mode: {'live'}
+PASS  pipeline stored detection events
+PASS  all stored events are labelled source_mode=live (real model output)
+      SYN-A001 sightings this run: 2 cosine similarity: [0.91, 0.771]
+PASS  a sighting of the enrolled person SYN-A001 was recorded
+PASS  create report -> 201 {"id":"35821d03-9558-4ce1-a2bc-e125636e0581","title":"Container smoke test","created_at":"2026-11-24T07:32:29.407600Z","created_by_username":"admin","record_cou
+PASS  PDF download (5850 bytes)
+PASS  CSV download (5104 bytes)
+PASS  logout -> 204
+PASS  token rejected after logout -> 401
+CONTAINER SMOKE: ALL CHECKS PASSED
+### persistence across a restart of both services
+after restart: SYN-A001 present, enrollment_count 1
+database: postgresql | environment: production
+
+COMPOSE SMOKE: COMPLETED
+EXIT=0

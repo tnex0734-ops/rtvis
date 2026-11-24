@@ -1,0 +1,42 @@
+# RTSP end-to-end check (2026-11-24T07:05:51Z): scripts/rtsp_smoke.py against the dev server; MediaMTX v1.21.4 (scripts/mediamtx-test.yml, user rtvis), ffmpeg 6.1.1-3ubuntu5 publishing data/samples/video/synthetic_walkthrough.mp4 (looped, real time, H.264 over RTSP/TCP)
+PASS  RTSP URL carries credentials
+PASS  login as admin -> 200
+PASS  models loaded
+      publishing data/samples/video/synthetic_walkthrough.mp4 to 127.0.0.1:8554/walk
+PASS  create rtsp camera -> 201 {"id":"2336718c-a2d2-42bf-82ed-8f43999a0541","camera_code":"RTSP-070554","name":"RTSP test stream","location_label":"MediaMTX on localhost","source_type":"rtsp"
+PASS  stream password masked in API response: rtsp://rtvis:***@127.0.0.1:8554/walk
+PASS  stream password absent from camera list
+PASS  create camera with wrong credentials -> 201
+PASS  test connection (valid credentials): Connection successful. 1280x720 in 2853.0 ms
+PASS  test connection (wrong credentials) fails: 'Could not open stream. Check the device/URL, permissions and network access.' in 1486.3 ms
+PASS  wrong password not echoed in the error
+PASS  start rtsp camera
+      streaming: {'state': 'running', 'fps': None, 'latency_ms': None, 'frames_processed': 0, 'active_tracks': 0}
+      streaming: {'state': 'running', 'fps': 8.97, 'latency_ms': 91.6, 'frames_processed': 35, 'active_tracks': 2}
+      streaming: {'state': 'running', 'fps': 8.59, 'latency_ms': 96.5, 'frames_processed': 80, 'active_tracks': 2}
+      streaming: {'state': 'running', 'fps': 8.46, 'latency_ms': 99.3, 'frames_processed': 122, 'active_tracks': 4}
+      streaming: {'state': 'running', 'fps': 7.75, 'latency_ms': 119.5, 'frames_processed': 160, 'active_tracks': 2}
+      streaming: {'state': 'running', 'fps': 8.39, 'latency_ms': 113.2, 'frames_processed': 200, 'active_tracks': 2}
+PASS  worker is processing the RTSP stream
+PASS  stream loss detected after 26s: state=reconnecting, message='Stream interrupted. Reconnecting in 5s.'
+PASS  stream password masked in the reconnect message
+PASS  API healthy during the outage
+PASS  camera list and dashboard still served during the outage
+PASS  worker reconnected automatically 4s after the stream returned
+      after reconnect: {'state': 'running', 'fps': 7.3, 'latency_ms': 125.7, 'frames_processed': 412, 'active_tracks': 4}
+      after reconnect: {'state': 'running', 'fps': 8.06, 'latency_ms': 117.1, 'frames_processed': 451, 'active_tracks': 2}
+      after reconnect: {'state': 'running', 'fps': 8.34, 'latency_ms': 108.5, 'frames_processed': 493, 'active_tracks': 4}
+      after reconnect: {'state': 'running', 'fps': 8.74, 'latency_ms': 93.9, 'frames_processed': 538, 'active_tracks': 3}
+      after reconnect: {'state': 'running', 'fps': 7.98, 'latency_ms': 114.4, 'frames_processed': 576, 'active_tracks': 2}
+      after reconnect: {'state': 'running', 'fps': 8.65, 'latency_ms': 105.3, 'frames_processed': 620, 'active_tracks': 2}
+PASS  worker still running after reconnect
+PASS  frames processed after reconnect (before outage: 200)
+PASS  stop rtsp camera
+      events: 40 {'track_exited': 18, 'track_entered': 18, 'face_recognized': 3, 'face_unknown': 1} source_mode: {'live'}
+PASS  live events stored for the RTSP camera
+      sightings: 18 recognized: [('SYN-B001', 0.813), ('SYN-A001', 0.759), ('SYN-A001', 0.904), ('SYN-B001', 0.813)]
+      track namespaces: ['RTSP-070554:6adf0b', 'RTSP-070554:6adf0brc3']
+PASS  enrolled person SYN-A001 recognized over RTSP
+PASS  tracks after the reconnect use a new camera/session namespace (no ID reuse)
+RTSP SMOKE: ALL CHECKS PASSED
+EXIT=0

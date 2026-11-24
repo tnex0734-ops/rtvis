@@ -1,0 +1,14 @@
+{
+  "routes": [
+    { "path": "/login", "title": "Sign in" },
+    { "path": "/", "title": "Overview" },
+    { "path": "/live", "title": "Live monitoring" },
+    { "path": "/people", "title": "Registered individuals" },
+    { "path": "/people/:id", "title": "Individual profile" },
+    { "path": "/sightings", "title": "Sighting history" },
+    { "path": "/trace", "title": "Search and trace" },
+    { "path": "/reports", "title": "Reports" },
+    { "path": "/cameras", "title": "Camera management" },
+    { "path": "/settings", "title": "System settings" }
+  ]
+}

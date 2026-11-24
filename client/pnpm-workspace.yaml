@@ -1,0 +1,10 @@
+packages:
+  - "."
+
+# Reviewed lifecycle-script decisions (pnpm 11 allowBuilds policy).
+allowBuilds:
+  esbuild: true
+  "@tailwindcss/oxide": true
+
+minimumReleaseAgeExclude:
+  - lucide-react@1.78.0

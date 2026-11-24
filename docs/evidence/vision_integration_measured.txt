@@ -1,0 +1,55 @@
+# RTVIS real-model integration tests (YOLOv8n + ByteTrack + InsightFace buffalo_l, CPU)
+# 2026-11-24T07:28:33Z, 6 vCPU, no GPU
+# command: cd backend && RTVIS_ENV=testing .venv/bin/python -m pytest -v -s -p no:cacheprovider tests/test_vision_integration.py tests/test_device.py
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /home/ubuntu/rtvis/backend/.venv/bin/python
+rootdir: /home/ubuntu/rtvis/backend
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 15 items
+
+tests/test_vision_integration.py::test_enrollment_quality_rejects_non_faces 2026-11-24 07:28:36,551 WARNING rtvis.bootstrap: No administrator account exists. Create one with: python -m app.cli bootstrap-admin (or create-admin --username <name>); a strong password is generated and printed once
+PASSED
+tests/test_vision_integration.py::test_enrollment_refuses_face_of_another_person PASSED
+tests/test_vision_integration.py::test_recognition_on_unseen_photos 
+A_alt->A 0.912  B_alt->B 0.819  C best 0.168
+PASSED
+tests/test_vision_integration.py::test_low_light_recognition_with_enhancement 
+low-light brightness 23.2 similarity 0.817
+PASSED
+tests/test_vision_integration.py::test_cross_identity_similarity_is_low PASSED
+tests/test_vision_integration.py::test_yolo_bytetrack_on_real_pedestrian_video 
+vtest.avi 40 frames: max persons/frame=5 unique track IDs=6 persistent over frames 20-39=3
+PASSED
+tests/test_vision_integration.py::test_browser_camera_relay_over_websocket 
+browser relay: sent=363 processed=363 events={'track_entered': 6, 'face_recognized': 3, 'face_unknown': 1, 'track_exited': 6}
+PASSED
+tests/test_vision_integration.py::test_full_pipeline_on_uploaded_video 
+events=16 kinds={'track_entered': 6, 'face_recognized': 3, 'face_unknown': 1, 'track_exited': 6} sightings=6 face_records=13 enhanced=1
+PASSED
+tests/test_device.py::test_cpu_only_host_always_uses_cpu[auto] PASSED
+tests/test_device.py::test_cpu_only_host_always_uses_cpu[cpu] PASSED
+tests/test_device.py::test_cpu_only_host_always_uses_cpu[cuda] 2026-11-24 07:30:32,920 WARNING rtvis.vision.device: INFERENCE_DEVICE=cuda but ONNX Runtime has no CUDAExecutionProvider (install onnxruntime-gpu); face recognition runs on CPU.
+2026-11-24 07:30:32,920 WARNING rtvis.vision.device: INFERENCE_DEVICE=cuda but PyTorch reports no CUDA device; YOLOv8 runs on CPU.
+PASSED
+tests/test_device.py::test_cuda_used_when_available PASSED
+tests/test_device.py::test_cpu_preference_wins_over_gpu PASSED
+tests/test_device.py::test_requested_cuda_without_gpu_logs_warning 2026-11-24 07:30:32,925 WARNING rtvis.vision.device: INFERENCE_DEVICE=cuda but ONNX Runtime has no CUDAExecutionProvider (install onnxruntime-gpu); face recognition runs on CPU.
+2026-11-24 07:30:32,925 WARNING rtvis.vision.device: INFERENCE_DEVICE=cuda but PyTorch reports no CUDA device; YOLOv8 runs on CPU.
+PASSED
+tests/test_device.py::test_this_host_reports_real_providers PASSED
+
+=============================== warnings summary ===============================
+tests/test_vision_integration.py::test_enrollment_quality_rejects_non_faces
+tests/test_vision_integration.py::test_enrollment_refuses_face_of_another_person
+tests/test_vision_integration.py::test_recognition_on_unseen_photos
+tests/test_vision_integration.py::test_low_light_recognition_with_enhancement
+tests/test_vision_integration.py::test_cross_identity_similarity_is_low
+tests/test_vision_integration.py::test_browser_camera_relay_over_websocket
+tests/test_vision_integration.py::test_full_pipeline_on_uploaded_video
+  /home/ubuntu/rtvis/backend/.venv/lib/python3.12/site-packages/insightface/utils/face_align.py:23: FutureWarning: `estimate` is deprecated since version 0.26 and will be removed in version 2.2. Please use `SimilarityTransform.from_estimate` class constructor instead.
+    tform.estimate(lmk, dst)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================== 15 passed, 7 warnings in 116.78s (0:01:56) ==================
+EXIT=0

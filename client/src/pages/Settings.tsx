@@ -1,0 +1,80 @@
+import { Camera, Users } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { useAuth } from "../auth/AuthProvider";
+import { RequireRole } from "../components/Layout";
+import { LinkButton, PageHeader, Tabs } from "../components/ui";
+import type { Role } from "../lib/types";
+import { AdminsTab } from "./settings/AdminsTab";
+import { AuditTab, LogsTab } from "./settings/LogsTab";
+import { ProcessingTab, RetentionTab } from "./settings/ProcessingTab";
+import { AccountTab, SystemTab } from "./settings/SystemTab";
+
+type TabKey = "processing" | "retention" | "system" | "admins" | "audit" | "logs" | "account";
+
+const TABS: { value: TabKey; label: string; role: Role }[] = [
+  { value: "processing", label: "Recognition & processing", role: "viewer" },
+  { value: "retention", label: "Data retention", role: "viewer" },
+  { value: "system", label: "System & models", role: "viewer" },
+  { value: "admins", label: "Administrators", role: "admin" },
+  { value: "audit", label: "Audit log", role: "operator" },
+  { value: "logs", label: "Server logs", role: "admin" },
+  { value: "account", label: "My account", role: "viewer" },
+];
+
+export default function SettingsPage() {
+  const { can } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const visible = TABS.filter((t) => can(t.role));
+  const requested = params.get("tab") as TabKey | null;
+  const tab: TabKey = requested && TABS.some((t) => t.value === requested) ? requested : "processing";
+  const required = TABS.find((t) => t.value === tab)?.role ?? "viewer";
+
+  const body = (() => {
+    switch (tab) {
+      case "processing":
+        return <ProcessingTab />;
+      case "retention":
+        return <RetentionTab />;
+      case "system":
+        return <SystemTab />;
+      case "admins":
+        return <AdminsTab />;
+      case "audit":
+        return <AuditTab />;
+      case "logs":
+        return <LogsTab />;
+      case "account":
+        return <AccountTab />;
+    }
+  })();
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Admin"
+        title="System settings"
+        description="Recognition thresholds, tracking, retention, accounts, audit trail and model status. Registered individuals and cameras are managed on their own pages."
+        actions={
+          <>
+            <LinkButton to="/people" icon={<Users className="size-3.5" />}>
+              Individuals
+            </LinkButton>
+            <LinkButton to="/cameras" icon={<Camera className="size-3.5" />}>
+              Cameras
+            </LinkButton>
+          </>
+        }
+      />
+      <Tabs
+        tabs={visible.map(({ value, label }) => ({ value, label }))}
+        value={tab}
+        onChange={(value) => {
+          const next = new URLSearchParams(params);
+          next.set("tab", value);
+          setParams(next, { replace: true });
+        }}
+      />
+      {required === "viewer" ? body : <RequireRole role={required}>{body}</RequireRole>}
+    </div>
+  );
+}

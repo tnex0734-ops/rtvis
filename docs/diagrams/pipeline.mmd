@@ -1,0 +1,30 @@
+sequenceDiagram
+  autonumber
+  participant S as Frame source
+  participant W as CameraWorker thread
+  participant Y as YOLOv8 + ByteTrack
+  participant T as TrackManager
+  participant F as InsightFace (ONNX)
+  participant M as FaceMatcher
+  participant L as TraceLogger
+  participant DB as Database
+  participant B as EventBus / WebSocket
+
+  S->>W: read() frame (resized to max 1280 px)
+  W->>Y: track(frame, detection_confidence, object_classes)
+  Y-->>W: boxes, classes, confidences, tracker IDs
+  W->>T: update(detections)
+  T-->>W: track_entered / object_detected (after min_track_frames)<br/>track_exited (after track_ttl_seconds missing)
+  W->>T: face_candidates(frame_skip, identity cache)
+  loop up to 3 confirmed person tracks
+    W->>F: analyze head crop (CLAHE + gamma if brightness < threshold)
+    F-->>W: face box, det score, 512-d embedding
+    W->>M: match(embedding, recognition_threshold)
+    M-->>W: best template + cosine similarity
+    W->>T: apply_face()
+    T-->>W: face_recognized (>= threshold) or face_unknown (after 2 checks)
+  end
+  W->>L: handle(events, frame)
+  L->>DB: tracking_sessions, sightings, detection_events, face_recognition_records
+  L->>B: publish event (REST serializer shape)
+  W->>B: annotated JPEG + overlay metadata (fps, latency, tracks)

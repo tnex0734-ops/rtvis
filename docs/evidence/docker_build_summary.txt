@@ -1,0 +1,10 @@
+#31 14.42 Pruned unused InsightFace files (418 MB freed); kept: det_10g.onnx, w600k_r50.onnx
+#33 exporting to image
+#33 exporting layers
+#33 exporting layers 9.9s done
+#33 exporting manifest sha256:6613004aadb2804a61a89a9a7cb7a213c6e5bf37d2ca4a129c1274693836c27b 0.0s done
+#33 exporting config sha256:c4d72ec68a78978d188cee5e06bef8f494a14412c0b35c82f886c8231e8b901c 0.0s done
+#33 exporting attestation manifest sha256:f6e1ec8b352a60353484b3df196e4ba72191f77418cc7450e2205bdd5e6f0bb1 0.0s done
+#33 exporting manifest list sha256:c5be422549455a0d93a94756da21175a7ec589b80d674ca36f4c2b7b37a3e13c done
+#33 naming to docker.io/library/rtvis:test done
+BUILD_EXIT=0

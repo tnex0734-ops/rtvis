@@ -1,0 +1,31 @@
+# backend/.venv/bin/python scripts/calibrate_threshold.py --samples   (2026-11-24T06:25:25Z)
+model insightface/buffalo_l: 3 people, 5 usable images (0 rejected by quality checks)
+pairs: 2 genuine, 8 impostor
+genuine similarity : min 0.819  median 0.912  max 0.912
+impostor similarity: min 0.092  median 0.168  max 0.197
+
+threshold      FMR     FNMR   (FMR = impostor pairs >= t, FNMR = genuine pairs < t)
+     0.20   0.0000   0.0000  <- lowest threshold with FMR <= 0
+     0.25   0.0000   0.0000
+     0.30   0.0000   0.0000
+     0.35   0.0000   0.0000
+     0.40   0.0000   0.0000
+     0.45   0.0000   0.0000
+     0.50   0.0000   0.0000
+     0.55   0.0000   0.0000
+     0.60   0.0000   0.0000
+     0.65   0.0000   0.0000
+     0.70   0.0000   0.0000
+     0.75   0.0000   0.0000
+     0.80   0.0000   0.0000
+     0.85   0.0000   0.5000
+
+weakest genuine pair: SYN-B001: synthetic_person_b.jpg vs synthetic_person_b_alt.jpg = 0.819
+weakest genuine pair: SYN-A001: synthetic_person_a.jpg vs synthetic_person_a_alt.jpg = 0.912
+strongest impostor pair: SYN-A001 vs SYN-B001 = 0.197
+strongest impostor pair: SYN-A001 vs SYN-B001 = 0.192
+strongest impostor pair: SYN-A001 vs SYN-C001 = 0.179
+
+Lowest threshold meeting the FMR target: 0.20 (FMR 0.0000, FNMR 0.0000; 8 impostor / 2 genuine pairs).
+Separation gap: strongest impostor 0.197 -> weakest genuine 0.819 (midpoint 0.508). Choose a threshold inside the gap with margin on both sides.
+Live video usually scores lower than still photos (pose, blur, light); include frames from your cameras.

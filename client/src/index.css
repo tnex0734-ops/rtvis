@@ -1,0 +1,132 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/manrope";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Manrope Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* Charcoal scale */
+  --color-ink-950: #0b0d0e;
+  --color-ink-900: #0f1213;
+  --color-ink-850: #131618;
+  --color-ink-800: #181c1e;
+  --color-ink-700: #21262a;
+  --color-ink-600: #2d3338;
+  --color-ink-500: #414950;
+  /* Secondary text. #868f96 keeps >= 4.5:1 (WCAG AA) on every surface from ink-950 to ink-700
+     (5.9:1 on ink-950, 5.2:1 on ink-800); the previous #6b747b measured 3.6-4.1:1 in an axe audit. */
+  --color-ink-400: #868f96;
+  --color-ink-300: #98a1a7;
+  --color-ink-200: #c3c9cd;
+  --color-ink-100: #e4e8e6;
+  --color-ink-50: #f3f5f2;
+
+  /* Signal lime: active, healthy, primary actions */
+  --color-signal-300: #dcf9a5;
+  --color-signal-400: #c5f277;
+  --color-signal-500: #a9d955;
+  --color-signal-600: #86b53a;
+
+  /* Amber: demo data and advisory states. Red: faults only. */
+  --color-warn-300: #f8d98a;
+  --color-warn-400: #f2b84b;
+  --color-warn-500: #d9982a;
+  --color-fault-300: #f7a49b;
+  --color-fault-400: #ef6a5e;
+  --color-fault-500: #d94a3d;
+  --color-info-400: #6cc4d9;
+
+  --animate-pulse-dot: pulse-dot 1.8s ease-in-out infinite;
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.82); }
+  }
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-ink-950);
+  color: var(--color-ink-100);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+::selection {
+  background: rgb(197 242 119 / 0.28);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-signal-400);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-ink-600) transparent;
+}
+
+/* Telemetry rule used between sections */
+.rule {
+  height: 1px;
+  background: linear-gradient(90deg, var(--color-ink-600), transparent);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Viewfinder corners used on camera frames */
+.viewfinder {
+  position: relative;
+}
+.viewfinder::before,
+.viewfinder::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  border: 2px solid var(--color-signal-400);
+  opacity: 0.85;
+}
+.viewfinder::before {
+  top: 8px;
+  left: 8px;
+  border-right: 0;
+  border-bottom: 0;
+}
+.viewfinder::after {
+  right: 8px;
+  bottom: 8px;
+  border-left: 0;
+  border-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

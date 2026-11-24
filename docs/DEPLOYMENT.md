@@ -1,0 +1,217 @@
+# Deployment guide
+
+RTVIS ships as **one process** (FastAPI + Uvicorn) that serves the compiled React SPA, the REST API and the WebSockets on a single origin and port. Camera workers run as threads inside that process. Persistent state lives in two places: the database (SQLite or PostgreSQL) and `DATA_DIR` (encrypted evidence crops, uploaded videos, generated reports and, optionally, generated keys).
+
+| Option | Database | Best for |
+| --- | --- | --- |
+| [Single container](#1-single-container-sqlite) | SQLite in a volume | Evaluation, single site, quick start |
+| [Docker Compose](#2-docker-compose-postgresql-16) | PostgreSQL 16 | Production-style deployments |
+| [Native + systemd](#3-native-install-systemd) | either | Hosts with USB/CSI cameras or GPUs, no Docker |
+
+All options need the same [reverse proxy / TLS](#4-reverse-proxy-and-tls) in front when exposed beyond localhost.
+
+## 1. Single container (SQLite)
+
+```bash
+docker build -t rtvis .                                   # ~3.2 GB, models baked in
+docker run -d --name rtvis --restart unless-stopped \
+  -p 3000:3000 -v rtvis-data:/app/backend/data rtvis
+docker logs rtvis 2>&1 | grep -A4 "first start"           # one-time admin password
+curl -s localhost:3000/api/health                         # {"status":"ok","database":"ok"}
+```
+
+The image runs as uid 10001 under `tini` and defines a `HEALTHCHECK` on `/api/health`. The entrypoint applies migrations, bootstraps the first admin and starts a single Uvicorn worker with `--proxy-headers`.
+
+| Build arg | Default | Effect |
+| --- | --- | --- |
+| `DOWNLOAD_MODELS` | `true` | Downloads YOLOv8n and InsightFace `buffalo_l` (pruned to the detector and recogniser, ~195 MB) from their official sources at build time. With `false` you get a slim image; mount weights at `/app/backend/models`. |
+| `YOLO_WEIGHTS` | `yolov8n.pt` | Any Ultralytics detection checkpoint name, e.g. `yolov8s.pt` for better small-object recall at about 3× the cost. |
+
+Because `ALLOW_GENERATED_KEYS=true` is the image default **and** the database is the bundled SQLite file, the secret and encryption keys are generated once into `/app/backend/data/.secrets/`. Back up that volume as a whole; see [Backups](#7-backups-and-restore). To supply your own keys, pass `-e SECRET_KEY=... -e DATA_ENCRYPTION_KEY=...`.
+
+Useful runtime variables: `DEMO_MODE=true` (enables the labelled demo seed/clear endpoints), `SEED_DEMO=true` (seeds demo data on start; requires `DEMO_MODE=true`), `INITIAL_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_USERNAME` / `BOOTSTRAP_ADMIN_PASSWORD`, `FACE_RECOGNITION_THRESHOLD`, `RETENTION_DAYS`, `INFERENCE_DEVICE`, `LOG_LEVEL`, `PORT`. [`.env.example`](../.env.example) documents every variable.
+
+## 2. Docker Compose (PostgreSQL 16)
+
+```bash
+cp .env.example .env
+python -c "import secrets; print('SECRET_KEY=' + secrets.token_urlsafe(48))" >> .env
+python -c "from cryptography.fernet import Fernet; print('DATA_ENCRYPTION_KEY=' + Fernet.generate_key().decode())" >> .env
+python -c "import secrets; print('POSTGRES_PASSWORD=' + secrets.token_urlsafe(24))" >> .env
+# remove the empty SECRET_KEY= / DATA_ENCRYPTION_KEY= / POSTGRES_PASSWORD= lines that came from .env.example
+docker compose up -d --build
+docker compose logs app | grep -A4 "first start"
+```
+
+[`docker-compose.yml`](../docker-compose.yml) starts `postgres:16-alpine` with a health check, and the app only starts once the database is healthy. Compose **refuses to start** if `SECRET_KEY`, `DATA_ENCRYPTION_KEY` or `POSTGRES_PASSWORD` are missing, and it sets `ALLOW_GENERATED_KEYS=false`. With an external database the application never generates keys, because they could be lost independently of the data they protect. Volumes are `pgdata` (database) and `rtvis-data` (evidence, uploads, reports). Change the host port with `RTVIS_PORT`.
+
+To check a Compose deployment end to end, run [`scripts/verify_compose.sh`](../scripts/verify_compose.sh). It fills a temporary env file from `.env.example`, builds and starts the stack, enrols the sample people, runs the live pipeline smoke test, restarts both services to confirm the data persists, and finally removes the stack and its volumes with `down -v`. On hosts where Docker cannot create bridge networks, add `COMPOSE_OVERRIDE=scripts/compose.host-network.yml RTVIS_PORT=3200` ([Troubleshooting](TROUBLESHOOTING.md)).
+
+`postgres://` and `postgresql://` URLs are rewritten to the `postgresql+psycopg://` driver automatically. A managed PostgreSQL service works the same way: set `DATABASE_URL` and drop the `db` service.
+
+## 3. Native install (systemd)
+
+The prerequisites are Python 3.11+ (3.12 tested), Node 20+ with pnpm (22 / pnpm 11 tested), `libgomp1` and `libglib2.0-0`.
+
+```bash
+sudo useradd --system --create-home --home-dir /opt/rtvis rtvis
+sudo -u rtvis git clone <repo> /opt/rtvis/app && cd /opt/rtvis/app
+cd backend && python3 -m venv .venv
+.venv/bin/pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
+.venv/bin/pip uninstall -y opencv-python && .venv/bin/pip install --force-reinstall --no-deps opencv-python-headless
+cd ../client && pnpm install --frozen-lockfile && pnpm build && cd ../backend
+sudo install -d -o rtvis -m 0750 /etc/rtvis && sudo -u rtvis cp ../.env.example /etc/rtvis/rtvis.env   # fill in keys
+set -a; . /etc/rtvis/rtvis.env; set +a
+.venv/bin/python -m app.cli migrate
+.venv/bin/python -m app.cli download-models --prune
+.venv/bin/python -m app.cli check-models
+.venv/bin/python -m app.cli bootstrap-admin
+```
+
+`/etc/systemd/system/rtvis.service`:
+
+```ini
+[Unit]
+Description=RTVIS - Real-Time Visual Intelligence System
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=rtvis
+Group=rtvis
+SupplementaryGroups=video
+WorkingDirectory=/opt/rtvis/app/backend
+EnvironmentFile=/etc/rtvis/rtvis.env
+Environment=RTVIS_ENV=production
+ExecStart=/opt/rtvis/app/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 3000 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/rtvis/app/backend/data
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable --now rtvis
+journalctl -u rtvis -f
+```
+
+`SupplementaryGroups=video` gives the service access to `/dev/video*` for the `webcam` source type. The `data/` and `models/` paths are relative to `backend/` unless `DATA_DIR` or `MODEL_DIR` are set. With `ProtectSystem=strict`, keep `MODEL_DIR` read-only and `DATA_DIR` in `ReadWritePaths`.
+
+## 4. Reverse proxy and TLS
+
+TLS is required for anything beyond localhost. Browsers also only allow the **browser camera** (`getUserMedia`) on HTTPS origins or `localhost`. The proxy must forward WebSocket upgrades for `/ws/*` and allow large uploads for `/api/cameras/{id}/video` (default limit `MAX_UPLOAD_MB=500`).
+
+**nginx**
+
+```nginx
+map $http_upgrade $connection_upgrade { default upgrade; '' close; }
+
+server {
+    listen 443 ssl http2;
+    server_name rtvis.example.org;
+    ssl_certificate     /etc/letsencrypt/live/rtvis.example.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/rtvis.example.org/privkey.pem;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    client_max_body_size 512m;
+
+    location /ws/ {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 3600s;
+    }
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_request_buffering off;      # stream large video uploads
+    }
+}
+```
+
+**Caddy** (automatic certificates; WebSockets work out of the box):
+
+```
+rtvis.example.org {
+    request_body { max_size 512MB }
+    reverse_proxy 127.0.0.1:3000
+}
+```
+
+The login rate limiter keys on the client IP. Uvicorn takes it from `X-Forwarded-For` only for proxies listed in `--forwarded-allow-ips`. The container default is `*`, which suits a private Docker network. Set `FORWARDED_ALLOW_IPS` to your proxy's address when the container port is reachable directly.
+
+## 5. Process model and sizing
+
+- Run **exactly one Uvicorn worker per deployment.** Camera workers, the live-event bus and the WebSocket ticket store are in-process. Several workers would each start their own camera threads and split WebSocket subscribers. Scale vertically, or split cameras across separate deployments with separate databases.
+- **CPU** (measured on 6 vCPU, no GPU): 6.9–9.8 processed fps for one 1280×720 stream with YOLOv8n plus face recognition (83–128 ms per frame), and about 1.9 fps under heavy CPU contention. Use `FRAME_SKIP` to trade temporal resolution for more cameras, and measure your own load on **Settings → System & models** before adding streams.
+- **Memory**: about 850 MB resident was measured for the server process with both models loaded. Leave headroom for frame buffers per active camera; 2–4 GB is a comfortable host size.
+- **Disk**: evidence crops measured 4–48 KB each (25 KB on average over 400 files). Retention (default 30 days) bounds growth. Uploaded videos are kept until their camera is deleted or the video is replaced.
+
+## 6. Cameras on the host
+
+| Source | Notes |
+| --- | --- |
+| USB / V4L2 webcam (`webcam`, index `0`) | Docker: uncomment `devices: ["/dev/video0:/dev/video0"]` in compose, or use `docker run --device /dev/video0`. Native: the service user must be in the `video` group. |
+| RTSP/RTSPS/RTMP/HTTP(S) stream (`rtsp`) | The RTSP URL is stored encrypted and shown masked. OpenCV/FFmpeg uses RTSP over TCP. Put cameras on an isolated VLAN and give RTVIS read-only credentials. Reconnects happen every `CAMERA_RECONNECT_SECONDS` (default 5). |
+| Uploaded video (`upload`) | `.mp4 .avi .mov .mkv .webm .m4v .mpg .mpeg`, up to `MAX_UPLOAD_MB`, stored under `DATA_DIR/uploads`, optionally looped. |
+| Browser camera (`browser`) | The operator's browser sends JPEG frames over `/ws/cameras/{id}/ingest`. This requires HTTPS (or localhost) and the operator role. |
+
+## 7. Backups and restore
+
+Back up the **database**, **`DATA_DIR`** and the **keys** together. Without `DATA_ENCRYPTION_KEY`, templates, evidence and camera URIs cannot be decrypted.
+
+```bash
+# SQLite (online, consistent copy)
+sqlite3 /app/backend/data/rtvis.db ".backup '/backups/rtvis-$(date +%F).db'"
+# or from the host:
+docker run --rm -v rtvis-data:/data -v "$PWD":/backup alpine tar czf /backup/rtvis-data-$(date +%F).tgz -C /data .
+
+# PostgreSQL (compose)
+docker compose exec -T db pg_dump -U rtvis -Fc rtvis > rtvis-$(date +%F).dump
+docker run --rm -v rtvis_rtvis-data:/data -v "$PWD":/backup alpine tar czf /backup/rtvis-files-$(date +%F).tgz -C /data .
+
+# Restore PostgreSQL
+docker compose exec -T db pg_restore -U rtvis -d rtvis --clean --if-exists < rtvis-YYYY-MM-DD.dump
+```
+
+Backups contain biometric templates (encrypted). Encrypt the backup medium, restrict access and apply the same retention period.
+
+## 8. Upgrades and migrations
+
+```bash
+git pull
+docker compose build app && docker compose up -d app       # entrypoint runs `app.cli migrate`
+# native:
+.venv/bin/pip install -r requirements.txt && (cd ../client && pnpm install && pnpm build)
+.venv/bin/python -m app.cli migrate && sudo systemctl restart rtvis
+```
+
+Migrations are Alembic revisions in `backend/alembic/versions`. `migrate` (`alembic upgrade head`) is idempotent; see [DATABASE.md](DATABASE.md#migrations). Take a backup before upgrading. Changing the face model (`FACE_MODEL_NAME`) requires re-enrolling people, because templates are tied to the model.
+
+## 9. GPU
+
+GPU inference is implemented through `INFERENCE_DEVICE` (`auto` | `cpu` | `cuda`). Install CUDA builds of PyTorch and `onnxruntime-gpu`, use an NVIDIA CUDA base image with `--gpus all`, and confirm on **Settings → System & models**. The steps are in [MODELS.md](MODELS.md#gpu). GPU execution was not validated on real hardware.
+
+## 10. Monitoring and operations
+
+| Check | How |
+| --- | --- |
+| Liveness / DB | `GET /api/health` (no auth) returns `{"status":"ok","database":"ok"}`, or `"degraded"` if the DB is unreachable. |
+| Models, cameras, FPS | `GET /api/system/status` (viewer role or higher); also **Settings → System & models** and the dashboard. |
+| Logs | stdout (Docker/journald), with credentials redacted. Recent INFO+ records are also kept in an in-memory buffer shown in **Settings → Server logs** (admin; `GET /api/system/logs?level=&limit=`). |
+| Audit | **Settings → Audit log**, `GET /api/audit` |
+| Emergency stop | **Stop all processing** in the top bar (operator or admin), or `POST /api/cameras/stop-all` |
+| End-to-end smoke | `RTVIS_ADMIN_PASSWORD=... python scripts/container_smoke.py --base https://rtvis.example.org [--camera SAMPLE-WALK --seconds 45]` |
+| Account recovery | `python -m app.cli reset-password --username admin` (inside the container: `docker exec -it rtvis python -m app.cli reset-password --username admin`) |
+
+Problems and fixes are listed in [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
