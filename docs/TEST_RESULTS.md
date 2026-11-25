@@ -20,11 +20,12 @@ Everything on this page was produced by running the listed commands against this
 
 | Check | What was run | Result | Evidence |
 | --- | --- | --- | --- |
-| Backend test suite | `pytest -v` (all 11 files, real models included) | PASS: 93 passed, 0 failed, 0 skipped (124.3 s) | [pytest_full.txt](evidence/pytest_full.txt), [pytest_junit.xml](evidence/pytest_junit.xml) |
+| Backend test suite | `RTVIS_ENV=testing .venv/bin/python -m pytest -v -p no:cacheprovider` (all 12 files, real models included) | PASS: 106 passed, 0 failed, 0 skipped (139.62 s) | [pytest_full_demo_access.txt](evidence/pytest_full_demo_access.txt) |
 | Real-model measurements | `pytest -v -s tests/test_vision_integration.py tests/test_device.py` | PASS: 15 passed; values in section 4 | [vision_integration_measured.txt](evidence/vision_integration_measured.txt) |
-| Frontend typecheck and build | `pnpm typecheck && pnpm build` | PASS (`TYPECHECK_EXIT=0`, `BUILD_EXIT=0`) | [frontend_build.txt](evidence/frontend_build.txt) |
-| UI smoke | [`scripts/capture_screenshots.py`](../scripts/capture_screenshots.py): real login form, every page, tablet viewport, guided empty state, console/page/5xx errors | PASS: 14 screenshots, empty state confirmed, no console, page or server errors | [ui_smoke.txt](evidence/ui_smoke.txt), [screenshots](screenshots/) |
-| Accessibility audit | [`scripts/a11y_audit.py`](../scripts/a11y_audit.py): axe-core 4.10.2 with the WCAG 2.0/2.1 A and AA rules on 13 page views (the login page and 12 signed-in views) | PASS: 0 violations. The first run found low contrast on secondary text and an invalid `aria-expanded` on audit-log rows; both were fixed and the audit re-run | [a11y_audit.txt](evidence/a11y_audit.txt) |
+| Frontend typecheck and build | `pnpm typecheck && pnpm build` | PASS (`TYPECHECK_EXIT=0`, `BUILD_EXIT=0`; includes /guide and demo onboarding) | [frontend_build_demo_access.txt](evidence/frontend_build_demo_access.txt) |
+| UI smoke | [`scripts/capture_screenshots.py`](../scripts/capture_screenshots.py): real login form, every page, tablet viewport, guided empty state, console/page/5xx errors | PASS: 15 screenshots (14 routes including /guide plus tablet), empty state confirmed, no console, page or server errors | [ui_smoke_demo_access.txt](evidence/ui_smoke_demo_access.txt), [screenshots](screenshots/) |
+| Accessibility audit | [`scripts/a11y_audit.py`](../scripts/a11y_audit.py): axe-core 4.10.2 with the WCAG 2.0/2.1 A and AA rules on 14 page views (login plus 13 signed-in views, including /guide) | PASS: 0 violations. An initial guide-command horizontal-scroll finding was fixed by making the blocks keyboard-focusable; this final run has no violations | [a11y_audit_demo_access.txt](evidence/a11y_audit_demo_access.txt) |
+| Password-free demo UI flow | [`scripts/demo_access_smoke.py`](../scripts/demo_access_smoke.py): login-page role cards → Viewer demo → first-open tour → mobile navbar switch to Operator → role tour → reopen tour → exit at 390px viewport | PASS, all checks | [demo_access_smoke.txt](evidence/demo_access_smoke.txt) |
 | Browser camera end to end | [`scripts/browser_camera_smoke.py`](../scripts/browser_camera_smoke.py): Chromium fake capture device → **Share this device's camera** → WebSocket relay → real pipeline | PASS, all checks | [browser_camera_smoke.txt](evidence/browser_camera_smoke.txt) |
 | RTSP end to end | [`scripts/rtsp_smoke.py`](../scripts/rtsp_smoke.py) against MediaMTX: masking, connection test, wrong password, stream loss, automatic reconnect, recognition | PASS, all checks | [rtsp_smoke.txt](evidence/rtsp_smoke.txt) |
 | Fresh native install (README option 3) | [`scripts/verify_native_install.sh`](../scripts/verify_native_install.sh): clean copy of the shipped files → venv → migrate → models → bootstrap admin → `pnpm build` → serve → end-to-end smoke | PASS, all checks (`SYN-A001` recognized at 0.912) | [native_fresh_install.txt](evidence/native_fresh_install.txt) |
@@ -37,7 +38,7 @@ Everything on this page was produced by running the listed commands against this
 
 ## 3. Automated test suite
 
-Run with `cd backend && RTVIS_ENV=testing .venv/bin/python -m pytest -v`. The suite runs against one temporary SQLite database. It is created from empty by the application's real Alembic migrations at start-up (`upgrade_database()` in the FastAPI lifespan) and deleted when the run ends. Tests share that database and use unique codes and roll numbers instead of relying on a clean state. `test_migrations_upgrade_and_downgrade` additionally migrates a separate empty database up, down and up again. The `integration` tests load the real YOLOv8n and InsightFace models and are skipped automatically only when the weights are not downloaded. In this run they were not skipped.
+Run with `cd backend && RTVIS_ENV=testing .venv/bin/python -m pytest -v -p no:cacheprovider`. The suite runs against one temporary SQLite database. It is created from empty by the application's real Alembic migrations at start-up (`upgrade_database()` in the FastAPI lifespan) and deleted when the run ends. Tests share that database and use unique codes and roll numbers instead of relying on a clean state. `test_migrations_upgrade_and_downgrade` additionally migrates a separate empty database up, down and up again. The `integration` tests load the real YOLOv8n and InsightFace models and are skipped automatically only when the weights are not downloaded. In this run they were not skipped. The current 106-test run includes the sign-in-free demo access tests.
 
 | File | Tests | Result | What it covers |
 | --- | ---: | --- | --- |
@@ -46,13 +47,14 @@ Run with `cd backend && RTVIS_ENV=testing .venv/bin/python -m pytest -v`. The su
 | `test_cameras.py` | 9 | 9 passed | RTSP credentials masked in every response and encrypted at rest, invalid URLs and duplicate codes, upload validation (wrong type, wrong camera type, undecodable file), real video upload with connection test, unreachable stream failing cleanly, demo pipeline with labelled DEMO events, kill switch, delete, stream failure and reconnect with the API still responsive |
 | `test_cli_prune.py` | 2 | 2 passed | Model pruning keeps the files that are actually loaded and is skipped when that is unknown |
 | `test_device.py` | 7 | 7 passed | CPU/GPU selection for PyTorch and ONNX Runtime (mocked GPU), warnings when CUDA is requested without one, and the real providers on this host |
+| `test_demo_access.py` | 13 | 13 passed | Demo access defaults, public advertisement and disabled behavior; role-scoped demo logins, viewer/operator write limits, demo account/password restrictions, password-login refusal, role-switch revocation and audit, disabled demo users, rate limit, and bootstrap isolation |
 | `test_people.py` | 10 | 10 passed | Registry CRUD, duplicate roll numbers (HTTP 409, case-insensitive), validation messages, notice and consent required for authorization, enrollment blocked until authorized and without files, revocation removing live templates, encrypted embeddings, departments and filters, audit of registry changes |
 | `test_search_reports.py` | 11 | 11 passed | Trace by roll number (chronological) and by name with date and camera filters, CSV export equal to the search results, movement-history timeline, event filters and detail, audited human review, dashboard counts, PDF and CSV reports with criteria and disclaimer, report validation, audit-log filters, labelled demo seed data |
 | `test_security_config.py` | 3 | 3 passed | Production refuses to start without `SECRET_KEY` and `DATA_ENCRYPTION_KEY`; generated keys are allowed only for a local SQLite database |
 | `test_system.py` | 8 | 8 passed | Settings validation and audit, retention purging only expired records, JSON error responses, security headers, system status and logs, redaction of stream credentials in logs, persistence across sessions, Alembic upgrade and downgrade |
 | `test_tracker.py` | 10 | 10 passed | Entry after a minimum number of frames and exit only after a timeout (brief loss tolerated), one-frame flickers never logged, objects and untracked detections, class change closing the previous track, identity association and cache expiry, identity cleared on exit, Unknown logged once after two checks, frames with no face, unchecked faces prioritised, threshold below/above with best-template selection |
 | `test_vision_integration.py` | 8 | 8 passed | Real YOLOv8n, ByteTrack and InsightFace: enrollment quality checks, refusal of another person's face, recognition on unseen photos, low light, cross-identity similarity, pedestrian tracking, browser relay over WebSocket, full pipeline on an uploaded video |
-| **Total** | **93** | **93 passed, 0 failed, 0 skipped** | 124.3 s on 6 vCPU; 7 warnings |
+| **Total** | **106** | **106 passed, 0 failed, 0 skipped** | 139.62 s on 6 vCPU; 7 upstream InsightFace FutureWarnings; [raw output](evidence/pytest_full_demo_access.txt) |
 
 The warnings are a third-party `FutureWarning` raised inside InsightFace's `face_align.py` (scikit-image deprecation). They do not affect results.
 
@@ -116,7 +118,7 @@ The checklist from the build pack's `docs/ACCEPTANCE_TESTS.md`, with the outcome
 | **Setup** | | | |
 | 1 | Fresh install succeeds using README instructions | PASS | Native install on a clean copy ([native_fresh_install.txt](evidence/native_fresh_install.txt)) and Docker Compose from `.env.example` ([compose_smoke.txt](evidence/compose_smoke.txt)) |
 | 2 | Backend starts and health endpoint responds | PASS | `test_auth.py::test_health_is_public`; `GET /api/health` → `{"status":"ok","database":"ok"}` in every container, native and Compose run |
-| 3 | Frontend starts and loads without console errors | PASS | UI smoke over all 10 pages plus tablet: "No console errors, page errors or server errors" ([ui_smoke.txt](evidence/ui_smoke.txt)); browser-camera run likewise |
+| 3 | Frontend starts and loads without console errors | PASS | UI smoke over all 14 routes including /guide plus tablet: "No console errors, page errors or server errors" ([ui_smoke_demo_access.txt](evidence/ui_smoke_demo_access.txt)); browser-camera run likewise |
 | 4 | Database migrations run from an empty database | PASS | The test database is created from empty by `alembic upgrade head` at application start-up; `test_system.py::test_migrations_upgrade_and_downgrade` (upgrade, `alembic check`, downgrade to base, upgrade again on an empty DB); `app.cli migrate` on an empty DB in the native install; "Database migrated to head." on empty PostgreSQL in Compose |
 | 5 | Demo mode works without a webcam or GPU | PASS | `test_cameras.py::test_demo_camera_pipeline_records_labelled_events`, `test_search_reports.py::test_seed_creates_labelled_demo_data`; the host has no GPU and no camera |
 | **Authentication and permissions** | | | |
@@ -144,7 +146,7 @@ The checklist from the build pack's `docs/ACCEPTANCE_TESTS.md`, with the outcome
 | **Search and reports** | | | |
 | 25 | Search by roll number returns matching records only | PASS | `test_search_reports.py::test_trace_by_roll_number_is_chronological` (every row has the searched roll number) |
 | 26 | Date and camera filters work together | PASS | `test_search_reports.py::test_trace_filters_by_name_date_and_camera`; combined roll number + camera CSV export in `test_trace_csv_export` |
-| 27 | Empty results show a useful empty state | PASS | UI smoke: unknown roll number → "No sightings found" with spelling guidance and zero rows ([ui_smoke.txt](evidence/ui_smoke.txt)) |
+| 27 | Empty results show a useful empty state | PASS | UI smoke: unknown roll number → "No sightings found" with spelling guidance and zero rows ([ui_smoke_demo_access.txt](evidence/ui_smoke_demo_access.txt)) |
 | 28 | Timeline is chronologically ordered | PASS | `test_search_reports.py::test_trace_by_roll_number_is_chronological`, `test_movement_history_timeline` |
 | 29 | CSV export opens and contains the selected filtered records | PASS | `test_search_reports.py::test_trace_csv_export`: the CSV is parsed and its rows equal the search results exactly; the filter preamble is present |
 | 30 | PDF report includes criteria, generated time and human-review disclaimer | PASS | `test_search_reports.py::test_report_generation_pdf_and_csv` (PDF text contains the title, "Filter criteria", time window, camera scope, generated time and the disclaimer) |
@@ -177,14 +179,14 @@ The checklist from the build pack's `docs/ACCEPTANCE_TESTS.md`, with the outcome
 
 ## 9. Feature status
 
-**Implemented and tested.** Authentication with roles, session expiry, rate limiting, bootstrap admin and no default password. Dashboard with real counts, FPS/latency and the LIVE/DEMO indicator. Camera management for RTSP/HTTP, uploaded video, browser camera and the demo generator: start, stop, reconnect, connection test, masked credentials and the kill switch. YOLOv8 + ByteTrack detection and tracking. InsightFace enrollment with quality checks, duplicate-face prevention and encrypted templates. Recognition with a configurable threshold and Unknown fallback. Low-light enhancement. Sightings, face records and events. Search and trace with filters, pagination, thumbnails and CSV export. Movement history. Reports in PDF and CSV. Human review. Audit log. Retention. Settings. All 10 UI pages, with an automated WCAG A/AA audit (axe-core) showing no violations. Migrations on SQLite and PostgreSQL. Docker image. Docker Compose. Native install.
+**Implemented and tested.** Authentication with roles, session expiry, rate limiting, bootstrap admin and no default password. Dashboard with real counts, FPS/latency and the LIVE/DEMO indicator. Camera management for RTSP/HTTP, uploaded video, browser camera and the demo generator: start, stop, reconnect, connection test, masked credentials and the kill switch. YOLOv8 + ByteTrack detection and tracking. InsightFace enrollment with quality checks, duplicate-face prevention and encrypted templates. Recognition with a configurable threshold and Unknown fallback. Low-light enhancement. Sightings, face records and events. Search and trace with filters, pagination, thumbnails and CSV export. Movement history. Reports in PDF and CSV. Human review. Audit log. Retention. Settings. All 11 application routes plus sign-in, including the Guide and password-free demo onboarding; axe-core WCAG A/AA audit shows no violations across 14 views. Migrations on SQLite and PostgreSQL. Docker image. Docker Compose. Native install.
 
 **Implemented but not tested.**
 - Local USB webcam source (`webcam`, device index): no camera hardware in the validation host (see item 18).
 - CUDA execution: device selection is unit-tested with mocks (`test_device.py`), but no GPU was available for a real run.
 - The systemd unit and nginx/TLS examples in [DEPLOYMENT.md](DEPLOYMENT.md).
 - The Vite development proxy (`pnpm dev`). Validation used the production build served by FastAPI.
-- Manual accessibility review. The automated axe-core WCAG 2.0/2.1 A and AA audit passes on every page ([a11y_audit.txt](evidence/a11y_audit.txt)), but automated rules cover only part of WCAG. No screen-reader session or full keyboard-only walkthrough was recorded.
+- Manual accessibility review. The automated axe-core WCAG 2.0/2.1 A and AA audit passes on every page ([a11y_audit_demo_access.txt](evidence/a11y_audit_demo_access.txt)), but automated rules cover only part of WCAG. No screen-reader session or full keyboard-only walkthrough was recorded.
 
 **Partially implemented.**
 - *Cross-camera identity continuity.* Movement history lists each camera's independent face matches in time order, and the UI states that track IDs are scoped to a camera and session. There is no appearance-based re-identification across cameras, and none is claimed.
@@ -208,10 +210,13 @@ The checklist from the build pack's `docs/ACCEPTANCE_TESTS.md`, with the outcome
 
 ```bash
 # backend suite (about 2.5 minutes on 6 vCPU, real models included)
-cd backend && RTVIS_ENV=testing .venv/bin/python -m pytest -v
+cd backend && RTVIS_ENV=testing .venv/bin/python -m pytest -v -p no:cacheprovider
 # frontend
 cd client && pnpm typecheck && pnpm build
-# against a running instance (default http://127.0.0.1:3000) after scripts/setup_sample_env.py
+# against a running instance (default http://127.0.0.1:3000)
+python3 scripts/demo_access_smoke.py
+# optional fictional SYN-A001 / sample video data for real-model integration tests
+RTVIS_ADMIN_PASSWORD=… python3 scripts/setup_sample_env.py --base http://127.0.0.1:3000
 RTVIS_ADMIN_PASSWORD=… python3 scripts/capture_screenshots.py
 RTVIS_ADMIN_PASSWORD=… python3 scripts/browser_camera_smoke.py
 RTVIS_ADMIN_PASSWORD=… python3 scripts/a11y_audit.py          # downloads axe-core 4.10.2 unless --axe is given
@@ -223,3 +228,14 @@ RTVIS_ADMIN_PASSWORD=… backend/.venv/bin/python scripts/rtsp_smoke.py --second
 scripts/verify_native_install.sh
 scripts/verify_compose.sh        # add COMPOSE_OVERRIDE=scripts/compose.host-network.yml RTVIS_PORT=3200 where bridge networking is unavailable
 ```
+
+## 9. Password-free demo and onboarding verification
+
+| Requirement | Result | Evidence |
+| --- | --- | --- |
+| Public entry advertises Admin, Operator and Viewer roles without credentials | PASS | `GET /api/auth/demo` returned enabled and all three roles; [demo_access_smoke.txt](evidence/demo_access_smoke.txt) exercises the login-page role card. |
+| Demo sessions are properly role-scoped and account/password administration is blocked | PASS | 13 dedicated backend tests in `test_demo_access.py`, included in the 106-test full run ([pytest_full_demo_access.txt](evidence/pytest_full_demo_access.txt)). |
+| Role switcher and demo exit work in the navbar | PASS | Browser smoke switches Viewer → Operator and exits to the login page ([demo_access_smoke.txt](evidence/demo_access_smoke.txt)). |
+| First-open tour is shown per role, dismissible and reopenable; Guide route is present | PASS | Browser smoke confirms the first-open tour for Viewer and Operator; UI smoke and axe audit include `/guide`. The navbar launcher is implemented in `Layout.tsx`. |
+| Demo access defaults off in production unless explicitly enabled; explicit enablement warns | PASS | `test_demo_access.py` covers production defaults and explicit enablement; runtime configuration and warning are in `backend/app/config.py` and startup. |
+| In-app test commands and demo exercise limitations are documented | PASS | Guide page verified in the UI and audited; README and `docs/DEMO_WORKFLOW.md` updated. |

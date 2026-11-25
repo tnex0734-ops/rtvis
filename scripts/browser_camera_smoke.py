@@ -126,6 +126,7 @@ def main() -> int:
             with sync_playwright() as p:
                 browser = p.chromium.launch(executable_path=args.chromium, args=flags) if args.chromium else p.chromium.launch(args=flags)
                 context = browser.new_context(viewport={"width": 1440, "height": 900})
+                context.add_init_script(f"localStorage.setItem('rtvis.welcome-tour.v1:' + {json.dumps(args.username)} + ':admin', 'seen')")
                 page = context.new_page()
                 page.on("console", lambda m: m.type == "error" and problems.append(f"console: {m.text}"))
                 page.on("pageerror", lambda e: problems.append(f"pageerror: {e}"))

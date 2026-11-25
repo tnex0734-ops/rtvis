@@ -50,7 +50,7 @@ def main() -> int:
     deep = client.get("/people/some-id")
     check(deep.status_code == 200 and 'id="root"' in deep.text, "SPA fallback for deep link /people/:id")
     routes = client.get("/manus-routes.json")
-    check(routes.status_code == 200 and len(routes.json().get("routes", [])) == 10, "manus-routes.json lists 10 pages")
+    check(routes.status_code == 200 and len(routes.json().get("routes", [])) == 11, "manus-routes.json lists 11 pages")
     unauth = client.get("/api/people")
     check(unauth.status_code == 401, f"unauthenticated /api/people -> {unauth.status_code}")
 

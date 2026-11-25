@@ -35,6 +35,10 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=256)
 
 
+class DemoLoginRequest(BaseModel):
+    role: Role
+
+
 class UserOut(ORMModel):
     id: str
     username: str
@@ -43,6 +47,7 @@ class UserOut(ORMModel):
     is_active: bool
     created_at: datetime
     last_login_at: datetime | None
+    is_demo: bool = False
 
 
 class LoginResponse(BaseModel):

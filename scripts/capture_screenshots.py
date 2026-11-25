@@ -68,12 +68,14 @@ def main() -> int:
         ("11-settings-system", "/settings?tab=system", "text=AI models"),
         ("12-settings-audit", "/settings?tab=audit", "table"),
         ("13-settings-admins", "/settings?tab=admins", "table"),
+        ("14-usage-guide", "/guide", "text=RTVIS usage guide"),
     ]
     OUT.mkdir(parents=True, exist_ok=True)
     problems: list[str] = []
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=args.chromium, args=["--no-sandbox"]) if args.chromium else p.chromium.launch()
         context = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+        context.add_init_script(f"localStorage.setItem('rtvis.welcome-tour.v1:' + {json.dumps(args.username)} + ':admin', 'seen')")
         page = context.new_page()
         page.on("console", lambda m: m.type == "error" and problems.append(f"console: {m.text}"))
         page.on("pageerror", lambda e: problems.append(f"pageerror: {e}"))
@@ -113,6 +115,7 @@ def main() -> int:
 
         # Tablet layout check.
         tablet = browser.new_context(viewport={"width": 1024, "height": 768})
+        tablet.add_init_script(f"localStorage.setItem('rtvis.welcome-tour.v1:' + {json.dumps(args.username)} + ':admin', 'seen')")
         tpage = tablet.new_page()
         tpage.goto(f"{args.base}/login")
         tpage.fill("#username", args.username)

@@ -11,7 +11,7 @@ The backend exposes a JSON REST API under `/api` and three WebSocket endpoints u
 | Topic | Convention |
 | --- | --- |
 | Base URL | Same origin as the UI, e.g. `http://localhost:3000`. All REST paths start with `/api`. |
-| Authentication | `Authorization: Bearer <token>` obtained from `POST /api/auth/login`. Tokens are opaque and expire after `ACCESS_TOKEN_MINUTES` (30) of inactivity; activity extends them. |
+| Authentication | `Authorization: Bearer <token>` obtained from `POST /api/auth/login`, or password-free `POST /api/auth/demo` when `DEMO_ACCESS` is enabled. Tokens are opaque and expire after `ACCESS_TOKEN_MINUTES` (30) of inactivity; activity extends them. |
 | Roles | `viewer` (read-only), `operator` (cameras, reviews, reports, exports, audit view), `admin` (people/enrollment, settings, accounts, retention, demo data, logs). Higher roles include lower ones. Missing or invalid token → `401`; insufficient role → `403`. |
 | IDs | UUID strings. |
 | Time | ISO 8601 in UTC (`2026-11-24T05:54:53Z`). Query filters `start`/`end` accept ISO date-times; the UI sends the operator's local range converted to UTC. |
@@ -31,7 +31,7 @@ TOKEN=$(curl -s -X POST $BASE/api/auth/login \
 AUTH="Authorization: Bearer $TOKEN"
 
 curl -s $BASE/api/auth/me -H "$AUTH"
-# {"id":"…","username":"admin","display_name":"…","role":"admin","is_active":true,"created_at":"…","last_login_at":"…"}
+# {"user":{"id":"…","username":"admin","display_name":"…","role":"admin","is_active":true,"is_demo":false,"created_at":"…","last_login_at":"…"},"session_expires_at":"…"}
 
 curl -s -X POST $BASE/api/auth/password -H "$AUTH" -H 'Content-Type: application/json' \
   -d '{"current_password":"<old>","new_password":"<new, 10+ chars, letters and digits>"}'   # 204; other sessions are revoked
@@ -40,6 +40,15 @@ curl -s -X POST $BASE/api/auth/logout -H "$AUTH"   # 204; the token stops workin
 ```
 
 A wrong username or password returns the same generic `401` and is audited. After 5 failed attempts within 15 minutes for the same IP or username, login returns `429`.
+
+### Password-free demo access
+
+`GET /api/auth/demo` is public and returns whether demo access is enabled and the offered roles. `POST /api/auth/demo` with one valid JSON body such as `{"role":"viewer"}` (allowed roles: `admin`, `operator`, `viewer`) returns the same token/user response as login. Demo users are `demo-admin`, `demo-operator` and `demo-viewer`, flagged `is_demo=true`, and have no usable password. An existing demo bearer token is revoked when it switches role. Demo accounts follow the ordinary RBAC matrix but cannot create/update/delete accounts or change passwords; the API returns 403 with a clear “not available in a demo session” message. Each successful demo login is audited as `auth.demo_login` with role and optional `switched_from` metadata. Access defaults off in production; set `DEMO_ACCESS=false` to disable it or explicitly `true` to enable it (warning logged).
+
+```bash
+curl -s $BASE/api/auth/demo
+curl -s -X POST $BASE/api/auth/demo -H 'Content-Type: application/json' -d '{"role":"viewer"}'
+```
 
 ## People and enrollment (admin)
 

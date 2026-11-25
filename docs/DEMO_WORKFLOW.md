@@ -4,6 +4,12 @@ This walkthrough exercises the **real** pipeline (YOLOv8 detection, ByteTrack tr
 
 The screenshots in this guide were captured from this build with [`scripts/capture_screenshots.py`](../scripts/capture_screenshots.py).
 
+## Explore without signing in
+
+On the login page, use **Explore the demo without signing in** and choose Admin, Operator or Viewer. The session uses real server-side role enforcement and is marked **DEMO SESSION**. Use **Viewing as** in the navbar to switch roles; the old demo session is revoked on a successful switch. **Exit demo** ends it. Demo roles cannot create, change, delete or reset user accounts/passwords. The explanatory tour appears the first time each role is used and can be reopened with **Tour**. **Guide** in the navigation has page-by-page instructions, role permissions, synthetic-data exercises and test commands.
+
+Demo access defaults on in development/testing and off in production. Operators can explore live camera controls, review and report; viewers are read-only; admins can inspect most product controls. The built-in demo-data action in the Guide creates clearly labelled synthetic records only when `DEMO_MODE=true`. It does not load the computer-vision models or emulate model output.
+
 ## 0. Start the server
 
 Pick one option from the [README quick start](../README.md#quick-start):
@@ -17,7 +23,7 @@ Natively, run `python -m app.cli bootstrap-admin` and then `uvicorn app.main:app
 
 ## 1. Sign in
 
-Open <http://localhost:3000> and sign in as `admin` with the printed password. Change it under **System settings → My account**. The initial-password file is deleted automatically when you do.
+Open <http://localhost:3000>. To explore the interface without credentials, select an entry under **Explore the demo without signing in**. For the complete sample-video workflow and persistent setup, sign in as `admin` with the printed password. Change it under **System settings → My account**. The initial-password file is deleted automatically when you do.
 
 ![Login](screenshots/01-login.png)
 
@@ -29,7 +35,7 @@ Wrong passwords show a clear error. After 5 failures within 15 minutes the serve
 RTVIS_ADMIN_PASSWORD='<admin password>' python scripts/setup_sample_env.py --base http://127.0.0.1:3000
 ```
 
-The script uses only the public API, the same calls the UI makes. It:
+This step requires a **real administrator account**: the sample setup adds authorized fictional people and enrolls their faces, which the sign-in-free demo admin cannot do. The script uses only the public API, the same calls the UI makes. It:
 
 1. Registers **Synthetic Person A** (`SYN-A001`) and **Synthetic Person B** (`SYN-B001`), records notice and consent references, and sets them to *authorized*.
 2. Enrolls `synthetic_person_a.jpg` and `synthetic_person_b.jpg` through `POST /api/people/{id}/enroll`. These photos pass the quality checks, and their templates are stored encrypted.
@@ -122,7 +128,7 @@ The PDF lists the filter criteria and generation time, includes the human-verifi
 
 ## 10. Optional: synthetic demo history
 
-With `DEMO_MODE=true`, go to **System settings → System & models → Load demo data**. This adds `DEMO0001`–`DEMO0008` people (no faces or templates), three `DEMO-CAM-0x` cameras and a few days of synthetic events, so charts and reports have history. Every such row is badged **DEMO**, and filters can restrict views to *Live pipeline only*. **Remove demo data** deletes exactly those rows.
+With `DEMO_MODE=true`, open **Guide → Load labelled synthetic history** (or **System settings → System & models → Load demo data**). This adds `DEMO0001`–`DEMO0008` people (no faces or templates), three `DEMO-CAM-0x` cameras and a few days of synthetic events, so charts and reports have history. Every such row is badged **DEMO**, and filters can restrict views to *Live pipeline only*. **Remove demo data** deletes exactly those rows.
 
 ## 11. Clean up
 

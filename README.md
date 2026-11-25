@@ -25,7 +25,13 @@ The application is a React + TypeScript single-page app served by a FastAPI back
 | **G. Reports** | Date range, person and camera filters, objects/unknown toggles, live/demo scope; summary statistics; **PDF** (criteria, generation time, human-review disclaimer) and **CSV** download. |
 | **H. Settings** | People and camera management, recognition/detection thresholds, frame skip, FPS cap, tracking timings, object classes, evidence storage, **retention** (with manual purge), system status and redacted logs, administrators and the **audit log**. |
 
-**Demo mode** (optional, `DEMO_MODE=true`) seeds synthetic records and a synthetic camera. Every row carries `source_mode=demo` and the UI shows a **DEMO** badge, so simulated data is never presented as model output. Real pipeline output is always `source_mode=live`.
+**Demo mode** (`DEMO_MODE=true`) seeds synthetic records and a synthetic camera. Every row carries `source_mode=demo` and the UI shows a **DEMO** badge, so simulated data is never presented as model output. Real pipeline output is always `source_mode=live`.
+
+### Explore without signing in
+
+The sign-in page offers **Explore the demo without signing in** with Admin, Operator and Viewer choices whenever demo access is enabled. A demo session uses normal server-side role enforcement, is marked **DEMO SESSION**, and cannot create, edit, delete or reset user accounts/passwords. Use the top-bar **Viewing as** control to switch roles, or **Exit demo** to end the session. First-time users see a short tour; reopen it from **Tour** or visit **Guide** for page-by-page instructions, demo exercises and test commands.
+
+`DEMO_ACCESS` defaults on in development/testing and off in production. Set `DEMO_ACCESS=false` to disable it everywhere, or explicitly `DEMO_ACCESS=true` to enable it in production (the server logs a security warning; do this only on an isolated demo instance). This is separate from `DEMO_MODE`, which controls the labelled synthetic camera/data. The one-click demo access does not replace the real admin login or load the real-model sample pipeline.
 
 ## Architecture
 
@@ -43,7 +49,7 @@ docker run --name rtvis -p 3000:3000 -v rtvis-data:/app/backend/data rtvis
 docker logs rtvis 2>&1 | grep -A4 "first start"      # one-time generated admin password
 ```
 
-Open <http://localhost:3000> and sign in as `admin` with the printed password, then change it under **Settings → My account** (the stored initial-password file is deleted on change). The image is about 3.2 GB: CPU-only PyTorch plus the pruned InsightFace pack (189 MB of models). The secret and encryption keys are generated once into the data volume (`ALLOW_GENERATED_KEYS=true` applies only to the bundled SQLite file).
+Open <http://localhost:3000>. To explore without an account, choose Admin, Operator or Viewer under **Explore the demo without signing in**. For full, persistent administration, sign in as `admin` with the printed password, then change it under **Settings → My account** (the stored initial-password file is deleted on change). The image is about 3.2 GB: CPU-only PyTorch plus the pruned InsightFace pack (189 MB of models). The secret and encryption keys are generated once into the data volume (`ALLOW_GENERATED_KEYS=true` applies only to the bundled SQLite file).
 
 ### Option 2: Docker Compose (PostgreSQL 16)
 
@@ -96,6 +102,7 @@ All configuration is via environment variables or a `.env` file; [`.env.example`
 | `SECRET_KEY`, `DATA_ENCRYPTION_KEY` | generated in development | Session signing and Fernet encryption of templates, RTSP URLs and evidence. |
 | `BOOTSTRAP_ADMIN_USERNAME/PASSWORD` | empty | Optional first administrator; no default account exists. |
 | `DEMO_MODE` | `true` (image: `false`) | Allows the labelled synthetic demo generator and seed data. |
+| `DEMO_ACCESS` | unset (on outside production; off in production) | Enables password-free demo Admin/Operator/Viewer sessions. Explicit production enablement logs a warning. |
 | `ENABLE_VISION`, `PRELOAD_MODELS` | `true`, `false` | Load YOLOv8 + InsightFace; preload at startup instead of on first camera start. |
 | `FACE_RECOGNITION_THRESHOLD` | `0.45` | Initial cosine-similarity threshold (admins tune it in Settings). |
 | `ACCESS_TOKEN_MINUTES` | `30` | Sliding inactivity timeout of a session. |
@@ -111,7 +118,7 @@ Runtime processing parameters (thresholds, frame skip, FPS cap, tracking timings
 
 ```bash
 cd backend
-RTVIS_ENV=testing .venv/bin/python -m pytest -q          # full suite, including real-model tests
+RTVIS_ENV=testing .venv/bin/python -m pytest -v -p no:cacheprovider  # full suite, including real-model tests and demo-access tests
 RTVIS_ENV=testing .venv/bin/python -m pytest -q -m "not integration"   # fast subset without model inference
 cd ../client && pnpm typecheck && pnpm build
 ```
@@ -121,6 +128,7 @@ Against a running instance or container:
 ```bash
 RTVIS_ADMIN_PASSWORD=… python scripts/setup_sample_env.py --base http://127.0.0.1:3000
 RTVIS_ADMIN_PASSWORD=… python scripts/container_smoke.py --base http://127.0.0.1:3000 --seconds 40
+python scripts/demo_access_smoke.py --base http://127.0.0.1:3000                       # no-password demo entry, tour, role switch and exit
 RTVIS_ADMIN_PASSWORD=… python scripts/capture_screenshots.py --base http://127.0.0.1:3000   # UI smoke + screenshots
 RTVIS_ADMIN_PASSWORD=… python scripts/browser_camera_smoke.py --base http://127.0.0.1:3000  # browser camera via Chromium fake capture
 RTVIS_ADMIN_PASSWORD=… python scripts/a11y_audit.py --base http://127.0.0.1:3000           # axe-core WCAG 2.0/2.1 A+AA audit of every page
@@ -165,6 +173,7 @@ docs/               architecture, API, database, models, privacy, deployment, tr
 | [PRIVACY_SECURITY.md](docs/PRIVACY_SECURITY.md) | Consent, RBAC, encryption, retention, audit, responsible-use rules |
 | [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Docker, Compose, native service, keys, scaling, backups |
 | [DEMO_WORKFLOW.md](docs/DEMO_WORKFLOW.md) | Step-by-step walkthrough with screenshots |
+| [In-app usage guide](client/src/pages/Guide.tsx) | Page guide, role matrix, safe demo exercises and test commands |
 | [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Common problems and fixes |
 | [TEST_RESULTS.md](docs/TEST_RESULTS.md) | Automated and manual test results, acceptance checklist, feature status |
 | [SAMPLE_DATA.md](docs/SAMPLE_DATA.md) | Provenance of sample images and videos |

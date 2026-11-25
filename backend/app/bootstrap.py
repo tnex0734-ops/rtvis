@@ -47,7 +47,7 @@ def create_user(db: Session, username: str, password: str, role: str = "admin", 
 
 def bootstrap_admin_from_env(db: Session, warn: bool = True) -> AdminUser | None:
     settings = get_settings()
-    if db.query(AdminUser).filter(AdminUser.role == "admin").count() > 0:
+    if db.query(AdminUser).filter(AdminUser.role == "admin", AdminUser.is_demo.is_(False)).count() > 0:
         return None
     if settings.bootstrap_admin_username and settings.bootstrap_admin_password:
         user = create_user(db, settings.bootstrap_admin_username, settings.bootstrap_admin_password, "admin", "Administrator")

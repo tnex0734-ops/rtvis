@@ -1,0 +1,17 @@
+[Login] /login: 18 rules passed, 0 rule(s) violated
+[Main dashboard] /: 25 rules passed, 0 rule(s) violated
+[Live monitoring] /live: 24 rules passed, 0 rule(s) violated
+[Registered individuals] /people: 23 rules passed, 0 rule(s) violated
+[Individual profile] /people/7333d7db-8892-4aad-b224-f35a7ddbc01a: 29 rules passed, 0 rule(s) violated
+[Sighting history] /sightings: 30 rules passed, 0 rule(s) violated
+[Search and trace] /trace: 29 rules passed, 0 rule(s) violated
+[Reports] /reports: 23 rules passed, 0 rule(s) violated
+[Camera management] /cameras: 21 rules passed, 0 rule(s) violated
+[Settings: processing] /settings: 28 rules passed, 0 rule(s) violated
+[Settings: system] /settings: 26 rules passed, 0 rule(s) violated
+[Settings: audit] /settings: 30 rules passed, 0 rule(s) violated
+[Settings: administrators] /settings: 26 rules passed, 0 rule(s) violated
+[Usage guide] /guide: 26 rules passed, 0 rule(s) violated
+
+Violated rules by impact (summed over pages): critical 0, serious 0, moderate 0, minor 0
+A11Y AUDIT: PASSED (no violations at 'serious' impact or worse)

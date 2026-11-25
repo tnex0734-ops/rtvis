@@ -84,7 +84,7 @@ def cmd_bootstrap_admin(args: argparse.Namespace) -> int:
 
     db = _db()
     try:
-        if db.query(AdminUser).filter(AdminUser.role == "admin").count() > 0:
+        if db.query(AdminUser).filter(AdminUser.role == "admin", AdminUser.is_demo.is_(False)).count() > 0:
             print("An administrator account already exists; bootstrap skipped.")
             return 0
         user = bootstrap_admin_from_env(db, warn=False)

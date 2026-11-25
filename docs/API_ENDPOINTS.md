@@ -31,6 +31,8 @@ Role = minimum role required (admin > operator > viewer). `session` = any signed
 
 | Method | Path | Role | Purpose |
 | --- | --- | --- | --- |
+| GET | `/api/auth/demo` | public | Public: whether one-click demo access is enabled and which roles it offers |
+| POST | `/api/auth/demo` | public | Start (or switch) a demo session for the requested role without a password |
 | POST | `/api/auth/login` | public | login |
 | POST | `/api/auth/logout` | session | logout |
 | GET | `/api/auth/me` | session | me |

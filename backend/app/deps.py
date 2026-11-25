@@ -25,7 +25,7 @@ class AuthContext:
     session: AdminSession
 
 
-def _bearer_token(request: Request) -> str | None:
+def bearer_token(request: Request) -> str | None:
     header = request.headers.get("authorization", "")
     if header.lower().startswith("bearer "):
         token = header[7:].strip()
@@ -50,7 +50,7 @@ def resolve_session(db: Session, token: str, *, touch: bool = True) -> AuthConte
 
 
 def get_auth(request: Request, db: Session = Depends(get_db)) -> AuthContext:
-    token = _bearer_token(request)
+    token = bearer_token(request)
     if not token:
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED,
@@ -86,6 +86,17 @@ def require_role(minimum: str):
 require_viewer = require_role("viewer")
 require_operator = require_role("operator")
 require_admin = require_role("admin")
+
+
+def forbid_demo_session(user: AdminUser, action: str) -> None:
+    """Demo ("explore without signing in") sessions may use every feature their role allows
+    except account and password management, so a public demo can never create, change or
+    remove real accounts."""
+    if getattr(user, "is_demo", False):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            detail=f"{action} is not available in a demo session. Sign in with a real account to do this.",
+        )
 
 
 # ---------------------------------------------------------------- WebSocket tickets

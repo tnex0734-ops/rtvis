@@ -57,7 +57,11 @@ There are three roles, ranked `viewer` < `operator` < `admin`, and every endpoin
 | Change thresholds, retention and other settings; load models; run retention; system logs | – | – | yes |
 | Manage administrator accounts; seed or clear demo data; delete reports | – | – | yes |
 
-An administrator cannot delete, demote or deactivate their own account, so at least one active admin always remains.
+An administrator cannot delete, demote or deactivate their own account, so at least one active real admin always remains. Built-in `is_demo` accounts do not satisfy the real-admin bootstrap requirement.
+
+### Password-free demo access
+
+When `DEMO_ACCESS` is enabled, anyone who can reach the login page can open a demo Admin, Operator or Viewer session without credentials. These sessions carry `is_demo=true`, are explicitly badged in the UI and use the same server-side role checks as real accounts. They cannot create, edit, delete or reset user accounts or change passwords. Demo sessions are audited as `auth.demo_login`; role switching revokes the previous demo session. Demo access defaults off in production. Enabling it in production emits a startup warning and should be limited to an isolated evaluation instance; set `DEMO_ACCESS=false` for normal deployments. This switch is independent from `DEMO_MODE`, which permits labelled synthetic records and camera output.
 
 ## 4. Brute-force and transport protection
 
@@ -98,7 +102,7 @@ Every security-relevant action is written to `audit_logs` with the actor, IP, ta
 ## 9. Pre-deployment checklist
 
 - [ ] Legal basis, institutional authorization and DPIA completed; signage and privacy notice published.
-- [ ] `SECRET_KEY`, `DATA_ENCRYPTION_KEY` and database password set from a secret store; `ALLOW_GENERATED_KEYS=false`.
+- [ ] `SECRET_KEY`, `DATA_ENCRYPTION_KEY` and database password set from a secret store; `ALLOW_GENERATED_KEYS=false`; `DEMO_ACCESS=false` unless an isolated evaluation server is intentionally public-demo-enabled.
 - [ ] TLS in front of the app; cameras on an isolated network; RTSP credentials scoped to read-only.
 - [ ] Threshold calibrated on representative, consented data; results recorded.
 - [ ] Retention period agreed and configured; backup encryption and retention aligned.

@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     login_rate_window_seconds: int = Field(default=900, ge=30)
 
     demo_mode: bool = True
+    # "Explore without signing in": one-click Admin/Operator/Viewer demo sessions. Unset means
+    # on outside production and off in production; DEMO_ACCESS=true forces it on (logged warning).
+    demo_access: bool | None = None
     enable_vision: bool = True
     serve_frontend: bool = True
     preload_models: bool = False
@@ -85,6 +88,12 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env.lower() in {"production", "prod"}
+
+    @property
+    def demo_access_enabled(self) -> bool:
+        if self.demo_access is None:
+            return not self.is_production
+        return bool(self.demo_access)
 
     @property
     def uses_local_sqlite(self) -> bool:

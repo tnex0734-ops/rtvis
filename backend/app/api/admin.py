@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from ..audit import LOG_BUFFER, record_audit
 from ..config import get_settings
 from ..database import get_db, utcnow
-from ..deps import AuthContext, get_auth, require_admin, require_operator, require_viewer
+from ..deps import AuthContext, forbid_demo_session, get_auth, require_admin, require_operator, require_viewer
 from ..models import AdminSession, AdminUser, AuditLog
 from ..schemas import AdminCreate, AdminUpdate, AuditOut, Page, SettingsPatch, UserOut
 from ..security import hash_password, validate_password_strength
@@ -149,6 +149,7 @@ def list_admins(db: Session = Depends(get_db), _: AdminUser = Depends(require_ad
 
 @router.post("/admins", response_model=UserOut, status_code=201)
 def create_admin(payload: AdminCreate, request: Request, db: Session = Depends(get_db), user: AdminUser = Depends(require_admin)) -> UserOut:
+    forbid_demo_session(user, "Managing user accounts")
     if db.query(AdminUser).filter(AdminUser.username == payload.username).first():
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Username already exists.")
     try:
@@ -177,6 +178,7 @@ def update_admin(
     context: AuthContext = Depends(get_auth),
     _: AdminUser = Depends(require_admin),
 ) -> UserOut:
+    forbid_demo_session(context.user, "Managing user accounts")
     account = db.get(AdminUser, user_id)
     if account is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Administrator not found.")
@@ -184,7 +186,7 @@ def update_admin(
     if account.id == context.user.id and (changes.get("role", "admin") != "admin" or changes.get("is_active") is False):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="You cannot demote or deactivate your own account.")
     if (changes.get("role") not in (None, "admin") or changes.get("is_active") is False) and account.role == "admin":
-        remaining = db.query(AdminUser).filter(AdminUser.role == "admin", AdminUser.is_active.is_(True), AdminUser.id != account.id).count()
+        remaining = db.query(AdminUser).filter(AdminUser.role == "admin", AdminUser.is_active.is_(True), AdminUser.is_demo.is_(False), AdminUser.id != account.id).count()
         if remaining == 0:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="At least one active administrator is required.")
     audit_changes = {}
@@ -215,12 +217,13 @@ def update_admin(
 
 @router.delete("/admins/{user_id}")
 def delete_admin(user_id: str, request: Request, db: Session = Depends(get_db), user: AdminUser = Depends(require_admin)) -> dict:
+    forbid_demo_session(user, "Managing user accounts")
     account = db.get(AdminUser, user_id)
     if account is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Administrator not found.")
     if account.id == user.id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="You cannot delete your own account.")
-    if account.role == "admin" and db.query(AdminUser).filter(AdminUser.role == "admin", AdminUser.is_active.is_(True), AdminUser.id != account.id).count() == 0:
+    if account.role == "admin" and db.query(AdminUser).filter(AdminUser.role == "admin", AdminUser.is_active.is_(True), AdminUser.is_demo.is_(False), AdminUser.id != account.id).count() == 0:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="At least one active administrator is required.")
     username = account.username
     db.delete(account)

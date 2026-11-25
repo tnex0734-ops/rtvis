@@ -9,6 +9,7 @@
     { "path": "/trace", "title": "Search and trace" },
     { "path": "/reports", "title": "Reports" },
     { "path": "/cameras", "title": "Camera management" },
-    { "path": "/settings", "title": "System settings" }
+    { "path": "/settings", "title": "System settings" },
+    { "path": "/guide", "title": "Usage guide and demo" }
   ]
 }

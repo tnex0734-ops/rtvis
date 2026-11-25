@@ -19,8 +19,22 @@ export interface User {
   display_name: string | null;
   role: Role;
   is_active: boolean;
+  is_demo: boolean;
   created_at: string;
   last_login_at: string | null;
+}
+
+
+export interface DemoAccessRole {
+  role: Role;
+  username: string;
+  label: string;
+  description: string;
+}
+
+export interface DemoAccessInfo {
+  enabled: boolean;
+  roles: DemoAccessRole[];
 }
 
 export interface LoginResponse {

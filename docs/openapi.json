@@ -70,6 +70,70 @@
         }
       }
     },
+    "/api/auth/demo": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Demo Access Info",
+        "description": "Public: whether one-click demo access is enabled and which roles it offers.",
+        "operationId": "demo_access_info_api_auth_demo_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Demo Access Info Api Auth Demo Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Demo Login",
+        "description": "Start (or switch) a demo session for the requested role without a password.\n\nIf the request carries a bearer token for an existing demo session, that session is\nrevoked, so the navbar role switcher never leaves orphaned sessions behind.",
+        "operationId": "demo_login_api_auth_demo_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/logout": {
       "post": {
         "tags": [
@@ -4345,6 +4409,24 @@
         ],
         "title": "ChangePasswordRequest"
       },
+      "DemoLoginRequest": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "operator",
+              "viewer"
+            ],
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role"
+        ],
+        "title": "DemoLoginRequest"
+      },
       "EnrollmentImageResult": {
         "properties": {
           "filename": {
@@ -6250,6 +6332,11 @@
               }
             ],
             "title": "Last Login At"
+          },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo",
+            "default": false
           }
         },
         "type": "object",

@@ -9,6 +9,7 @@ interface AuthValue {
   ready: boolean;
   expiredMessage: string | null;
   login: (username: string, password: string) => Promise<User>;
+  enterDemo: (role: Role) => Promise<User>;
   logout: () => Promise<void>;
   can: (minimum: Role) => boolean;
   refresh: () => Promise<void>;
@@ -55,6 +56,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return response.user;
   }, []);
 
+  const enterDemo = useCallback(async (role: Role) => {
+    const response = await api.post<LoginResponse>("/api/auth/demo", { role });
+    tokenStore.set(response.token);
+    setUser(response.user);
+    setExpiredMessage(null);
+    return response.user;
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await api.post("/api/auth/logout");
@@ -68,8 +77,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const can = useCallback((minimum: Role) => (user ? RANK[user.role] >= RANK[minimum] : false), [user]);
 
   const value = useMemo(
-    () => ({ user, ready, expiredMessage, login, logout, can, refresh }),
-    [user, ready, expiredMessage, login, logout, can, refresh],
+    () => ({ user, ready, expiredMessage, login, enterDemo, logout, can, refresh }),
+    [user, ready, expiredMessage, login, enterDemo, logout, can, refresh],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

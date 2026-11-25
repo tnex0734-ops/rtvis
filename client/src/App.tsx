@@ -16,6 +16,7 @@ const Trace = lazy(() => import("./pages/Trace"));
 const Reports = lazy(() => import("./pages/Reports"));
 const Cameras = lazy(() => import("./pages/Cameras"));
 const SettingsPage = lazy(() => import("./pages/Settings"));
+const Guide = lazy(() => import("./pages/Guide"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 function FullScreenLoader() {
@@ -70,6 +71,7 @@ export default function App() {
             <Route path="reports" element={<Page><Reports /></Page>} />
             <Route path="cameras" element={<Page><Cameras /></Page>} />
             <Route path="settings" element={<Page><SettingsPage /></Page>} />
+            <Route path="guide" element={<Page><Guide /></Page>} />
             <Route path="*" element={<Page><NotFound /></Page>} />
           </Route>
         </Routes>

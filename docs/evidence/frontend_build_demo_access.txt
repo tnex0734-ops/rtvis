@@ -1,0 +1,77 @@
+# final pnpm typecheck && pnpm build (responsive demo navbar) 2026-11-25T11:05:07Z
+v22.23.4
+11.25.0
+$ tsc --noEmit --pretty false
+TYPECHECK_EXIT=0
+$ tsc --noEmit && vite build
+vite v8.3.8 building client environment for production...
+transforming...
+[32m✓[0m 2570 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[0m[32mindex.html                                                   [0m[1;2m  0.77 kB[0m[2m │ gzip:   0.44 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-vietnamese-500-normal-C8zxqsMH.woff     [0m[1;2m  5.61 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-vietnamese-400-normal-DDuiU_S-.woff     [0m[1;2m  5.62 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-cyrillic-ext-500-normal-BIfNGwUT.woff   [0m[1;2m  5.77 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-cyrillic-ext-400-normal-DMdlQ8Kv.woff   [0m[1;2m  5.82 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-vietnamese-400-normal-BulugwFq.woff2    [0m[1;2m  5.86 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-vietnamese-500-normal-DZ4AoWbu.woff2    [0m[1;2m  6.04 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-cyrillic-ext-400-normal-xuaO2J-f.woff2  [0m[1;2m  6.91 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-cyrillic-ext-500-normal-BqneJy0T.woff2  [0m[1;2m  6.97 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-cyrillic-400-normal-CEL4l2ZJ.woff       [0m[1;2m  7.20 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-cyrillic-500-normal-Ael50iVv.woff       [0m[1;2m  7.20 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-cyrillic-400-normal-BSMlKf0J.woff2      [0m[1;2m  8.35 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-cyrillic-500-normal-Bq9vWWag.woff2      [0m[1;2m  8.46 kB[0m
+[2mdist/[0m[2massets/[0m[32mmanrope-vietnamese-wght-normal-usUDDRr7.woff2         [0m[1;2m  8.52 kB[0m
+[2mdist/[0m[2massets/[0m[32mmanrope-greek-wght-normal-DL7QRZyv.woff2              [0m[1;2m  9.44 kB[0m
+[2mdist/[0m[2massets/[0m[32minter-vietnamese-wght-normal-CBcvBZtf.woff2           [0m[1;2m 10.25 kB[0m
+[2mdist/[0m[2massets/[0m[32minter-greek-ext-wght-normal-DlzME5K_.woff2            [0m[1;2m 11.23 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-latin-ext-400-normal-D3D2R8hC.woff      [0m[1;2m 11.76 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-latin-ext-500-normal-CZ70TYgx.woff      [0m[1;2m 11.76 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-latin-400-normal-CvHOgSBP.woff          [0m[1;2m 13.14 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-latin-500-normal-CB9ihrfo.woff          [0m[1;2m 13.15 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-latin-ext-400-normal-BmRBH3aV.woff2     [0m[1;2m 13.34 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-latin-ext-500-normal-CAhNIIs5.woff2     [0m[1;2m 13.43 kB[0m
+[2mdist/[0m[2massets/[0m[32mmanrope-cyrillic-wght-normal-Dvxsihut.woff2           [0m[1;2m 14.50 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2         [0m[1;2m 14.70 kB[0m
+[2mdist/[0m[2massets/[0m[32mibm-plex-mono-latin-500-normal-DSY6xOcd.woff2         [0m[1;2m 14.88 kB[0m
+[2mdist/[0m[2massets/[0m[32mmanrope-latin-ext-wght-normal-Ch3YOpNY.woff2          [0m[1;2m 15.12 kB[0m
+[2mdist/[0m[2massets/[0m[32minter-cyrillic-wght-normal-DqGufNeO.woff2             [0m[1;2m 18.74 kB[0m
+[2mdist/[0m[2massets/[0m[32minter-greek-wght-normal-CkhJZR-_.woff2                [0m[1;2m 18.99 kB[0m
+[2mdist/[0m[2massets/[0m[32mmanrope-latin-wght-normal-DHIcAJRg.woff2              [0m[1;2m 24.83 kB[0m
+[2mdist/[0m[2massets/[0m[32minter-cyrillic-ext-wght-normal-BOeWTOD4.woff2         [0m[1;2m 25.96 kB[0m
+[2mdist/[0m[2massets/[0m[32minter-latin-wght-normal-Dx4kXJAl.woff2                [0m[1;2m 48.25 kB[0m
+[2mdist/[0m[2massets/[0m[32minter-latin-ext-wght-normal-DO1Apj_S.woff2            [0m[1;2m 85.06 kB[0m
+[2mdist/[0m[2massets/[0m[35mindex-BA_bawW0.css                                    [0m[1;2m 50.85 kB[0m[2m │ gzip:  12.16 kB[0m
+[2mdist/[0m[2massets/[0m[36mplus-WVg_iYzz.js                                      [0m[1;2m  0.17 kB[0m[2m │ gzip:   0.16 kB[0m
+[2mdist/[0m[2massets/[0m[36mrotate-ccw-C4FGllhA.js                                [0m[1;2m  0.22 kB[0m[2m │ gzip:   0.20 kB[0m
+[2mdist/[0m[2massets/[0m[36mupload-Dc22rYsF.js                                    [0m[1;2m  0.25 kB[0m[2m │ gzip:   0.21 kB[0m
+[2mdist/[0m[2massets/[0m[36mdownload-CSG-wwob.js                                  [0m[1;2m  0.25 kB[0m[2m │ gzip:   0.21 kB[0m
+[2mdist/[0m[2massets/[0m[36mfunnel-Dj8vX0yk.js                                    [0m[1;2m  0.30 kB[0m[2m │ gzip:   0.24 kB[0m
+[2mdist/[0m[2massets/[0m[36mpencil-Bp2Bc73n.js                                    [0m[1;2m  0.30 kB[0m[2m │ gzip:   0.24 kB[0m
+[2mdist/[0m[2massets/[0m[36mrefresh-cw-FV_RXF2W.js                                [0m[1;2m  0.34 kB[0m[2m │ gzip:   0.24 kB[0m
+[2mdist/[0m[2massets/[0m[36mtrash-CIHls1EQ.js                                     [0m[1;2m  0.37 kB[0m[2m │ gzip:   0.24 kB[0m
+[2mdist/[0m[2massets/[0m[36mscan-face-rJv_JUUY.js                                 [0m[1;2m  0.44 kB[0m[2m │ gzip:   0.26 kB[0m
+[2mdist/[0m[2massets/[0m[36msquare-C7QDU6cr.js                                    [0m[1;2m  0.52 kB[0m[2m │ gzip:   0.32 kB[0m
+[2mdist/[0m[2massets/[0m[36mNotFound-DsbukO_J.js                                  [0m[1;2m  0.67 kB[0m[2m │ gzip:   0.41 kB[0m
+[2mdist/[0m[2massets/[0m[36mhooks-Ci5A7sqO.js                                     [0m[1;2m  0.92 kB[0m[2m │ gzip:   0.49 kB[0m
+[2mdist/[0m[2massets/[0m[36mcharts-C1QIiGfj.js                                    [0m[1;2m  1.60 kB[0m[2m │ gzip:   0.79 kB[0m
+[2mdist/[0m[2massets/[0m[36mPersonForm-v6lqlvJQ.js                                [0m[1;2m  5.12 kB[0m[2m │ gzip:   1.99 kB[0m
+[2mdist/[0m[2massets/[0m[36mPeople-AJETn-hQ.js                                    [0m[1;2m  5.23 kB[0m[2m │ gzip:   2.00 kB[0m
+[2mdist/[0m[2massets/[0m[36mSightings-Cl4LgvQG.js                                 [0m[1;2m  8.14 kB[0m[2m │ gzip:   2.92 kB[0m
+[2mdist/[0m[2massets/[0m[36mTrace-nBRjlZNH.js                                     [0m[1;2m  9.23 kB[0m[2m │ gzip:   3.47 kB[0m
+[2mdist/[0m[2massets/[0m[36mRecordDrawers-m-mPZHTS.js                             [0m[1;2m  9.80 kB[0m[2m │ gzip:   3.14 kB[0m
+[2mdist/[0m[2massets/[0m[36mReports-D-DzkNzj.js                                   [0m[1;2m 12.25 kB[0m[2m │ gzip:   4.21 kB[0m
+[2mdist/[0m[2massets/[0m[36mCameras-Dn9li_Mk.js                                   [0m[1;2m 13.22 kB[0m[2m │ gzip:   4.83 kB[0m
+[2mdist/[0m[2massets/[0m[36mPersonProfile-0cbdBN0C.js                             [0m[1;2m 15.98 kB[0m[2m │ gzip:   5.26 kB[0m
+[2mdist/[0m[2massets/[0m[36mGuide-jehquP8Q.js                                     [0m[1;2m 16.82 kB[0m[2m │ gzip:   5.88 kB[0m
+[2mdist/[0m[2massets/[0m[36mLiveMonitoring-D9qUi2m9.js                            [0m[1;2m 18.68 kB[0m[2m │ gzip:   6.85 kB[0m
+[2mdist/[0m[2massets/[0m[36mDashboard-NQra2N0h.js                                 [0m[1;2m 38.41 kB[0m[2m │ gzip:  11.64 kB[0m
+[2mdist/[0m[2massets/[0m[36mSettings-XjPUbjbQ.js                                  [0m[1;2m 44.15 kB[0m[2m │ gzip:  13.97 kB[0m
+[2mdist/[0m[2massets/[0m[36mui-F_TTUJ37.js                                        [0m[1;2m 71.21 kB[0m[2m │ gzip:  23.89 kB[0m
+[2mdist/[0m[2massets/[0m[36mindex-BOTYf2qY.js                                     [0m[1;2m286.28 kB[0m[2m │ gzip:  89.24 kB[0m
+[2mdist/[0m[2massets/[0m[36mBarChart-DbVMWXDk.js                                  [0m[1;2m417.32 kB[0m[2m │ gzip: 118.44 kB[0m
+
+✓ built in 721ms
+BUILD_EXIT=0
+exit

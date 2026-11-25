@@ -71,13 +71,16 @@ def main() -> int:
         ("Settings: system", "/settings?tab=system", "text=AI models"),
         ("Settings: audit", "/settings?tab=audit", "table"),
         ("Settings: administrators", "/settings?tab=admins", "table"),
+        ("Usage guide", "/guide", "text=RTVIS usage guide"),
     ]
     fail_rank = IMPACT_ORDER.index(args.fail_on)
     totals = {impact: 0 for impact in IMPACT_ORDER}
     failing = 0
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=args.chromium, args=["--no-sandbox"]) if args.chromium else p.chromium.launch()
-        page = browser.new_context(viewport={"width": 1440, "height": 900}).new_page()
+        context = browser.new_context(viewport={"width": 1440, "height": 900})
+        context.add_init_script(f"localStorage.setItem('rtvis.welcome-tour.v1:' + {json.dumps(args.username)} + ':admin', 'seen')")
+        page = context.new_page()
         for index, (name, path, ready) in enumerate(pages):
             if index == 1:  # sign in after auditing the login page
                 page.fill("#username", args.username)

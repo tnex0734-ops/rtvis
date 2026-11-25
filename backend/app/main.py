@@ -70,7 +70,15 @@ async def lifespan(_: FastAPI):
     scheduler.start()
     if settings.enable_vision and settings.preload_models:
         threading.Thread(target=_preload_models, name="model-preload", daemon=True).start()
-    log.info("RTVIS started (env=%s, demo_mode=%s, vision=%s)", settings.app_env, settings.demo_mode, settings.enable_vision)
+    log.info(
+        "RTVIS started (env=%s, demo_mode=%s, demo_access=%s, vision=%s)",
+        settings.app_env, settings.demo_mode, settings.demo_access_enabled, settings.enable_vision,
+    )
+    if settings.is_production and settings.demo_access_enabled:
+        log.warning(
+            "DEMO_ACCESS is enabled in production: anyone who can reach this server can open a demo "
+            "Admin/Operator/Viewer session without a password. Set DEMO_ACCESS=false for real deployments."
+        )
     try:
         yield
     finally:

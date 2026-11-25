@@ -1,8 +1,10 @@
 import clsx from "clsx";
 import {
   Activity,
+  BookOpen,
   Camera,
   ChevronDown,
+  CircleHelp,
   FileText,
   History,
   LayoutDashboard,
@@ -17,14 +19,15 @@ import {
   X,
 } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "../auth/AuthProvider";
 import { api, errorMessage } from "../lib/api";
-import type { SystemStatus } from "../lib/types";
+import type { Role, SystemStatus } from "../lib/types";
 import { useBusMessages, useEventStream } from "../realtime/EventStream";
 import { Logo } from "./domain";
 import { Badge, Button, ConfirmDialog, IconButton } from "./ui";
+import { WelcomeTour } from "./WelcomeTour";
 
 // ------------------------------------------------------------------ system status context
 
@@ -85,6 +88,7 @@ const NAV: { section: string; items: { to: string; label: string; icon: typeof A
     ],
   },
   { section: "Admin", items: [{ to: "/settings", label: "System settings", icon: Settings }] },
+  { section: "Help", items: [{ to: "/guide", label: "Usage guide & demo", icon: BookOpen }] },
 ];
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
@@ -216,6 +220,44 @@ function KillSwitch({ status, refresh }: SystemValue) {
   );
 }
 
+function DemoSessionControls() {
+  const { user, enterDemo, logout } = useAuth();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  if (!user?.is_demo) return null;
+  const switchRole = async (role: Role) => {
+    if (role === user.role || busy) return;
+    setBusy(true);
+    try {
+      await enterDemo(role); // API revokes the previous demo session as part of the switch.
+      toast.success(`Demo role changed to ${role}.`);
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const exit = async () => {
+    await logout();
+    navigate("/login", { replace: true });
+    toast.success("Demo session ended.");
+  };
+  return (
+    <div className="flex items-center gap-2">
+      <Badge tone="warn" dot title="This is a sandbox demo session; never use it for real decisions"><span className="sm:hidden">DEMO</span><span className="hidden sm:inline">DEMO SESSION</span></Badge>
+      <label className="flex items-center gap-1.5 text-[11.5px] text-ink-400">
+        <span className="sr-only">Viewing as role</span>
+        <span aria-hidden className="hidden sm:inline">Viewing as</span>
+        <select aria-label="Viewing as role" value={user.role} disabled={busy} onChange={(e) => void switchRole(e.target.value as Role)} className="h-8 max-w-[82px] rounded-md border border-ink-700 bg-ink-900 px-1.5 text-[12px] font-medium text-ink-100 focus:border-signal-500 focus:outline-none sm:max-w-none sm:px-2">
+          <option value="admin">Admin</option><option value="operator">Operator</option><option value="viewer">Viewer</option>
+        </select>
+      </label>
+      <Button size="sm" variant="ghost" onClick={() => void exit()} className="hidden sm:inline-flex">Exit demo</Button>
+      <Button size="sm" variant="ghost" onClick={() => void exit()} className="sm:hidden">Exit</Button>
+    </div>
+  );
+}
+
 function UserMenu() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
@@ -272,7 +314,9 @@ function UserMenu() {
 export function AppLayout() {
   const system = useSystemStatus();
   const { connected } = useEventStream();
+  const { user } = useAuth();
   const [mobileNav, setMobileNav] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
   const location = useLocation();
   useEffect(() => setMobileNav(false), [location.pathname]);
 
@@ -326,6 +370,11 @@ export function AppLayout() {
               </span>
             </div>
             <KillSwitch {...system} />
+            <DemoSessionControls />
+            <NavLink to="/guide" className="hidden items-center gap-1.5 rounded-md px-2 py-1.5 text-[12px] text-ink-300 hover:bg-ink-800 hover:text-ink-50 sm:inline-flex" aria-label="Open usage guide">
+              <BookOpen className="size-4" /><span>Guide</span>
+            </NavLink>
+            <Button size="sm" variant="ghost" className="inline-flex" icon={<CircleHelp className="size-4" />} onClick={() => setTourOpen(true)} aria-label="Open welcome tour"><span className="max-sm:sr-only">Tour</span></Button>
             <UserMenu />
           </header>
           <main className="min-h-0 flex-1 overflow-y-auto">
@@ -333,6 +382,7 @@ export function AppLayout() {
               <Outlet />
             </div>
           </main>
+          {user && <WelcomeTour username={user.username} role={user.role} forceOpen={tourOpen} onForceClose={() => setTourOpen(false)} />}
         </div>
       </div>
     </SystemContext.Provider>
