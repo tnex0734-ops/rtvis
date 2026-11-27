@@ -59,11 +59,15 @@ def main() -> int:
     _call(args.base, "POST", "/api/auth/logout", token)
     pages = [
         ("Login", "/login", "#username"),
-        ("Main dashboard", "/", "text=Recent sightings"),
+        ("Start here", "/", "[data-testid=task-demo]"),
+        ("Main dashboard", "/dashboard", "text=Recent sightings"),
         ("Live monitoring", "/live", "text=In frame now"),
-        ("Registered individuals", "/people", "table"),
+        ("Analyse video", "/analyze", "text=Or try a sample video"),
+        ("Analyse photo", "/analyze?tab=photo", "text=Check one photo"),
+        ("People and faces", "/people", "table"),
         ("Individual profile", person, "text=Movement history"),
-        ("Sighting history", "/sightings", "table"),
+        ("Sightings", "/sightings", "table"),
+        ("Weapon alerts", "/sightings?tab=weapons", "text=Weapon alerts"),
         ("Search and trace", "/trace?go=1&mode=roll_number&term=SYN-A001", "table"),
         ("Reports", "/reports", "text=Generate"),
         ("Camera management", "/cameras", "[aria-label^=\"Edit \"]"),
@@ -79,7 +83,7 @@ def main() -> int:
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=args.chromium, args=["--no-sandbox"]) if args.chromium else p.chromium.launch()
         context = browser.new_context(viewport={"width": 1440, "height": 900})
-        context.add_init_script(f"localStorage.setItem('rtvis.welcome-tour.v1:' + {json.dumps(args.username)} + ':admin', 'seen')")
+        context.add_init_script(f"localStorage.setItem('rtvis.welcome-tour.v2:' + {json.dumps(args.username)} + ':admin', 'seen')")
         page = context.new_page()
         for index, (name, path, ready) in enumerate(pages):
             if index == 1:  # sign in after auditing the login page

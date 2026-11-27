@@ -10,9 +10,11 @@ const COLORS = {
   unknown: "#e4e8e6",
   pending: "#98a1a7",
   object: "#6cc4d9",
+  weapon: "#f87171",
 };
 
 function colorFor(d: OverlayDetection): string {
+  if (d.kind === "weapon") return COLORS.weapon;
   if (d.class !== "person") return COLORS.object;
   if (d.identity_status === "matched") return COLORS.matched;
   if (d.identity_status === "unknown") return COLORS.unknown;
@@ -20,6 +22,10 @@ function colorFor(d: OverlayDetection): string {
 }
 
 function labelFor(d: OverlayDetection): string[] {
+  if (d.kind === "weapon") {
+    const label = d.label ?? classLabel(d.class);
+    return [`Possible ${label} · verify · ${Math.round(d.confidence * 100)}%`];
+  }
   const head = `${d.track_number !== null ? `#${d.track_number} ` : ""}${classLabel(d.class)} ${d.confidence.toFixed(2)}`;
   if (d.class !== "person") return [head];
   if (d.identity_status === "matched" && d.identity)
@@ -41,6 +47,7 @@ function drawOverlay(ctx: CanvasRenderingContext2D, meta: FrameMeta, w: number, 
     const bw = (x2 - x1) * w;
     const bh = (y2 - y1) * h;
     const color = colorFor(d);
+    ctx.lineWidth = d.kind === "weapon" ? 3.2 * scale : 2 * scale;
     ctx.strokeStyle = color;
     ctx.setLineDash(d.confirmed ? [] : [6 * scale, 4 * scale]);
     ctx.strokeRect(bx, by, bw, bh);
@@ -49,7 +56,7 @@ function drawOverlay(ctx: CanvasRenderingContext2D, meta: FrameMeta, w: number, 
       const [fx1, fy1, fx2, fy2] = d.face_bbox;
       ctx.lineWidth = 1.2 * scale;
       ctx.strokeRect(fx1 * w, fy1 * h, (fx2 - fx1) * w, (fy2 - fy1) * h);
-      ctx.lineWidth = 2 * scale;
+      ctx.lineWidth = d.kind === "weapon" ? 3.2 * scale : 2 * scale;
     }
     const lines = labelFor(d);
     const pad = 4 * scale;
@@ -65,6 +72,17 @@ function drawOverlay(ctx: CanvasRenderingContext2D, meta: FrameMeta, w: number, 
       ctx.fillStyle = i === 0 ? "#f3f5f2" : color;
       ctx.fillText(line, bx + pad + 2 * scale, ty + pad / 2 + i * lh);
     });
+    if (d.kind === "weapon" && d.alerted) {
+      const markerPad = 3 * scale;
+      const markerWidth = ctx.measureText("ALERT").width + markerPad * 2;
+      const markerHeight = 14 * scale;
+      const markerX = Math.max(0, Math.min(w - markerWidth, bx + bw - markerWidth));
+      const markerY = Math.max(0, by);
+      ctx.fillStyle = color;
+      ctx.fillRect(markerX, markerY, markerWidth, markerHeight);
+      ctx.fillStyle = "#0b0d0e";
+      ctx.fillText("ALERT", markerX + markerPad, markerY + 1.5 * scale);
+    }
   }
   if (meta.mode === "demo") {
     const text = "DEMO · scripted generator — not model output";
@@ -77,6 +95,12 @@ function drawOverlay(ctx: CanvasRenderingContext2D, meta: FrameMeta, w: number, 
   }
 }
 
+function clock(seconds?: number | null): string {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return "—";
+  const total = Math.max(0, Math.round(seconds));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
 export interface ViewerState {
   connection: "connecting" | "open" | "closed";
   meta: FrameMeta | null;
@@ -84,7 +108,20 @@ export interface ViewerState {
 }
 
 /** Subscribes to `/ws/cameras/{id}/stream` and paints JPEG frames with model overlays. */
-export function LiveViewer({ cameraId, className, onUpdate, compact }: { cameraId: string; className?: string; onUpdate?: (state: ViewerState) => void; compact?: boolean }) {
+export function LiveViewer({
+  cameraId,
+  className,
+  onUpdate,
+  compact,
+  idleMessage,
+}: {
+  cameraId: string;
+  className?: string;
+  onUpdate?: (state: ViewerState) => void;
+  compact?: boolean;
+  /** Shown instead of "Camera is not running" / "Video finished" (e.g. on the Analyse page). */
+  idleMessage?: string;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [state, setState] = useState<ViewerState>({ connection: "connecting", meta: null, status: null });
   const onUpdateRef = useRef(onUpdate);
@@ -175,7 +212,7 @@ export function LiveViewer({ cameraId, className, onUpdate, compact }: { cameraI
     state.connection !== "open"
       ? "Connecting to stream…"
       : state.status?.state === "stopped" || !state.status
-        ? "Camera is not running"
+        ? idleMessage ?? "Camera is not running"
         : state.status.state === "waiting_for_browser"
           ? "Waiting for browser camera frames"
           : state.status.state === "loading_models"
@@ -183,7 +220,7 @@ export function LiveViewer({ cameraId, className, onUpdate, compact }: { cameraI
             : state.status.state === "error"
               ? state.status.message ?? "Camera error"
               : state.status.state === "completed"
-                ? "Video finished"
+                ? idleMessage ?? "Video finished"
                 : state.status.message ?? "Waiting for frames…";
 
   return (
@@ -193,6 +230,16 @@ export function LiveViewer({ cameraId, className, onUpdate, compact }: { cameraI
         <div className={clsx("absolute inset-0 flex flex-col items-center justify-center gap-2 text-center", hasFrame ? "bg-black/55" : "bg-ink-950")}>
           <VideoOff className="size-6 text-ink-400" />
           <p className={clsx("px-4 text-ink-300", compact ? "text-[12px]" : "text-[13px]")}>{message}</p>
+        </div>
+      )}
+      {typeof state.meta?.progress?.percent === "number" && (
+        <div className="absolute inset-x-0 bottom-0 bg-ink-950/85 px-3 py-2" aria-label={`Video progress ${clock(state.meta.progress.position_seconds)} of ${clock(state.meta.progress.duration_seconds)}`}>
+          <div className="h-1 overflow-hidden rounded-full bg-ink-700" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, state.meta.progress.percent))}>
+            <div className="h-full rounded-full bg-signal-400 transition-[width]" style={{ width: `${Math.max(0, Math.min(100, state.meta.progress.percent))}%` }} />
+          </div>
+          <div className="mt-1 text-right font-mono text-[10.5px] text-ink-200">
+            {clock(state.meta.progress.position_seconds)} / {clock(state.meta.progress.duration_seconds)}
+          </div>
         </div>
       )}
     </div>

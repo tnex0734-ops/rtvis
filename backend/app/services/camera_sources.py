@@ -67,6 +67,7 @@ class OpenCVSource(FrameSource):
         self.width = 0
         self.height = 0
         self._failures = 0
+        self.frame_count = 0
 
     def open(self) -> None:
         if self.kind == "upload":
@@ -91,6 +92,7 @@ class OpenCVSource(FrameSource):
             self.native_fps = 25.0
         self.width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
         self.height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
+        self.frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0) if self.kind == "upload" else 0
         self._start = time.monotonic()
         self._frame_pos = 0
 
@@ -130,6 +132,19 @@ class OpenCVSource(FrameSource):
 
     def describe(self) -> dict:
         return {"width": self.width, "height": self.height, "fps": round(self.native_fps, 2)}
+
+    def progress(self) -> dict | None:
+        """Playback position of an uploaded video (None for live sources)."""
+        if self.kind != "upload" or self.native_fps <= 0:
+            return None
+        position = min(self._frame_pos, self.frame_count) if self.frame_count else self._frame_pos
+        duration = self.frame_count / self.native_fps if self.frame_count else None
+        return {
+            "position_seconds": round(position / self.native_fps, 1),
+            "duration_seconds": round(duration, 1) if duration else None,
+            "percent": round(100.0 * position / self.frame_count, 1) if self.frame_count else None,
+            "looping": self.loop_video,
+        }
 
 
 class BrowserRelaySource(FrameSource):
@@ -174,6 +189,7 @@ class DemoSource(FrameSource):
         self.fps = fps
         self._start = 0.0
         self.truth: list[Detection] = []
+        self.weapon_truth: list[Detection] = []
         self.identities: dict[int, tuple[str | None, float]] = {}
 
     def open(self) -> None:
@@ -181,6 +197,7 @@ class DemoSource(FrameSource):
 
     def read(self) -> tuple[str, np.ndarray | None]:
         frame, self.truth, self.identities = self.scene.render(time.monotonic() - self._start)
+        self.weapon_truth = self.scene.weapon_truth
         return "ok", frame
 
     def describe(self) -> dict:

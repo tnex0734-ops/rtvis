@@ -1388,6 +1388,272 @@
         }
       }
     },
+    "/api/analyze/video": {
+      "post": {
+        "tags": [
+          "analyze"
+        ],
+        "summary": "Analyze Video",
+        "description": "Upload a video and start analysing it straight away (one step).\n\nThe video becomes an ``upload`` source with an automatic ID (``VID-xxxx``). It is processed by\nthe real models exactly like a camera: people, recognised faces, objects and weapon-class alerts.",
+        "operationId": "analyze_video_api_analyze_video_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_analyze_video_api_analyze_video_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CameraOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyze/videos": {
+      "get": {
+        "tags": [
+          "analyze"
+        ],
+        "summary": "List Videos",
+        "operationId": "list_videos_api_analyze_videos_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response List Videos Api Analyze Videos Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyze/videos/{camera_id}": {
+      "get": {
+        "tags": [
+          "analyze"
+        ],
+        "summary": "Video Results",
+        "description": "Everything found in one analysed video, for the results screen.",
+        "operationId": "video_results_api_analyze_videos__camera_id__get",
+        "parameters": [
+          {
+            "name": "camera_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Camera Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Video Results Api Analyze Videos  Camera Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyze/photo": {
+      "post": {
+        "tags": [
+          "analyze"
+        ],
+        "summary": "Analyze Photo Upload",
+        "description": "Check one photo for weapon-class objects, people/objects and enrolled faces. Not stored.",
+        "operationId": "analyze_photo_upload_api_analyze_photo_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_analyze_photo_upload_api_analyze_photo_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Analyze Photo Upload Api Analyze Photo Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyze/samples": {
+      "get": {
+        "tags": [
+          "analyze"
+        ],
+        "summary": "List Samples",
+        "description": "Bundled sample videos and photos (with credits) for trying the product without own data.",
+        "operationId": "list_samples_api_analyze_samples_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response List Samples Api Analyze Samples Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyze/samples/{key}/file": {
+      "get": {
+        "tags": [
+          "analyze"
+        ],
+        "summary": "Sample File",
+        "operationId": "sample_file_api_analyze_samples__key__file_get",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyze/sample": {
+      "post": {
+        "tags": [
+          "analyze"
+        ],
+        "summary": "Analyze Sample",
+        "description": "Analyse one of the bundled sample videos exactly like an uploaded video (one click).",
+        "operationId": "analyze_sample_api_analyze_sample_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SampleRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CameraOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/dashboard": {
       "get": {
         "tags": [
@@ -1715,19 +1981,67 @@
           "events"
         ],
         "summary": "Event Classes",
+        "description": "Classes seen so far for object events (default) or weapon-class alerts.",
         "operationId": "event_classes_api_events_classes_get",
+        "parameters": [
+          {
+            "name": "event_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(object_detected|weapon_detected)$",
+              "default": "object_detected",
+              "title": "Event Type"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "additionalProperties": true,
-                    "type": "object"
-                  },
                   "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
                   "title": "Response Event Classes Api Events Classes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/events/weapon-summary": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Weapon Summary",
+        "description": "Unreviewed weapon-class alerts for the global alert bar, plus detector status.",
+        "operationId": "weapon_summary_api_events_weapon_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Weapon Summary Api Events Weapon Summary Get"
                 }
               }
             }
@@ -3204,7 +3518,7 @@
           "administration"
         ],
         "summary": "Load Models",
-        "description": "Load and validate the real inference models (YOLOv8 + InsightFace).",
+        "description": "Load and validate the real inference models (YOLOv8, InsightFace, weapon-class model).",
         "operationId": "load_models_api_system_models_load_post",
         "responses": {
           "200": {
@@ -3888,6 +4202,56 @@
         ],
         "title": "AuditOut"
       },
+      "Body_analyze_photo_upload_api_analyze_photo_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_analyze_photo_upload_api_analyze_photo_post"
+      },
+      "Body_analyze_video_api_analyze_video_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "loop_video": {
+            "type": "boolean",
+            "title": "Loop Video",
+            "default": false
+          },
+          "start": {
+            "type": "boolean",
+            "title": "Start",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_analyze_video_api_analyze_video_post"
+      },
       "Body_enroll_api_people__person_id__enroll_post": {
         "properties": {
           "files": {
@@ -4108,7 +4472,8 @@
               "running": false,
               "state": "stopped",
               "frames_processed": 0,
-              "active_tracks": 0
+              "active_tracks": 0,
+              "counts": {}
             }
           }
         },
@@ -4248,6 +4613,37 @@
               }
             ],
             "title": "Message"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress"
+          },
+          "weapon": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weapon"
           }
         },
         "type": "object",
@@ -5868,6 +6264,11 @@
             "title": "Include Unknown",
             "default": true
           },
+          "include_weapons": {
+            "type": "boolean",
+            "title": "Include Weapons",
+            "default": true
+          },
           "source_mode": {
             "type": "string",
             "enum": [
@@ -5979,6 +6380,21 @@
           "status"
         ],
         "title": "ReviewRequest"
+      },
+      "SampleRun": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "SampleRun"
       },
       "SettingsPatch": {
         "properties": {

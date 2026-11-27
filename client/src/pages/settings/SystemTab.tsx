@@ -145,6 +145,50 @@ export function SystemTab() {
               />
               {v.face.error && <p className="mt-2 text-[12.5px] text-fault-300">{v.face.error}</p>}
             </div>
+            <div className="rounded-md border border-ink-700 p-3.5">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-[13px] font-semibold text-ink-50">Weapon-class model</span>
+                {v.weapon ? <ModelState state={v.weapon.state} present={v.weapon.primary_weights_present} error={v.weapon.error} /> : <Badge tone="muted">Not reported</Badge>}
+              </div>
+              {v.weapon ? (
+                <>
+                  <KeyValue
+                    items={[
+                      ["Model", <Mono key="m">{v.weapon.model}</Mono>],
+                      ["Dataset", v.weapon.dataset || (v.weapon.source === "oiv7" ? "Open Images V7" : "COCO")],
+                      ["Primary model", <Mono key="p">{v.weapon.primary_model}</Mono>],
+                      ["Device", <Mono key="d">{v.weapon.device || "not loaded yet"}</Mono>],
+                      ["Input size", `${v.weapon.input_size}px`],
+                      ["Frames analysed", fmt.int(v.weapon.frames_analysed)],
+                      ["Last inference", v.weapon.last_inference_ms === null || v.weapon.last_inference_ms === undefined ? "—" : `${v.weapon.last_inference_ms.toFixed(1)} ms`],
+                      ["Alerts raised", fmt.int(v.weapon.alerts_raised)],
+                    ]}
+                  />
+                  <div className="mt-3 border-t border-ink-800 pt-3 text-[12.5px]">
+                    <p className="font-medium text-ink-200">Coverage</p>
+                    <p className="mt-1 leading-relaxed text-ink-400">{v.weapon.coverage.length ? v.weapon.coverage.join(", ") : "No classes reported."}</p>
+                    {v.weapon.not_covered.length > 0 && <p className="mt-1 leading-relaxed text-ink-400">Not covered: {v.weapon.not_covered.join(", ")}</p>}
+                  </div>
+                  {(v.weapon.reduced_coverage || !v.weapon.primary_weights_present) && (
+                    <Notice tone="warn" title={v.weapon.primary_weights_present ? "Reduced coverage" : "Primary weights missing"}>
+                      {v.weapon.primary_weights_present
+                        ? "The fallback model covers fewer classes than the primary Open Images V7 model."
+                        : "The primary Open Images V7 weights are not present. Download models with python -m app.cli download-models. Until then, coverage is reduced."}
+                      {v.weapon.primary_weights_present && <span className="mt-1 block">Download or validate models with <Mono>python -m app.cli download-models</Mono>.</span>}
+                    </Notice>
+                  )}
+                  <div className="mt-3 border-t border-ink-800 pt-3">
+                    <p className="text-[12px] font-semibold tracking-wide text-ink-300 uppercase">Measured validation figures</p>
+                    <p className="mt-1 text-[12.5px] leading-relaxed text-ink-400">
+                      On Open Images V7 validation photos at the default settings (confidence 0.25, 640 px), an alert was raised on 114 of 323 photos containing a weapon-class object (35%): 66% of knife photos, 77% of handgun photos, 70% of rifle photos and 17% of sword photos. Objects smaller than 1% of the picture were found 0 of 103 times. There were 0 false alerts on 600 photos with no weapon labelled. These are close-up photos; CCTV footage will usually do worse. Full report: docs/evidence/weapon_model_eval_640.txt.
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <Notice tone="info">This server did not return weapon model status. Download models with <Mono>python -m app.cli download-models</Mono> and refresh.</Notice>
+              )}
+              <p className="mt-3 text-[12px] leading-relaxed text-ink-400">Ultralytics YOLOv8 and its Open Images V7 weights are licensed under AGPL-3.0. Weapon-class output is advisory and requires human verification.</p>
+            </div>
             {modelErrors && (
               <Notice tone="fault" title="Model load errors">
                 {Object.entries(modelErrors).map(([k, msg]) => (

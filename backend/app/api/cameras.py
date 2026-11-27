@@ -208,17 +208,8 @@ def delete_camera(
     return {"deleted": True, "events_deleted": events}
 
 
-@router.post("/{camera_id}/video", response_model=CameraOut)
-async def upload_video(
-    camera_id: str,
-    request: Request,
-    file: UploadFile = File(...),
-    db: Session = Depends(get_db),
-    user: AdminUser = Depends(require_admin),
-) -> CameraOut:
-    camera = _get_camera(db, camera_id)
-    if camera.source_type != "upload":
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Videos can only be uploaded to 'upload' cameras.")
+async def store_video(db: Session, camera: Camera, file: UploadFile, user: AdminUser, request: Request) -> dict:
+    """Validate, save and probe an uploaded video, then attach it to an ``upload`` camera."""
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in VIDEO_EXTENSIONS:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail=f"Unsupported video type. Use one of: {', '.join(sorted(VIDEO_EXTENSIONS))}.")
@@ -233,6 +224,9 @@ async def upload_video(
                 destination.unlink(missing_ok=True)
                 raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, detail=f"Video exceeds {get_settings().max_upload_mb} MB.")
             handle.write(chunk)
+    if size == 0:
+        destination.unlink(missing_ok=True)
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="The uploaded file is empty.")
     probe = await run_in_threadpool(probe_video_file, destination)
     if probe is None:
         destination.unlink(missing_ok=True)
@@ -251,15 +245,23 @@ async def upload_video(
     camera.source_uri_encrypted = encrypt_text(str(destination))
     camera.source_display = f"Uploaded video: {(file.filename or 'video')[:120]} ({size / 1_048_576:.1f} MB, {probe['width']}x{probe['height']})"
     db.commit()
-    record_audit(
-        db,
-        "camera.video_uploaded",
-        user=user,
-        request=request,
-        target_type="camera",
-        target_id=camera.id,
-        metadata={"filename": file.filename, "bytes": size, "width": probe["width"], "height": probe["height"]},
-    )
+    metadata = {"filename": file.filename, "bytes": size, "width": probe["width"], "height": probe["height"]}
+    record_audit(db, "camera.video_uploaded", user=user, request=request, target_type="camera", target_id=camera.id, metadata=metadata)
+    return metadata
+
+
+@router.post("/{camera_id}/video", response_model=CameraOut)
+async def upload_video(
+    camera_id: str,
+    request: Request,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    user: AdminUser = Depends(require_admin),
+) -> CameraOut:
+    camera = _get_camera(db, camera_id)
+    if camera.source_type != "upload":
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Videos can only be uploaded to 'upload' cameras.")
+    await store_video(db, camera, file, user, request)
     return camera_out(camera)
 
 

@@ -1,0 +1,22 @@
+# Accessibility audit: scripts/a11y_audit.py (axe-core, WCAG 2.0/2.1 A+AA) against the dev server (2026-11-27 (IST afternoon run)), Chromium 156.0.8078.73 built on Ubuntu 24.04.5 LTS
+[Login] /login: 18 rules passed, 0 rule(s) violated
+[Start here] /: 24 rules passed, 0 rule(s) violated
+[Main dashboard] /dashboard: 26 rules passed, 0 rule(s) violated
+[Live monitoring] /live: 26 rules passed, 0 rule(s) violated
+[Analyse video] /analyze: 29 rules passed, 0 rule(s) violated
+[Analyse photo] /analyze: 27 rules passed, 0 rule(s) violated
+[People and faces] /people: 28 rules passed, 0 rule(s) violated
+[Individual profile] /people/7333d7db-8892-4aad-b224-f35a7ddbc01a: 29 rules passed, 0 rule(s) violated
+[Sightings] /sightings: 30 rules passed, 0 rule(s) violated
+[Weapon alerts] /sightings: 31 rules passed, 0 rule(s) violated
+[Search and trace] /trace: 29 rules passed, 0 rule(s) violated
+[Reports] /reports: 26 rules passed, 0 rule(s) violated
+[Camera management] /cameras: 24 rules passed, 0 rule(s) violated
+[Settings: processing] /settings: 28 rules passed, 0 rule(s) violated
+[Settings: system] /settings: 29 rules passed, 0 rule(s) violated
+[Settings: audit] /settings: 30 rules passed, 0 rule(s) violated
+[Settings: administrators] /settings: 27 rules passed, 0 rule(s) violated
+[Usage guide] /guide: 26 rules passed, 0 rule(s) violated
+
+Violated rules by impact (summed over pages): critical 0, serious 0, moderate 0, minor 0
+A11Y AUDIT: PASSED (no violations at 'serious' impact or worse)

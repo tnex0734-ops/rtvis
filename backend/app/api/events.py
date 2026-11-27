@@ -84,17 +84,46 @@ def list_events(
 
 
 @router.get("/events/classes")
-def event_classes(db: Session = Depends(get_db), _: AdminUser = Depends(require_viewer)) -> list[dict]:
+def event_classes(
+    event_type: str = Query(default="object_detected", pattern="^(object_detected|weapon_detected)$"),
+    db: Session = Depends(get_db),
+    _: AdminUser = Depends(require_viewer),
+) -> list[dict]:
+    """Classes seen so far for object events (default) or weapon-class alerts."""
     from sqlalchemy import func
 
     rows = (
         db.query(DetectionEvent.detection_class, func.count(DetectionEvent.id))
-        .filter(DetectionEvent.event_type == "object_detected")
+        .filter(DetectionEvent.event_type == event_type)
         .group_by(DetectionEvent.detection_class)
         .order_by(func.count(DetectionEvent.id).desc())
         .all()
     )
     return [{"class": c, "count": int(n)} for c, n in rows if c]
+
+
+@router.get("/events/weapon-summary")
+def weapon_summary(db: Session = Depends(get_db), _: AdminUser = Depends(require_viewer)) -> dict:
+    """Unreviewed weapon-class alerts for the global alert bar, plus detector status."""
+    from ..settings_store import get_runtime_settings
+    from ..vision.registry import VISION
+
+    unreviewed = (
+        db.query(DetectionEvent)
+        .options(joinedload(DetectionEvent.camera))
+        .filter(DetectionEvent.event_type == "weapon_detected", DetectionEvent.human_review_status == "unreviewed")
+        .order_by(DetectionEvent.event_time.desc())
+    )
+    status_info = VISION.weapon_status()
+    return {
+        "enabled": bool(get_runtime_settings().get("weapon_detection_enabled", True)),
+        "unreviewed": unreviewed.count(),
+        "latest": [event_out(e) for e in unreviewed.limit(5).all()],
+        "model": {
+            k: status_info.get(k)
+            for k in ("model", "source", "state", "reduced_coverage", "coverage", "not_covered", "primary_weights_present")
+        },
+    }
 
 
 @router.get("/events/{event_id}", response_model=EventDetail)

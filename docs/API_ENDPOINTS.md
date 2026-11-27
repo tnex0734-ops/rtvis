@@ -23,9 +23,21 @@ Role = minimum role required (admin > operator > viewer). `session` = any signed
 | POST | `/api/system/demo/clear` | admin | demo clear |
 | POST | `/api/system/demo/seed` | admin | demo seed |
 | GET | `/api/system/logs` | admin | system logs |
-| POST | `/api/system/models/load` | admin | Load and validate the real inference models (YOLOv8 + InsightFace) |
+| POST | `/api/system/models/load` | admin | Load and validate the real inference models (YOLOv8, InsightFace, weapon-class model) |
 | POST | `/api/system/retention/run` | admin | retention run |
 | GET | `/api/system/status` | viewer | system status |
+
+## analyze
+
+| Method | Path | Role | Purpose |
+| --- | --- | --- | --- |
+| POST | `/api/analyze/photo` | operator | Check one photo for weapon-class objects, people/objects and enrolled faces. Not stored |
+| POST | `/api/analyze/sample` | admin | Analyse one of the bundled sample videos exactly like an uploaded video (one click) |
+| GET | `/api/analyze/samples` | viewer | Bundled sample videos and photos (with credits) for trying the product without own data |
+| GET | `/api/analyze/samples/{key}/file` | viewer | sample file |
+| POST | `/api/analyze/video` | admin | Upload a video and start analysing it straight away (one step) |
+| GET | `/api/analyze/videos` | viewer | list videos |
+| GET | `/api/analyze/videos/{camera_id}` | viewer | Everything found in one analysed video, for the results screen |
 
 ## auth
 
@@ -64,7 +76,8 @@ Role = minimum role required (admin > operator > viewer). `session` = any signed
 | GET | `/api/dashboard` | viewer | dashboard |
 | GET | `/api/events` | viewer | list events |
 | GET | `/api/events-export.csv` | operator | events export |
-| GET | `/api/events/classes` | viewer | event classes |
+| GET | `/api/events/classes` | viewer | Classes seen so far for object events (default) or weapon-class alerts |
+| GET | `/api/events/weapon-summary` | viewer | Unreviewed weapon-class alerts for the global alert bar, plus detector status |
 | GET | `/api/events/{event_id}` | viewer | get event |
 | GET | `/api/events/{event_id}/evidence` | viewer | event evidence |
 | POST | `/api/events/{event_id}/review` | operator | review event |

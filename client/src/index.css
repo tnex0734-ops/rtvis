@@ -26,15 +26,21 @@
   --color-ink-50: #f3f5f2;
 
   /* Signal lime: active, healthy, primary actions */
+  --color-signal-200: #ecfccf;
   --color-signal-300: #dcf9a5;
   --color-signal-400: #c5f277;
   --color-signal-500: #a9d955;
   --color-signal-600: #86b53a;
+  /* Dark lime tints for low-emphasis chips/links on charcoal (previously referenced but undefined). */
+  --color-signal-700: #5f8327;
+  --color-signal-900: #26340f;
+  --color-signal-950: #161e09;
 
   /* Amber: demo data and advisory states. Red: faults only. */
   --color-warn-300: #f8d98a;
   --color-warn-400: #f2b84b;
   --color-warn-500: #d9982a;
+  --color-fault-200: #fbd0cb;
   --color-fault-300: #f7a49b;
   --color-fault-400: #ef6a5e;
   --color-fault-500: #d94a3d;

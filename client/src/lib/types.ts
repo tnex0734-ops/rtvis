@@ -106,6 +106,25 @@ export interface CameraRuntime {
   mode: SourceMode | null;
   started_at: string | null;
   message: string | null;
+  counts?: Record<string, number>;
+  progress?: VideoProgress | null;
+  weapon?: WeaponStageSnapshot | null;
+}
+
+export interface VideoProgress {
+  position_seconds: number | null;
+  duration_seconds: number | null;
+  percent: number | null;
+  looping: boolean;
+}
+
+export interface WeaponStageSnapshot {
+  state: "idle" | "ready" | "reduced" | "unavailable" | "disabled" | "demo" | string;
+  message: string | null;
+  frames_analysed: number;
+  frames_dropped: number;
+  alerts: number;
+  last_inference_ms: number | null;
 }
 
 export interface Camera {
@@ -257,6 +276,7 @@ export interface EventCounts {
   object_detected?: number;
   track_entered?: number;
   track_exited?: number;
+  weapon_detected?: number;
 }
 
 export interface Dashboard {
@@ -270,8 +290,11 @@ export interface Dashboard {
     distinct_people: number;
     counts: { all: EventCounts; live: EventCounts; demo: EventCounts };
     object_classes: Record<string, number>;
+    weapon_classes?: Record<string, number>;
+    weapon_review?: Record<string, number>;
   };
-  series: { hour: string; persons: number; recognized: number; unknown: number; objects: number }[];
+  weapon_alerts?: { window: number; unreviewed: number; unreviewed_all_time: number; recent: DetectionEvent[] };
+  series: { hour: string; persons: number; recognized: number; unknown: number; objects: number; weapons?: number }[];
   per_camera: { camera_id: string; camera_code: string; count: number }[];
   recent_sightings: Sighting[];
   recent_audit: {
@@ -290,6 +313,7 @@ export interface ReportSummary {
   unknown_sightings: number;
   events: number;
   object_detections: Record<string, number>;
+  weapon_alerts?: { total: number; by_class: Record<string, number>; confirmed: number; false_alarm: number; unreviewed: number };
   per_camera: Record<string, number>;
   per_person: { name: string; roll_number: string; sightings: number }[];
   similarity: { min: number | null; max: number | null; mean: number | null };
@@ -315,6 +339,7 @@ export interface Report {
     person_label: string | null;
     camera_ids: string[];
     include_objects: boolean;
+    include_weapons?: boolean;
     include_unknown: boolean;
     source_mode: "all" | "live" | "demo";
   };
@@ -325,10 +350,18 @@ export interface SettingSchema {
   key: string;
   label: string;
   description: string;
-  type: "float" | "int" | "bool" | "list";
+  type: "float" | "int" | "bool" | "list" | "weapon_list";
   value: unknown;
   minimum?: number | null;
   maximum?: number | null;
+  options?: WeaponClassOption[];
+}
+
+export interface WeaponClassOption {
+  key: string;
+  label: string;
+  family: "bladed" | "firearm" | "generic" | "tool" | string;
+  default_enabled: boolean;
 }
 
 export type SettingsValues = Record<string, unknown> & {
@@ -356,7 +389,102 @@ export interface VisionStatus {
     templates_loaded: number;
     templates_loaded_at: number | null;
   };
+  weapon?: WeaponModelStatus;
   checked_at: number;
+}
+
+export interface WeaponModelStatus {
+  enabled_by_environment: boolean;
+  model: string;
+  source: "oiv7" | "coco" | string;
+  dataset: string;
+  primary_model: string;
+  primary_weights_present: boolean;
+  state: string;
+  error: string | null;
+  coverage: string[];
+  not_covered: string[];
+  reduced_coverage: boolean;
+  input_size: number;
+  device: string;
+  frames_analysed?: number;
+  last_inference_ms?: number | null;
+  alerts_raised?: number;
+}
+
+export interface WeaponSummary {
+  enabled: boolean;
+  unreviewed: number;
+  latest: DetectionEvent[];
+  model: Pick<WeaponModelStatus, "model" | "source" | "state" | "reduced_coverage" | "coverage" | "not_covered" | "primary_weights_present">;
+}
+
+export interface PhotoBox {
+  bbox: [number, number, number, number];
+  confidence?: number;
+}
+
+export interface PhotoAnalysis {
+  width: number;
+  height: number;
+  weapons: (PhotoBox & { class: string; label: string; family: string; confidence: number; below_threshold: boolean })[];
+  objects: (PhotoBox & { class: string; confidence: number })[];
+  faces: {
+    bbox: [number, number, number, number];
+    det_score: number;
+    face_width: number;
+    matched: boolean;
+    result: "matched" | "unknown" | "face_too_small" | string;
+    similarity?: number | null;
+    person_id?: string | null;
+    full_name?: string | null;
+    roll_number?: string | null;
+  }[];
+  models: Record<string, string>;
+  timings_ms: Record<string, number>;
+  errors: Record<string, string>;
+  weapon_threshold: number;
+  recognition_threshold: number;
+  weapon_coverage?: string[];
+  templates_loaded?: number;
+  advisory: string;
+  note: string;
+  summary: { weapon_alerts: number; weapon_low_confidence: number; people: number; objects: number; faces: number; recognized: number };
+}
+
+export interface VideoAnalysisItem extends Camera {
+  counts: Record<string, number>;
+}
+
+export interface VideoResults {
+  camera: Camera;
+  counts: Record<string, number>;
+  people_tracked: number;
+  unidentified_people: number;
+  recognized_people: {
+    person_id: string;
+    full_name: string;
+    roll_number: string;
+    is_synthetic: boolean;
+    sightings: number;
+    first_seen_at: string | null;
+    best_match: number | null;
+  }[];
+  objects: { class: string; count: number }[];
+  weapon_alerts: DetectionEvent[];
+}
+
+export interface SampleItem {
+  key: string;
+  kind: "video" | "face" | "weapon";
+  title: string;
+  description: string;
+  expected?: string;
+  credit: string;
+  license: string;
+  filename: string;
+  available: boolean;
+  bytes: number | null;
 }
 
 export interface SystemStatus {
@@ -403,6 +531,12 @@ export interface OverlayDetection {
   identity?: { person_id: string; name: string; roll_number: string; similarity: number };
   identity_status?: "matched" | "unknown" | "no_face" | "pending";
   face_bbox?: [number, number, number, number];
+  /** Present on weapon-class boxes. These are objects only; never linked to a person. */
+  kind?: "weapon";
+  label?: string;
+  family?: string;
+  alerted?: boolean;
+  hits?: number;
 }
 
 export interface FrameMeta {
@@ -420,6 +554,8 @@ export interface FrameMeta {
   active_tracks: number;
   threshold: number;
   detections: OverlayDetection[];
+  weapon?: { state: string; alerts: number };
+  progress?: VideoProgress | null;
 }
 
 export type BusMessage =
@@ -427,4 +563,5 @@ export type BusMessage =
   | { type: "ping" }
   | { type: "event"; data: DetectionEvent }
   | { type: "camera_status"; camera_id: string; data: CameraRuntime }
-  | { type: "settings"; data: SettingsValues };
+  | { type: "settings"; data: SettingsValues }
+  | { type: "weapon_alert"; data: DetectionEvent };

@@ -1,0 +1,46 @@
+RTVIS live analyse check against http://127.0.0.1:3000 at 2026-11-27 11:58:08 UTC
+PASS demo admin session (HTTP 200)
+PASS samples catalogue lists 10 item(s)
+PASS catalogue does not expose server paths
+PASS sample 'weapon-video' available (1403424 bytes)
+PASS sample 'knife-photo' available (232007 bytes)
+PASS sample 'negative-photo' available (90427 bytes)
+PASS sample 'person-c' available (412970 bytes)
+PASS download sample 'knife-photo' (232007 bytes)
+PASS photo check 'knife-photo' (HTTP 200)
+     knife-photo: weapons=[('Knife', 0.85)] faces=0 recognized=0 people=0 timings_ms={'weapon': 157, 'objects': 60, 'faces': 188}
+PASS knife photo -> knife alert
+PASS download sample 'negative-photo' (90427 bytes)
+PASS photo check 'negative-photo' (HTTP 200)
+     negative-photo: weapons=[] faces=0 recognized=0 people=0 timings_ms={'weapon': 176, 'objects': 67, 'faces': 184}
+PASS car photo -> no weapon alert
+PASS download sample 'person-c' (412970 bytes)
+PASS photo check 'person-c' (HTTP 200)
+     person-c: weapons=[] faces=1 recognized=0 people=1 timings_ms={'weapon': 223, 'objects': 65, 'faces': 442}
+PASS unregistered Person C -> face found, not recognised
+PASS one-click sample analysis started as VID-4395 (HTTP 201)
+     progress 11% state=running fps=8.91 counts={'weapon_detected': 1}
+     progress 25% state=running fps=9.24 counts={'weapon_detected': 1}
+     progress 52% state=running fps=9.2 counts={'weapon_detected': 2, 'object_detected': 1}
+     progress 65% state=running fps=9.19 counts={'weapon_detected': 2, 'object_detected': 3}
+     progress 93% state=running fps=9.79 counts={'weapon_detected': 2, 'object_detected': 3}
+     progress 100% state=completed fps=9.33 counts={'weapon_detected': 2, 'object_detected': 3}
+PASS video analysis finished with state 'completed' (140 frames)
+PASS per-video results endpoint
+     weapon alerts: [('knife', 0.85, 'live', None), ('handgun', 0.94, 'live', None)]
+     counts={'object_detected': 3, 'weapon_detected': 2} objects=[{'class': 'cell phone', 'count': 2}, {'class': 'suitcase', 'count': 1}] recognized=0
+PASS weapon alert classes ['handgun', 'knife'] include knife and handgun
+PASS weapon alerts are not linked to any person
+PASS weapon alerts are real-model (source_mode live)
+PASS every weapon alert has an evidence image
+PASS results include 'camera' (matches client VideoResults type)
+PASS results include 'counts' (matches client VideoResults type)
+PASS results include 'people_tracked' (matches client VideoResults type)
+PASS results include 'unidentified_people' (matches client VideoResults type)
+PASS results include 'recognized_people' (matches client VideoResults type)
+PASS results include 'objects' (matches client VideoResults type)
+PASS results include 'weapon_alerts' (matches client VideoResults type)
+PASS weapon-summary unreviewed=2 model=yolov8s-oiv7.pt
+PASS video appears in analysed-videos list
+     cleanup: DELETE camera -> HTTP 200
+ALL CHECKS PASSED

@@ -1,4 +1,4 @@
-"""Camera workers: capture -> detect/track -> face analysis -> events -> live stream.
+"""Camera workers: capture -> detect/track -> face analysis -> weapon check -> events -> live stream.
 
 Each enabled camera runs in its own thread, isolated from API request handling, so a
 failing camera cannot crash the API. Workers publish the most recent JPEG frame plus
@@ -32,11 +32,13 @@ from ..vision.types import FaceObservation, MatchResult, encode_jpeg, person_hea
 from .camera_sources import BrowserRelaySource, CameraSpec, DemoSource, FrameSource, SourceError, build_source
 from .event_service import TraceLogger
 from .evidence import BUS
+from .weapon_stage import WeaponStage
 
 log = logging.getLogger("rtvis.camera")
 
 MAX_FACES_PER_FRAME = 3
 STREAM_MAX_WIDTH = 960
+TERMINAL_STATES = frozenset({"completed", "error", "stopped"})
 
 
 @dataclass
@@ -57,6 +59,7 @@ class WorkerStats:
     active_tracks: int = 0
     counts: dict[str, int] = field(default_factory=dict)
     last_frame_at: float | None = None
+    progress: dict[str, Any] | None = None
 
 
 def load_spec(camera: Camera) -> CameraSpec:
@@ -94,6 +97,10 @@ class CameraWorker(threading.Thread):
         self._latencies: deque[float] = deque(maxlen=30)
         self._frame_index = 0
         self._demo_people: dict[str, tuple[str, str, str]] = {}
+        self.weapons = WeaponStage(spec.camera_code, self.run_id, self.logger, self.mode, self._count_weapon_alerts)
+
+    def _count_weapon_alerts(self, created: int) -> None:
+        self.stats.counts["weapon_detected"] = self.stats.counts.get("weapon_detected", 0) + created
 
     # ------------------------------------------------------------ public
 
@@ -122,7 +129,10 @@ class CameraWorker(threading.Thread):
     def snapshot(self) -> dict[str, Any]:
         s = self.stats
         return {
-            "running": self.is_alive() and not self.stop_event.is_set(),
+            # A terminal state is published from inside the worker thread just before it exits, so
+            # "alive" alone would announce e.g. {"state": "completed", "running": true} as the last
+            # bus message and the UI would keep showing a Stop button for a finished video.
+            "running": self.is_alive() and not self.stop_event.is_set() and s.state not in TERMINAL_STATES,
             "state": s.state,
             "message": s.message,
             "fps": s.fps,
@@ -132,6 +142,8 @@ class CameraWorker(threading.Thread):
             "mode": self.mode,
             "started_at": s.started_at.isoformat() if s.started_at else None,
             "counts": dict(s.counts),
+            "progress": dict(s.progress) if s.progress else None,
+            "weapon": self.weapons.snapshot(),
         }
 
     # ------------------------------------------------------------ lifecycle
@@ -178,6 +190,9 @@ class CameraWorker(threading.Thread):
                 tracker = VISION.new_tracker()
                 VISION.face_analyzer()
                 VISION.get_matcher()
+                if get_runtime_settings().get("weapon_detection_enabled", True):
+                    self._set_state("loading_models", "Loading the weapon-class model")
+                    self.weapons.load()  # failure disables only the weapon stage
             else:
                 self._load_demo_people()
             reconnect_delay = get_settings().camera_reconnect_seconds
@@ -206,7 +221,9 @@ class CameraWorker(threading.Thread):
                     break
                 if tracker is not None:
                     tracker.reset()
-                self.tracks = TrackManager(self.spec.camera_code, self.run_id + "r" + secrets.token_hex(1))
+                new_run = self.run_id + "r" + secrets.token_hex(1)
+                self.tracks = TrackManager(self.spec.camera_code, new_run)
+                self.weapons.reset(new_run)
                 self._set_state("reconnecting", f"Stream interrupted. Reconnecting in {reconnect_delay:.0f}s.")
                 self.stop_event.wait(reconnect_delay)
         except VisionUnavailable as exc:
@@ -215,6 +232,7 @@ class CameraWorker(threading.Thread):
             log.exception("Camera worker %s crashed", self.spec.camera_code)
             self._set_state("error", f"Worker error: {exc}")
         finally:
+            self.weapons.stop()
             self._close_tracks()
             if self.source is not None:
                 self.source.close()
@@ -254,6 +272,8 @@ class CameraWorker(threading.Thread):
             loop_start = time.monotonic()
             status, frame = self.source.read()
             if status == "end":
+                if self.stats.progress:
+                    self.stats.progress = {**self.stats.progress, "percent": 100.0}
                 return "end"
             if status == "error":
                 return "error"
@@ -277,6 +297,9 @@ class CameraWorker(threading.Thread):
                 span = self._times[-1] - self._times[0]
                 self.stats.fps = round((len(self._times) - 1) / span, 2) if span > 0 else None
             self.stats.latency_ms = round(sum(self._latencies) / len(self._latencies), 1)
+            progress = getattr(self.source, "progress", None)
+            if callable(progress):
+                self.stats.progress = progress()
             elapsed = time.monotonic() - loop_start
             if elapsed < min_interval:
                 self.stop_event.wait(min_interval - elapsed)
@@ -322,6 +345,8 @@ class CameraWorker(threading.Thread):
             for event in events:
                 if event.kind in {"track_entered", "object_detected", "face_recognized", "face_unknown"}:
                     self.stats.counts[event.kind] = self.stats.counts.get(event.kind, 0) + 1
+        scripted = self.source.weapon_truth if isinstance(self.source, DemoSource) else None
+        self.weapons.submit(frame, now, settings, self._frame_index, scripted=scripted)
         self.logger.heartbeat(list(self.tracks.tracks.values()))
         self.stats.active_tracks = sum(1 for t in self.tracks.tracks.values() if t.confirmed and not t.missing)
         self._publish_frame(frame, detections, cache_seconds, threshold)
@@ -375,7 +400,9 @@ class CameraWorker(threading.Thread):
             "frames_processed": self.stats.frames_processed,
             "active_tracks": self.stats.active_tracks,
             "threshold": threshold,
-            "detections": self.tracks.overlay(detections, width, height, cache_seconds),
+            "detections": self.tracks.overlay(detections, width, height, cache_seconds) + list(self.weapons.overlay),
+            "weapon": {"state": self.weapons.state, "alerts": self.weapons.alerts},
+            "progress": self.stats.progress,
         }
         with self._frame_lock:
             self._seq += 1

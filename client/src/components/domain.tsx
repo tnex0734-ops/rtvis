@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { ImageOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { fetchBlobUrl } from "../lib/api";
-import { EVENT_LABELS, STATE_LABELS, fmt } from "../lib/format";
+import { EVENT_LABELS, STATE_LABELS, WEAPON_REVIEW_LABELS, fmt } from "../lib/format";
 import type { ReviewStatus, SourceMode } from "../lib/types";
 import { Badge } from "./ui";
 
@@ -56,8 +56,13 @@ export function ReviewBadge({ status }: { status: ReviewStatus | string }) {
   return <Badge tone="muted">Needs review</Badge>;
 }
 
+export function WeaponReviewBadge({ status }: { status: ReviewStatus | string }) {
+  const tone = status === "verified" ? "signal" : status === "rejected" ? "fault" : "muted";
+  return <Badge tone={tone}>{WEAPON_REVIEW_LABELS[status] ?? WEAPON_REVIEW_LABELS.unreviewed}</Badge>;
+}
+
 export function EventTypeBadge({ type }: { type: string }) {
-  const tone = type === "face_recognized" ? "signal" : type === "face_unknown" ? "neutral" : type === "object_detected" ? "info" : "muted";
+  const tone = type === "weapon_detected" ? "fault" : type === "face_recognized" ? "signal" : type === "face_unknown" ? "neutral" : type === "object_detected" ? "info" : "muted";
   return <Badge tone={tone}>{EVENT_LABELS[type] ?? type}</Badge>;
 }
 

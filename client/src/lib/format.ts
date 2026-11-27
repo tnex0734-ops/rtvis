@@ -62,6 +62,7 @@ export const EVENT_LABELS: Record<string, string> = {
   face_recognized: "AI match",
   face_unknown: "Unknown face",
   object_detected: "Object detected",
+  weapon_detected: "Weapon-class alert",
 };
 
 export const EVENT_TYPES = Object.keys(EVENT_LABELS);
@@ -75,7 +76,38 @@ export const CLASS_LABELS: Record<string, string> = {
   suitcase: "Suitcase",
   book: "Book",
   bottle: "Bottle",
+  knife: "Knife",
+  "kitchen knife": "Kitchen knife",
+  dagger: "Dagger",
+  sword: "Sword",
+  axe: "Axe",
+  handgun: "Handgun",
+  rifle: "Rifle",
+  shotgun: "Shotgun",
+  weapon: "Weapon (unspecified)",
+  "baseball bat": "Baseball bat",
+  scissors: "Scissors",
+  hammer: "Hammer",
+  chainsaw: "Chainsaw",
+  "bow and arrow": "Bow and arrow",
 };
+
+/** Plain-language review labels for weapon-class alerts (objects, never people). */
+export const WEAPON_REVIEW_LABELS: Record<string, string> = {
+  unreviewed: "Not reviewed",
+  verified: "Confirmed weapon present",
+  rejected: "False alarm",
+};
+
+export const WEAPON_ADVISORY =
+  "Possible weapon-class object reported by an AI model. It describes an object in a frame, says nothing about any person, and must be verified by a human before any action.";
+
+export function fileSize(bytes?: number | null): string {
+  if (bytes === null || bytes === undefined) return "—";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
 
 export const PRIORITY_CLASSES = ["person", "laptop", "cell phone", "backpack"];
 

@@ -5,7 +5,9 @@ import {
   Camera,
   ChevronDown,
   CircleHelp,
+  Compass,
   FileText,
+  Film,
   History,
   LayoutDashboard,
   LogOut,
@@ -15,6 +17,7 @@ import {
   Play,
   Search,
   Settings,
+  ShieldAlert,
   Users,
   X,
 } from "lucide-react";
@@ -23,7 +26,8 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "../auth/AuthProvider";
 import { api, errorMessage } from "../lib/api";
-import type { Role, SystemStatus } from "../lib/types";
+import { className as classLabel } from "../lib/format";
+import type { Role, SystemStatus, WeaponSummary } from "../lib/types";
 import { useBusMessages, useEventStream } from "../realtime/EventStream";
 import { Logo } from "./domain";
 import { Badge, Button, ConfirmDialog, IconButton } from "./ui";
@@ -66,29 +70,36 @@ function useSystemStatus(): SystemValue {
 
 const NAV: { section: string; items: { to: string; label: string; icon: typeof Activity; end?: boolean }[] }[] = [
   {
-    section: "Monitor",
+    section: "Start",
     items: [
-      { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
-      { to: "/live", label: "Live monitoring", icon: MonitorPlay },
+      { to: "/", label: "Start here", icon: Compass, end: true },
+      { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     ],
   },
   {
-    section: "Records",
+    section: "Watch & analyse",
     items: [
-      { to: "/sightings", label: "Sighting history", icon: History },
+      { to: "/live", label: "Live monitoring", icon: MonitorPlay },
+      { to: "/analyze", label: "Analyse video / photo", icon: Film },
+    ],
+  },
+  {
+    section: "Review & records",
+    items: [
+      { to: "/sightings", label: "Sightings & alerts", icon: History },
       { to: "/trace", label: "Search & trace", icon: Search },
       { to: "/reports", label: "Reports", icon: FileText },
     ],
   },
   {
-    section: "Registry",
+    section: "Set up",
     items: [
-      { to: "/people", label: "Registered individuals", icon: Users },
+      { to: "/people", label: "People & faces", icon: Users },
       { to: "/cameras", label: "Cameras", icon: Camera },
+      { to: "/settings", label: "Settings", icon: Settings },
     ],
   },
-  { section: "Admin", items: [{ to: "/settings", label: "System settings", icon: Settings }] },
-  { section: "Help", items: [{ to: "/guide", label: "Usage guide & demo", icon: BookOpen }] },
+  { section: "Help", items: [{ to: "/guide", label: "Guide & demo steps", icon: BookOpen }] },
 ];
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
@@ -309,6 +320,97 @@ function UserMenu() {
   );
 }
 
+// ------------------------------------------------------------------ weapon-class alerts
+
+const DISMISS_KEY = "rtvis.weapon-bar.dismissed";
+
+function WeaponAlertBar() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [summary, setSummary] = useState<WeaponSummary | null>(null);
+  const [dismissedAt, setDismissedAt] = useState<number>(() => Number(sessionStorage.getItem(DISMISS_KEY) ?? "0") || 0);
+  const lastToast = useRef(0);
+  const refresh = useCallback(async () => {
+    try {
+      setSummary(await api.get<WeaponSummary>("/api/events/weapon-summary"));
+    } catch {
+      /* the bar is best-effort; pages show their own errors */
+    }
+  }, []);
+  useEffect(() => {
+    refresh();
+    const id = window.setInterval(() => document.visibilityState === "visible" && refresh(), 30000);
+    return () => window.clearInterval(id);
+  }, [refresh]);
+  const pending = useRef<number | undefined>(undefined);
+  useBusMessages((message) => {
+    if (message.type === "weapon_alert") {
+      const e = message.data;
+      const now = Date.now();
+      // At most one toast every 15 s so a busy camera cannot flood the screen.
+      if (now - lastToast.current > 15000) {
+        lastToast.current = now;
+        const where = e.camera?.camera_code ?? "a camera";
+        toast.error(`${e.source_mode === "demo" ? "DEMO · " : ""}Possible ${classLabel(e.detection_class).toLowerCase()} on ${where}`, {
+          description: "AI suggestion. Check the picture before acting.",
+          action: { label: "Review", onClick: () => navigate("/sightings?tab=weapons") },
+        });
+      }
+    }
+    if (message.type === "weapon_alert" || (message.type === "event" && message.data.event_type === "weapon_detected")) {
+      window.clearTimeout(pending.current);
+      pending.current = window.setTimeout(refresh, 800);
+    }
+  });
+  // Re-check after reviewing on the Sightings page.
+  useEffect(() => {
+    if (location.pathname.startsWith("/sightings")) return;
+    refresh();
+  }, [location.pathname, refresh]);
+
+  const count = summary?.unreviewed ?? 0;
+  // If alerts were reviewed since the bar was hidden, lower the mark so the next new alert shows it again.
+  useEffect(() => {
+    if (summary && count < dismissedAt) {
+      sessionStorage.setItem(DISMISS_KEY, String(count));
+      setDismissedAt(count);
+    }
+  }, [summary, count, dismissedAt]);
+  // Start here shows its own, more detailed notice, so the bar would only repeat it.
+  if (location.pathname === "/" || !summary?.enabled || count === 0 || count <= dismissedAt) return null;
+  const latest = summary.latest[0];
+  const demoOnly = summary.latest.length > 0 && summary.latest.every((e) => e.source_mode === "demo");
+  return (
+    <div role="status" data-testid="weapon-alert-bar" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-fault-400/40 bg-fault-500/10 px-4 py-2 text-[13px] text-ink-100 md:px-6">
+      <ShieldAlert className="size-4 shrink-0 text-fault-300" aria-hidden />
+      <span className="min-w-0 flex-1">
+        <span className="font-semibold text-fault-200">
+          {count} weapon-class alert{count > 1 ? "s" : ""} waiting for review
+        </span>
+        {latest && (
+          <span className="text-ink-300">
+            {" "}· latest: possible {classLabel(latest.detection_class).toLowerCase()} on {latest.camera?.camera_code ?? "camera"}
+            {demoOnly ? " (DEMO data)" : ""}
+          </span>
+        )}
+        <span className="hidden text-ink-400 lg:inline"> · AI suggestions only, a person must check each one.</span>
+      </span>
+      <Button size="sm" variant="danger" onClick={() => navigate("/sightings?tab=weapons")}>
+        Review now
+      </Button>
+      <IconButton
+        label="Hide until a new alert arrives"
+        onClick={() => {
+          sessionStorage.setItem(DISMISS_KEY, String(count));
+          setDismissedAt(count);
+        }}
+      >
+        <X className="size-4" />
+      </IconButton>
+    </div>
+  );
+}
+
 // ------------------------------------------------------------------ shell
 
 export function AppLayout() {
@@ -377,6 +479,7 @@ export function AppLayout() {
             <Button size="sm" variant="ghost" className="inline-flex" icon={<CircleHelp className="size-4" />} onClick={() => setTourOpen(true)} aria-label="Open welcome tour"><span className="max-sm:sr-only">Tour</span></Button>
             <UserMenu />
           </header>
+          <WeaponAlertBar />
           <main className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-[1480px] px-4 py-6 md:px-6 lg:px-8">
               <Outlet />

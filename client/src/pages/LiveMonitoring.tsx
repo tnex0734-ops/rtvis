@@ -8,6 +8,7 @@ import { BrowserRelay } from "../components/BrowserRelay";
 import { CameraStateBadge, EventTypeBadge, ModeBadge } from "../components/domain";
 import { useSystem } from "../components/Layout";
 import { LiveViewer, type ViewerState } from "../components/LiveViewer";
+import { PageHelp } from "../components/PageHelp";
 import { EventDrawer } from "../components/RecordDrawers";
 import { Badge, Button, Card, CardHeader, EmptyState, ErrorState, KeyValue, LinkButton, Mono, Notice, PageHeader, SkeletonRows } from "../components/ui";
 import { api, errorMessage } from "../lib/api";
@@ -15,6 +16,20 @@ import { className, fmt, SOURCE_LABELS } from "../lib/format";
 import { useAsync } from "../lib/hooks";
 import type { Camera, CameraTestResult, DetectionEvent, Page } from "../lib/types";
 import { useBusMessages, useEventStream } from "../realtime/EventStream";
+
+function WeaponStageChip({ weapon }: { weapon?: Camera["runtime"]["weapon"] }) {
+  if (!weapon) return <Badge tone="muted">Weapon check: —</Badge>;
+  const labels: Record<string, string> = {
+    ready: "Weapon check: on",
+    demo: "DEMO prop script",
+    reduced: "Reduced coverage",
+    disabled: "Off",
+    unavailable: "Unavailable",
+    idle: "Weapon check: idle",
+  };
+  const tone = weapon.state === "ready" ? "signal" : weapon.state === "demo" || weapon.state === "reduced" ? "warn" : weapon.state === "unavailable" ? "fault" : "muted";
+  return <Badge tone={tone} title={weapon.message ?? undefined}>{labels[weapon.state] ?? `Weapon check: ${weapon.state}`}</Badge>;
+}
 
 function CameraControls({ camera, onChanged }: { camera: Camera; onChanged: () => void }) {
   const { can } = useAuth();
@@ -96,7 +111,7 @@ function DetectionsPanel({ view }: { view: ViewerState | null }) {
               <Mono className="w-10 text-ink-400">{d.track_number !== null ? `#${d.track_number}` : "—"}</Mono>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] text-ink-100">
-                  {d.class === "person" ? (d.identity ? d.identity.name : d.identity_status === "unknown" ? "Unknown" : "Person") : className(d.class)}
+            {d.kind === "weapon" ? `Possible ${d.label ?? className(d.class)}` : d.class === "person" ? (d.identity ? d.identity.name : d.identity_status === "unknown" ? "Unknown" : "Person") : className(d.class)}
                 </span>
                 <span className="block font-mono text-[11px] text-ink-400">
                   det {d.confidence.toFixed(2)}
@@ -105,6 +120,7 @@ function DetectionsPanel({ view }: { view: ViewerState | null }) {
               </span>
               {d.class === "person" && d.identity_status === "matched" && <Badge tone="signal">AI match</Badge>}
               {d.class === "person" && d.identity_status === "unknown" && <Badge tone="muted">Unknown</Badge>}
+              {d.kind === "weapon" && <Badge tone="fault">{d.alerted ? "ALERT" : "Verify"}</Badge>}
               {!d.confirmed && <Badge tone="muted">tentative</Badge>}
             </li>
           ))}
@@ -139,7 +155,7 @@ export default function LiveMonitoring() {
       selectedId
         ? api.get<Page<DetectionEvent>>(
             "/api/events",
-            { camera_id: [selectedId], event_type: ["track_entered", "object_detected", "face_recognized", "face_unknown"], page_size: 10, order: "desc" },
+            { camera_id: [selectedId], event_type: ["track_entered", "object_detected", "weapon_detected", "face_recognized", "face_unknown"], page_size: 10, order: "desc" },
             signal,
           )
         : Promise.resolve(null),
@@ -161,6 +177,18 @@ export default function LiveMonitoring() {
 
   return (
     <div>
+      <PageHelp
+        id="live"
+        summary="Pick a camera to see processed frames and plain-language box labels. AI output is advisory: a person or object box is not a conclusion about anyone."
+        steps={[
+          { title: "Pick a camera", body: "Choose one from the list, then use Single or Grid view." },
+          { title: "Start a stream", body: "Operators can press Start; viewers can watch but cannot control streams." },
+          { title: "Read the boxes", body: "Weapon-class alerts are red and say possible object, verify. DEMO cameras use scripted data." },
+          { title: "Stop when done", body: "Press Stop on the selected camera to end processing." },
+        ]}
+        tips={["Human review is required before acting on a weapon-class alert."]}
+        role="Viewer access is read-only; operators can start and stop cameras."
+      />
       <PageHeader
         eyebrow="Monitor"
         title="Live monitoring"
@@ -213,6 +241,7 @@ export default function LiveMonitoring() {
                     <span className="flex items-center gap-1.5 text-[11.5px] text-ink-400">
                       {SOURCE_LABELS[c.source_type]}
                       {c.is_demo && <ModeBadge mode="demo" />}
+                      <WeaponStageChip weapon={c.runtime.weapon} />
                     </span>
                   </button>
                 </li>
@@ -246,7 +275,8 @@ export default function LiveMonitoring() {
                   {meta ? <ModeBadge mode={meta.mode} /> : <CameraStateBadge state={selected.runtime.running ? selected.runtime.state : "stopped"} />}
                   <span className="tabular">fps {meta?.fps?.toFixed(1) ?? "—"}</span>
                   <span className="tabular">latency {meta?.latency_ms !== null && meta?.latency_ms !== undefined ? `${Math.round(meta.latency_ms)} ms` : "—"}</span>
-                  <span className="tabular">tracks {meta?.active_tracks ?? "—"}</span>
+                        <span className="tabular">tracks {meta?.active_tracks ?? "—"}</span>
+                        <WeaponStageChip weapon={selected.runtime.weapon} />
                   <span className="tabular">frames {fmt.int(meta?.frames_processed ?? selected.runtime.frames_processed)}</span>
                   <span className="tabular ml-auto">{meta ? fmt.time(meta.timestamp) : ""}</span>
                 </div>
@@ -267,9 +297,13 @@ export default function LiveMonitoring() {
                 </Card>
               </>
             ) : null}
-            <p className="text-[12px] text-ink-400">
-              Legend: <span className="text-signal-300">lime</span> = AI match above threshold · <span className="text-ink-100">white</span> = Unknown · <span className="text-ink-300">grey</span> = identifying or no face · <span className="text-info-400">cyan</span> = object · dashed = tentative track. AI matches need human verification.
-            </p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-ink-700 bg-ink-900 px-4 py-2.5 text-[12px] text-ink-300" aria-label="Overlay legend">
+              <span><span className="text-signal-300">lime box</span> = registered person match</span>
+              <span><span className="text-ink-100">white box</span> = unknown person</span>
+              <span><span className="text-info-400">cyan box</span> = object</span>
+              <span><span className="text-fault-300">red box</span> = possible weapon-class object, verify</span>
+              <span>dashed = tentative track</span>
+            </div>
           </div>
 
           <div className="space-y-4 lg:col-span-2 xl:col-span-1">
@@ -285,7 +319,7 @@ export default function LiveMonitoring() {
                       <button type="button" onClick={() => setEventId(e.id)} className="flex w-full items-center gap-3 px-5 py-2 text-left hover:bg-ink-850">
                         <span className="tabular w-16 font-mono text-[11.5px] text-ink-400">{fmt.time(e.event_time)}</span>
                         <EventTypeBadge type={e.event_type} />
-                        <span className="min-w-0 flex-1 truncate text-[12.5px] text-ink-300">{e.person?.full_name ?? (e.event_type === "object_detected" ? className(e.detection_class) : "")}</span>
+                        <span className="min-w-0 flex-1 truncate text-[12.5px] text-ink-300">{e.event_type === "weapon_detected" ? `Possible ${className(e.detection_class)}` : e.person?.full_name ?? (e.event_type === "object_detected" ? className(e.detection_class) : "")}</span>
                       </button>
                     </li>
                   ))}

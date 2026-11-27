@@ -384,7 +384,7 @@ export default function PersonProfile() {
       <PageHeader
         eyebrow={
           <Link to="/people" className="hover:underline">
-            ← Registered individuals
+            ← People & faces
           </Link>
         }
         title={p.full_name}

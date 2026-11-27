@@ -8,7 +8,7 @@ Usage (from the ``backend`` directory, inside the virtualenv)::
     python -m app.cli reset-password --username admin
     python -m app.cli seed-demo            # synthetic, clearly labelled DEMO records
     python -m app.cli clear-demo
-    python -m app.cli download-models      # YOLOv8n + InsightFace buffalo_l
+    python -m app.cli download-models      # YOLOv8n + InsightFace buffalo_l + weapon model (YOLOv8s Open Images V7)
     python -m app.cli check-models
     python -m app.cli add-video-camera --code CAM-VIDEO-01 --name "Sample video" --file ../data/samples/video.mp4
     python -m app.cli retention
@@ -204,7 +204,46 @@ def cmd_download_models(args: argparse.Namespace) -> int:
         if getattr(args, "prune", False):
             _prune_face_models(root / "models", settings.face_model_name, app)
         print("InsightFace models ready. NOTE: InsightFace pretrained models are for non-commercial research use only.")
+    if not getattr(args, "skip_weapon", False) and settings.enable_weapon_detection:
+        if not _download_weapon_model(settings.weapon_model_file):
+            return 1
     return 0
+
+
+def _download_weapon_model(target: Path) -> bool:
+    """Fetch the official Ultralytics Open Images V7 weights and verify their SHA-256."""
+    import hashlib
+    import urllib.request
+
+    from .vision.weapons import OIV7_WEIGHTS
+
+    info = OIV7_WEIGHTS.get(target.name)
+    if info is None:
+        print(f"Weapon model {target.name} is not a known release asset; place the file at {target} yourself.")
+        return target.exists()
+
+    def digest(path: Path) -> str:
+        sha = hashlib.sha256()
+        with path.open("rb") as handle:
+            for block in iter(lambda: handle.read(1 << 20), b""):
+                sha.update(block)
+        return sha.hexdigest()
+
+    if target.exists() and digest(target) == info["sha256"]:
+        print(f"Weapon model: {target} ({target.stat().st_size / 1_048_576:.1f} MB, SHA-256 verified)")
+        return True
+    target.parent.mkdir(parents=True, exist_ok=True)
+    partial = target.with_suffix(target.suffix + ".part")
+    print(f"Downloading weapon model {target.name} from {info['url']} ...")
+    urllib.request.urlretrieve(info["url"], partial)  # noqa: S310 - fixed official HTTPS URL
+    actual = digest(partial)
+    if actual != info["sha256"]:
+        partial.unlink(missing_ok=True)
+        print(f"Weapon model checksum mismatch (expected {info['sha256']}, got {actual}); file discarded.")
+        return False
+    partial.replace(target)
+    print(f"Weapon model: {target} ({target.stat().st_size / 1_048_576:.1f} MB, SHA-256 verified). Licence: AGPL-3.0 (Ultralytics).")
+    return True
 
 
 def _prune_face_models(models_root: Path, name: str, app: object) -> None:
@@ -247,6 +286,14 @@ def cmd_check_models(_: argparse.Namespace) -> int:
     except Exception as exc:
         ok = False
         print(f"Face analyzer: FAILED - {exc}")
+    if get_settings().enable_weapon_detection:
+        try:
+            detector = VISION.weapon_detector()
+            note = "" if detector.source == "oiv7" else " (REDUCED: COCO fallback, knife/scissors/baseball bat only)"
+            print(f"Weapon detector: OK - {detector.model_name}{note}")
+        except Exception as exc:
+            ok = False
+            print(f"Weapon detector: FAILED - {exc}")
     print(json.dumps(VISION.status(), indent=2, default=str))
     return 0 if ok else 1
 
@@ -320,8 +367,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("clear-demo", help="Delete all DEMO-labelled records").set_defaults(func=cmd_clear_demo)
 
-    p = sub.add_parser("download-models", help="Download YOLOv8 and InsightFace model files")
+    p = sub.add_parser("download-models", help="Download YOLOv8, InsightFace and weapon-class model files")
     p.add_argument("--skip-face", action="store_true")
+    p.add_argument("--skip-weapon", action="store_true", help="do not download the weapon-class model (YOLOv8s Open Images V7)")
     p.add_argument(
         "--prune",
         action="store_true",

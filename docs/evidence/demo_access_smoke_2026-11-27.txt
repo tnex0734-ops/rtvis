@@ -1,0 +1,7 @@
+# Password-free demo UI flow: scripts/demo_access_smoke.py --base http://127.0.0.1:3000 (2026-11-27 (IST afternoon run)), Chromium 156.0.8078.73 built on Ubuntu 24.04.5 LTS
+PASS  public login offers password-free demo roles
+PASS  Viewer demo session starts and first-open tour appears
+PASS  Start here shows all six task cards (demo, video, photo, register, review, search)
+PASS  navbar switches role to Operator and shows its first-open tour
+PASS  navbar tour launcher reopens the guide on mobile
+PASS  exit ends the demo session and returns to sign-in-free entry

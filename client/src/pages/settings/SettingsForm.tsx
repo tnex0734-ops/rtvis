@@ -5,7 +5,7 @@ import { Badge, Button, Card, CardHeader, Field, Input, Notice, Select, Switch }
 import { api, ApiError, errorMessage } from "../../lib/api";
 import { COCO_CLASSES } from "../../lib/coco";
 import { className, PRIORITY_CLASSES } from "../../lib/format";
-import type { SettingSchema, SettingsResponse } from "../../lib/types";
+import type { SettingSchema, SettingsResponse, WeaponClassOption } from "../../lib/types";
 
 type DraftValue = string | boolean | string[];
 type Draft = Record<string, DraftValue>;
@@ -18,14 +18,14 @@ function toDraft(schema: SettingSchema[], values: Record<string, unknown>): Draf
   for (const item of schema) {
     const value = values[item.key] ?? item.value;
     if (item.type === "bool") draft[item.key] = Boolean(value);
-    else if (item.type === "list") draft[item.key] = Array.isArray(value) ? (value as string[]) : [];
+    else if (item.type === "list" || item.type === "weapon_list") draft[item.key] = Array.isArray(value) ? (value as string[]) : [];
     else draft[item.key] = value === null || value === undefined ? "" : String(value);
   }
   return draft;
 }
 
 function sameValue(item: SettingSchema, draft: DraftValue, saved: unknown): boolean {
-  if (item.type === "list") return JSON.stringify(draft) === JSON.stringify(saved ?? []);
+  if (item.type === "list" || item.type === "weapon_list") return JSON.stringify(draft) === JSON.stringify(saved ?? []);
   if (item.type === "bool") return draft === Boolean(saved);
   return Number(draft) === Number(saved);
 }
@@ -40,6 +40,7 @@ function validate(item: SettingSchema, value: DraftValue): string | null {
     if (item.maximum !== null && item.maximum !== undefined && n > item.maximum) return `Maximum is ${item.maximum}.`;
   }
   if (item.type === "list" && Array.isArray(value) && value.length === 0) return "Select at least one class.";
+  if (item.type === "weapon_list" && Array.isArray(value) && value.length === 0) return "Select at least one weapon class, or turn detection off.";
   return null;
 }
 
@@ -106,6 +107,68 @@ function ClassPicker({ value, onChange, disabled }: { value: string[]; onChange:
             </Button>
           )}
         </div>
+      )}
+    </div>
+  );
+}
+
+const WEAPON_FAMILIES: { key: WeaponClassOption["family"]; label: string; note?: string }[] = [
+  { key: "bladed", label: "Bladed" },
+  { key: "firearm", label: "Firearms" },
+  { key: "generic", label: "Unspecified" },
+  { key: "tool", label: "Everyday tools", note: "Off by default to avoid routine false alarms." },
+];
+
+function WeaponClassPicker({
+  value,
+  options,
+  onChange,
+  disabled,
+}: {
+  value: string[];
+  options: WeaponClassOption[];
+  onChange: (v: string[]) => void;
+  disabled?: boolean;
+}) {
+  const selected = new Set(value);
+  const toggle = (key: string) => {
+    if (selected.has(key)) onChange(value.filter((item) => item !== key));
+    else onChange([...value, key]);
+  };
+  const reset = () => onChange(options.filter((option) => option.default_enabled).map((option) => option.key));
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        {WEAPON_FAMILIES.map((family) => {
+          const familyOptions = options.filter((option) => option.family === family.key);
+          if (!familyOptions.length) return null;
+          return (
+            <fieldset key={family.key} className="rounded-md border border-ink-700 bg-ink-850/60 p-3">
+              <legend className="px-1 text-[12.5px] font-semibold text-ink-100">{family.label}</legend>
+              {family.note && <p className="mb-2 text-[11.5px] text-ink-400">{family.note}</p>}
+              <div className="space-y-2">
+                {familyOptions.map((option) => (
+                  <label key={option.key} className={"flex items-start gap-2.5 text-[13px] text-ink-200" + (disabled ? " opacity-60" : " cursor-pointer")}>
+                    <input
+                      type="checkbox"
+                      checked={selected.has(option.key)}
+                      disabled={disabled}
+                      onChange={() => toggle(option.key)}
+                      className="mt-0.5 size-4 shrink-0 accent-[#c5f277]"
+                    />
+                    <span>{option.label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          );
+        })}
+      </div>
+      {!disabled && (
+        <button type="button" className="text-[12.5px] text-info-400 underline-offset-2 hover:underline" onClick={reset}>
+          Reset to defaults
+        </button>
       )}
     </div>
   );
@@ -196,10 +259,14 @@ export function SettingsForm({
         </div>
       );
     }
-    if (item.type === "list") {
+    if (item.type === "list" || item.type === "weapon_list") {
       return (
         <Field key={item.key} label={item.label} hint={item.description} error={errors[item.key]}>
-          <ClassPicker value={value as string[]} onChange={(v) => set(item.key, v)} disabled={!editable} />
+          {item.type === "weapon_list" ? (
+            <WeaponClassPicker value={value as string[]} options={item.options ?? []} onChange={(v) => set(item.key, v)} disabled={!editable} />
+          ) : (
+            <ClassPicker value={value as string[]} onChange={(v) => set(item.key, v)} disabled={!editable} />
+          )}
         </Field>
       );
     }

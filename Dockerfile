@@ -6,7 +6,9 @@
 #   docker run -p 3000:3000 -v rtvis-data:/app/backend/data rtvis
 #
 # Build args
-#   DOWNLOAD_MODELS=true   bake YOLOv8n + InsightFace buffalo_l (pruned, ~195 MB) into the image.
+#   DOWNLOAD_MODELS=true   bake YOLOv8n + InsightFace buffalo_l (pruned, ~195 MB) and the
+#                          weapon-class model YOLOv8s Open Images V7 (~22 MB, SHA-256 checked)
+#                          into the image.
 #                          Set to false for a slim image and mount ./backend/models instead.
 #   YOLO_WEIGHTS=yolov8n.pt  any Ultralytics detection checkpoint name (e.g. yolov8s.pt).
 
@@ -52,6 +54,7 @@ ENV PATH=/opt/venv/bin:$PATH \
     MODEL_DIR=/app/backend/models \
     DATABASE_URL=sqlite:////app/backend/data/rtvis.db \
     YOLO_MODEL_PATH=/app/backend/models/${YOLO_WEIGHTS} \
+    WEAPON_MODEL_PATH=/app/backend/models/yolov8s-oiv7.pt \
     SERVE_FRONTEND=true \
     DEMO_MODE=false \
     ENABLE_VISION=true \

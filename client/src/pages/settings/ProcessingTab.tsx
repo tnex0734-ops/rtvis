@@ -41,6 +41,11 @@ export function ProcessingTab() {
           keys: ["detection_confidence", "object_classes", "min_track_frames", "track_ttl_seconds"],
         },
         {
+          title: "Weapon-class detection",
+          subtitle: "Looks for selected weapon-class objects in camera frames. An alert requires the same object to be seen in at least two analysed frames, then the cooldown limits repeated alerts; every result is advisory and needs human verification.",
+          keys: ["weapon_detection_enabled", "weapon_confidence", "weapon_classes", "weapon_frame_interval", "weapon_min_hits", "weapon_alert_cooldown_seconds"],
+        },
+        {
           title: "Throughput",
           subtitle: "Lower these on CPU-only machines to keep the live view responsive.",
           keys: ["max_processing_fps", "frame_skip"],
@@ -100,7 +105,7 @@ export function RetentionTab() {
             keys: ["retention_days", "store_evidence"],
             footer: (
               <Notice tone="info">
-                With the current setting, records before <strong>{fmt.dateTime(cutoff)}</strong> are eligible for deletion: events, sightings, recognition records, tracking sessions, evidence images and generated reports. Enrolled people and their consent records are kept until an administrator deletes them from the Individuals page.
+                With the current setting, records before <strong>{fmt.dateTime(cutoff)}</strong> are eligible for deletion: events, sightings, recognition records, tracking sessions, evidence images and generated reports. Enrolled people and their consent records are kept until an administrator deletes them on the People &amp; faces page.
               </Notice>
             ),
           },

@@ -12,10 +12,20 @@ synthetic/                   AI-generated images of FICTIONAL people (no real bi
   synthetic_person_b_alt.jpg different photo of B
   synthetic_person_c.jpg     deliberately NOT enrolled, so the pipeline must say "Unknown"
   synthetic_corridor.jpg     corridor scene with backpack / laptop / phone
+weapons/                     three resized Open Images V7 photos, CC BY 2.0
+  openimages_knife_4b00a3af.jpg       James Case
+  openimages_handgun_c7c3b5fc.jpg     rico ang
+  openimages_negative_car_00d9efcc.jpg Micheal Evans (negative car)
+  ATTRIBUTION.csv             titles, authors, sources and licence details
 video/
   synthetic_walkthrough.mp4  built by scripts/make_sample_video.py (727 frames, 15 fps, 1280x720)
   vtest.avi                  OpenCV pedestrian sample (Apache-2.0)
+  weapon_photo_sample.mp4    15 s; 1 knife alert, 1 handgun alert, no alert for the car
 ```
+
+The weapon photos are resized copies and are attributed in [`weapons/ATTRIBUTION.csv`](weapons/ATTRIBUTION.csv). The 15 s clip was built from them by [`scripts/make_weapon_sample_video.py`](../../scripts/make_weapon_sample_video.py); it contains the expected alert text and photo credits.
+
+The Analyse video / photo page uses the keys `weapon-video`, `knife-photo`, `handgun-photo`, `negative-photo`, `walkthrough-video` and `pedestrians-video`. Guided face registration uses `person-a` and `person-b`; `person-a-alt` is a different Person A photo for testing recognition, and `person-c` is a synthetic unknown face. The guided wizard suggests `SYN-A001` and `SYN-B001` for the two sample people.
 
 Regenerate the walkthrough video:
 

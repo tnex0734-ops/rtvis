@@ -210,8 +210,65 @@ def seed_demo(db: Session, *, days: int = 7, seed: int = 7, with_history: bool =
                     )
                     created["events"] += 1
                 cursor = exit_time + timedelta(seconds=rng.randint(40, 600))
+    created["weapon_alerts"] = 0
+    window_start = now - timedelta(days=days)
+    for camera in cameras:
+        created["weapon_alerts"] += _seed_weapon_alerts(db, camera, rng, window_start, now)
     db.commit()
     return created
+
+
+DEMO_WEAPON_CLASSES = [("knife", "Knife", "bladed"), ("kitchen knife", "Kitchen knife", "bladed"), ("handgun", "Handgun", "firearm")]
+
+
+def _seed_weapon_alerts(db: Session, camera: Camera, rng: random.Random, start: datetime, end: datetime) -> int:
+    """A few synthetic weapon-class alerts per demo camera so the review workflow can be tried.
+
+    Clearly labelled DEMO DATA (``synthetic_seed``); some are pre-reviewed as confirmed or false
+    alarm to show both outcomes. They are object records only: no person is ever attached.
+    """
+    from ..vision.weapons import ADVISORY
+
+    count = rng.randint(1, 2)
+    for index in range(count):
+        span = max(7200, int((end - start).total_seconds()) - 3600)
+        when = start + timedelta(seconds=rng.randint(3600, span))
+        key, label, family = rng.choice(DEMO_WEAPON_CLASSES)
+        review = rng.choice(["unreviewed", "unreviewed", "verified", "rejected"])
+        x1, y1 = rng.randint(80, 700), rng.randint(120, 380)
+        db.add(
+            DetectionEvent(
+                camera_id=camera.id,
+                event_time=when,
+                event_type="weapon_detected",
+                track_id=f"{camera.camera_code}:seed:w{index + 1}",
+                detection_class=key,
+                detection_confidence=round(rng.uniform(0.42, 0.83), 3),
+                bbox_json=json.dumps([x1, y1, x1 + rng.randint(60, 140), y1 + rng.randint(18, 60)]),
+                source_mode="demo",
+                human_review_status=review,
+                reviewed_at=when + timedelta(minutes=rng.randint(2, 40)) if review != "unreviewed" else None,
+                review_note=(
+                    "DEMO: example review - object confirmed on footage." if review == "verified"
+                    else "DEMO: example review - false alarm (everyday object)." if review == "rejected"
+                    else None
+                ),
+                metadata_json=json.dumps(
+                    {
+                        "synthetic_seed": True,
+                        "synthetic": True,
+                        "model": "demo-script (not a model)",
+                        "model_source": "demo-script",
+                        "label": label,
+                        "family": family,
+                        "hits": 2,
+                        "advisory": ADVISORY,
+                        "note": "DEMO DATA: seeded example alert, not model output.",
+                    }
+                ),
+            )
+        )
+    return count
 
 
 def clear_demo(db: Session) -> dict[str, int]:

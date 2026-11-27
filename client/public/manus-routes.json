@@ -1,15 +1,17 @@
 {
   "routes": [
     { "path": "/login", "title": "Sign in" },
-    { "path": "/", "title": "Overview" },
+    { "path": "/", "title": "Start here" },
+    { "path": "/dashboard", "title": "Dashboard" },
     { "path": "/live", "title": "Live monitoring" },
-    { "path": "/people", "title": "Registered individuals" },
+    { "path": "/analyze", "title": "Analyse video or photo" },
+    { "path": "/people", "title": "People and faces" },
     { "path": "/people/:id", "title": "Individual profile" },
-    { "path": "/sightings", "title": "Sighting history" },
+    { "path": "/sightings", "title": "Sightings and alerts" },
     { "path": "/trace", "title": "Search and trace" },
     { "path": "/reports", "title": "Reports" },
     { "path": "/cameras", "title": "Camera management" },
-    { "path": "/settings", "title": "System settings" },
-    { "path": "/guide", "title": "Usage guide and demo" }
+    { "path": "/settings", "title": "Settings" },
+    { "path": "/guide", "title": "Guide and demo steps" }
   ]
 }

@@ -56,26 +56,30 @@ def main() -> int:
 
     pages = [
         ("01-login", "/login", None),
-        ("02-dashboard", "/", "text=Recent sightings"),
-        ("03-live-monitoring", "/live", "text=In frame now"),
-        ("04-registered-individuals", "/people", "text=SYN-A001"),
-        ("05-individual-profile", f"/people/{person_id}" if person_id else "/people", "text=Movement history"),
-        ("06-sighting-history", "/sightings", "table"),
-        ("07-search-trace", "/trace?go=1&mode=roll_number&term=SYN-A001&order=asc", "table"),
-        ("08-reports", "/reports", "text=Generate"),
-        ("09-camera-management", "/cameras", "text=SAMPLE-WALK"),
-        ("10-settings-processing", "/settings?tab=processing", "text=Face recognition threshold"),
-        ("11-settings-system", "/settings?tab=system", "text=AI models"),
-        ("12-settings-audit", "/settings?tab=audit", "table"),
-        ("13-settings-admins", "/settings?tab=admins", "table"),
-        ("14-usage-guide", "/guide", "text=RTVIS usage guide"),
+        ("02-start-here", "/", "[data-testid=task-demo]"),
+        ("03-dashboard", "/dashboard", "text=Recent sightings"),
+        ("04-live-monitoring", "/live", "text=In frame now"),
+        ("05-analyse-video", "/analyze", "text=Or try a sample video"),
+        ("06-analyse-photo", "/analyze?tab=photo", "text=Check one photo"),
+        ("07-people-and-faces", "/people", "text=SYN-A001"),
+        ("08-individual-profile", f"/people/{person_id}" if person_id else "/people", "text=Movement history"),
+        ("09-sightings", "/sightings", "table"),
+        ("10-weapon-alerts", "/sightings?tab=weapons", "text=Weapon alerts"),
+        ("11-search-trace", "/trace?go=1&mode=roll_number&term=SYN-A001&order=asc", "table"),
+        ("12-reports", "/reports", "text=Generate"),
+        ("13-camera-management", "/cameras", "text=SAMPLE-WALK"),
+        ("14-settings-processing", "/settings?tab=processing", "text=Face recognition threshold"),
+        ("15-settings-system", "/settings?tab=system", "text=AI models"),
+        ("16-settings-audit", "/settings?tab=audit", "table"),
+        ("17-settings-admins", "/settings?tab=admins", "table"),
+        ("18-usage-guide", "/guide", "text=RTVIS usage guide"),
     ]
     OUT.mkdir(parents=True, exist_ok=True)
     problems: list[str] = []
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=args.chromium, args=["--no-sandbox"]) if args.chromium else p.chromium.launch()
         context = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
-        context.add_init_script(f"localStorage.setItem('rtvis.welcome-tour.v1:' + {json.dumps(args.username)} + ':admin', 'seen')")
+        context.add_init_script(f"localStorage.setItem('rtvis.welcome-tour.v2:' + {json.dumps(args.username)} + ':admin', 'seen')")
         page = context.new_page()
         page.on("console", lambda m: m.type == "error" and problems.append(f"console: {m.text}"))
         page.on("pageerror", lambda e: problems.append(f"pageerror: {e}"))
@@ -97,7 +101,7 @@ def main() -> int:
             except Exception as exc:  # keep going; record the issue
                 problems.append(f"{name}: ready selector {ready!r} not found ({exc.__class__.__name__})")
             page.wait_for_timeout(2500 if "live" in path else 1200)
-            page.screenshot(path=str(OUT / f"{name}.png"), full_page=name != "03-live-monitoring")
+            page.screenshot(path=str(OUT / f"{name}.png"), full_page=name != "04-live-monitoring")
             print(f"saved {name}.png")
 
         # Empty-state check: a roll number with no sightings must show the guided empty state, not a blank table.
@@ -115,7 +119,7 @@ def main() -> int:
 
         # Tablet layout check.
         tablet = browser.new_context(viewport={"width": 1024, "height": 768})
-        tablet.add_init_script(f"localStorage.setItem('rtvis.welcome-tour.v1:' + {json.dumps(args.username)} + ':admin', 'seen')")
+        tablet.add_init_script(f"localStorage.setItem('rtvis.welcome-tour.v2:' + {json.dumps(args.username)} + ':admin', 'seen')")
         tpage = tablet.new_page()
         tpage.goto(f"{args.base}/login")
         tpage.fill("#username", args.username)

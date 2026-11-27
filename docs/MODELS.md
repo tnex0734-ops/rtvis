@@ -5,6 +5,7 @@ RTVIS runs three real models. No result shown as "live" is simulated.
 | Task | Model | Runtime | Where |
 | --- | --- | --- | --- |
 | Person and object detection | **YOLOv8n** (`yolov8n.pt`, COCO-80, Ultralytics) | PyTorch (CPU or CUDA) | `backend/app/vision/detector.py` |
+| Weapon-class detection | **YOLOv8s pretrained on Open Images V7** (601 classes, Ultralytics) | PyTorch (CPU or CUDA) | `backend/app/vision/weapons.py`, `backend/app/services/weapon_stage.py` |
 | Multi-object tracking | **ByteTrack** (Ultralytics `bytetrack.yaml`, `persist=True`) | in-process | same |
 | Face detection | **SCRFD-10G** (`det_10g.onnx`, InsightFace `buffalo_l`) | ONNX Runtime | `backend/app/vision/face.py` |
 | Face embedding | **ArcFace ResNet-50** (`w600k_r50.onnx`, 512-d, trained on WebFace600K) | ONNX Runtime | same |
@@ -16,9 +17,11 @@ RTVIS runs three real models. No result shown as "live" is simulated.
 ```bash
 cd backend
 python -m app.cli download-models            # yolov8n.pt (6.5 MB) + buffalo_l (289 MB zip, 326 MB unpacked)
+python -m app.cli download-models            # also downloads yolov8s-oiv7.pt unless --skip-weapon is used
+python -m app.cli download-models --skip-weapon
 python -m app.cli download-models --prune    # keep only det_10g.onnx + w600k_r50.onnx; models/ shrinks to ~189 MiB
 python -m app.cli download-models --skip-face   # detector only
-python -m app.cli check-models               # loads both models and prints their status (exit code 1 on failure)
+python -m app.cli check-models               # loads the models and prints their status (exit code 1 on failure)
 ```
 
 - **Sources.** `yolov8n.pt` comes from the official Ultralytics GitHub release assets, and `buffalo_l` from the official InsightFace model zoo (downloaded by `insightface.app.FaceAnalysis`). Files go to `MODEL_DIR` (default `backend/models`): `models/yolov8n.pt` and `models/insightface/models/buffalo_l/*.onnx`.
@@ -27,6 +30,69 @@ python -m app.cli check-models               # loads both models and prints thei
 - **UI check.** **Settings → System & models** shows each model's state, weights presence, runtime/device and the number of loaded templates. **Load models** runs `POST /api/system/models/load`.
 
 Without weights the API and UI still work. Starting a live camera then fails with a clear error, and the System page shows the missing model. DEMO cameras run without models.
+
+## Weapon-class detection model
+
+The weapon stage uses **YOLOv8s pretrained on Open Images V7** (601 classes), stored as `backend/models/yolov8s-oiv7.pt`. The file is gitignored and is about 22 MB. The official download URL is <https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8s-oiv7.pt>; its SHA-256 is `4663086e1b8edbc4202a9ec589b03195ed149ef8aa8beeb4b503e0e35ff1731a`. `download-models` checks this hash while downloading, and `check-models` loads the file and prints its status.
+
+If the Open Images V7 file is missing, RTVIS falls back to the COCO YOLOv8n person/object model. That fallback has reduced weapon coverage: **knife, scissors and baseball bat only**. **Settings → System & models** shows whether the active source is `oiv7` or `coco-fallback`; if the weapon stage fails, only that stage is disabled. The stage runs separately on every `weapon_frame_interval` analysed frame for DEMO, uploaded video, RTSP and browser-camera sources. DEMO mode uses a scripted drawn prop labelled **DEMO PROP** (knife or handgun on alternate 48 s cycles, from about 6 s to 15 s) and records `model_source=demo-script`, `synthetic=true`; it is not model output.
+
+### Alert rule and configuration
+
+`WeaponTracker` confirms a candidate only after it appears in at least `weapon_min_hits` analysed frames (default **2**), allowing at most **2** missed frames (`max_gap=2`). A candidate expires after **4 s** unseen. Alerts have a per-camera, per-family (bladed / firearm / tool / generic) `weapon_alert_cooldown_seconds` cooldown (default **30 s**) and produce one alert per candidate. A generic `weapon` label can merge with a specific label; incompatible families never merge.
+
+Process-level environment variables:
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `ENABLE_WEAPON_DETECTION` | `true` | Enable the weapon stage. |
+| `WEAPON_MODEL_PATH` | `backend/models/yolov8s-oiv7.pt` | Primary Open Images V7 weights file. |
+| `WEAPON_CONFIDENCE` | `0.25` | Primary model confidence threshold. |
+| `WEAPON_IMGSZ` | `640` | Weapon-model inference size in pixels. |
+
+Admin-only runtime settings in **Settings → Recognition & processing**:
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `weapon_detection_enabled` | `true` | Enable weapon-class detection. |
+| `weapon_confidence` | `0.25` | Confidence threshold, range 0.05–0.95. |
+| `weapon_classes` | `knife, kitchen knife, dagger, sword, axe, handgun, rifle, shotgun, weapon` | Default classes; opt-in tools are scissors, baseball bat, hammer, chainsaw, and bow and arrow. |
+| `weapon_frame_interval` | `3` | Run the weapon model on every third analysed frame. |
+| `weapon_min_hits` | `2` | Confirm after this many hits. |
+| `weapon_alert_cooldown_seconds` | `30` | Per-camera, per-family cooldown. |
+
+### Why this model and 640 px
+
+YOLOv8s-oiv7 is used instead of the nano Open Images V7 model because at confidence **0.25** the nano model raised alerts on only **69/323 (21.4%)** positive images, while the `s` model is the measured release choice. The default **640 px** input is the speed/coverage choice for the CPU pipeline: weapon-stage latency is a median **114.5 ms** and p95 **172.1 ms** per image at 640 px. At 960 px the median is **205.5 ms** with no gain in the measured set, so the larger input costs more without improving this evaluation.
+
+### Measured performance at the default threshold
+
+The evaluation used Open Images V7 validation photographs: **323** positive images with a human-drawn weapon box and **600** images labelled with no weapon. These are close-up photographs, not CCTV. All rows below use confidence **0.25** and 640 px unless noted. Full reports: [640 px text](evidence/weapon_model_eval_640.txt), [640 px JSON](evidence/weapon_model_eval_640.json), and [960 px comparison](evidence/weapon_model_eval_960.txt).
+
+| View | Result |
+| --- | --- |
+| Overall alert sensitivity | **114/323 (35.3%)** positive images raised an alert; **113/323 (35.0%)** had a localised box (IoU ≥ 0.5); box precision **0.986**. |
+| Per class (images with an alert) | Knife **39/59 (66.1%)**; kitchen knife **14/25 (56.0%)**; dagger **26/40 (65.0%)**; sword **4/24 (16.7%)**; handgun **13/17 (76.5%)**; rifle **60/86 (69.8%)**; shotgun **24/39 (61.5%)**; generic weapon **16/135 (11.9%)**. |
+| By object size (ground-truth boxes found) | Small <1% of frame **0/103**; medium 1–10% **17/196 (8.7%)**; large >10% **194/396 (49.0%)**. |
+| False alerts | **0/600** overall: **0/300** with people and **0/300** without people. |
+| Weapon-stage latency (CPU) | 640 px: median **114.5 ms**, p95 **172.1 ms**; 960 px: median **205.5 ms**, no gain (**114/323** alerts, **2/600** false alerts). |
+
+### Reproduce the evaluation
+
+`scripts/weapon_eval.py` fetches the held-out Open Images V7 annotations and images, then evaluates one or more weight files. The cache is safe to re-use:
+
+```bash
+backend/.venv/bin/python scripts/weapon_eval.py fetch --cache data/runtime/weapon_eval
+backend/.venv/bin/python scripts/weapon_eval.py run --cache data/runtime/weapon_eval \
+  --weights backend/models/yolov8n-oiv7.pt backend/models/yolov8n.pt \
+  --out docs/evidence/weapon_model_eval.txt
+```
+
+The script reports sensitivity, IoU ≥ 0.5 localisation, false alerts and CPU latency. Its negatives are not annotated as containing a weapon, which is weaker than verified weapon-free.
+
+### Limitations
+
+The measurements are close-up photos; CCTV footage generally has smaller, blurrier objects and should have lower sensitivity. In the evaluation, small objects covering <1% of the frame were found **0/103** times. Partly hidden, dark or small objects are often missed. Kitchen tools, phones and toys can look like weapon-class objects, so every alert needs human review. A photo check is a single observation; live alerts use multi-frame confirmation and should not be treated as equivalent evidence.
 
 ## Configuration
 
@@ -130,6 +196,8 @@ GPU execution is implemented and unit-tested for provider selection, but it was 
 | Component | Licence | Implication |
 | --- | --- | --- |
 | Ultralytics YOLOv8 (code and weights) | AGPL-3.0 | Network use of a modified version requires releasing the source under AGPL; commercial closed-source use needs an Ultralytics Enterprise licence. |
+| Open Images V7 images | CC BY 2.0 | Attribute the source images when redistributing evaluation or sample images. |
+| Open Images V7 annotations | CC BY 4.0 | Attribute the annotations when redistributing derived evaluation material. |
 | InsightFace pretrained models (`buffalo_l`) | Non-commercial research use only | Commercial deployments must license the models from InsightFace or substitute a commercially licensed face model. |
 | InsightFace library | MIT | |
 | ONNX Runtime, OpenCV, PyTorch | MIT / Apache-2.0 / BSD | |

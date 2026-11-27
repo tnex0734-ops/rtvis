@@ -240,6 +240,9 @@ class CameraRuntime(BaseModel):
     mode: str | None = None
     started_at: datetime | None = None
     message: str | None = None
+    counts: dict[str, int] = Field(default_factory=dict)
+    progress: dict[str, Any] | None = None
+    weapon: dict[str, Any] | None = None
 
 
 class CameraOut(ORMModel):
@@ -391,6 +394,7 @@ class ReportCreate(BaseModel):
     camera_ids: list[str] = Field(default_factory=list)
     include_objects: bool = True
     include_unknown: bool = True
+    include_weapons: bool = True
     source_mode: Literal["all", "live", "demo"] = "all"
 
 

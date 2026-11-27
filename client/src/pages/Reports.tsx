@@ -4,8 +4,9 @@ import { toast } from "sonner";
 import { useAuth } from "../auth/AuthProvider";
 import { BarList, CHART } from "../components/charts";
 import { Badge, Button, Card, CardHeader, Checkbox, ConfirmDialog, EmptyState, ErrorState, Field, Input, KeyValue, Modal, Mono, Notice, PageHeader, Pagination, Select, SkeletonRows, Table, Td, Th } from "../components/ui";
+import { PageHelp } from "../components/PageHelp";
 import { api, ApiError, downloadFile, errorMessage } from "../lib/api";
-import { className, fmt, localInputToIso, toLocalInput } from "../lib/format";
+import { className, fmt, localInputToIso, toLocalInput, WEAPON_REVIEW_LABELS } from "../lib/format";
 import { useAsync } from "../lib/hooks";
 import type { Camera, Page, Person, Report } from "../lib/types";
 
@@ -34,6 +35,32 @@ function ReportSummaryView({ report }: { report: Report }) {
           </div>
         ))}
       </div>
+      {s.weapon_alerts && s.weapon_alerts.total > 0 && (
+        <div className="rounded-md border border-warn-500/30 bg-warn-500/[0.04] p-4">
+          <h3 className="mb-3 font-mono text-[11px] tracking-[0.14em] text-warn-300 uppercase">Weapon-class alerts</h3>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              ["Total", s.weapon_alerts.total],
+              [WEAPON_REVIEW_LABELS.verified, s.weapon_alerts.confirmed],
+              [WEAPON_REVIEW_LABELS.rejected, s.weapon_alerts.false_alarm],
+              [WEAPON_REVIEW_LABELS.unreviewed, s.weapon_alerts.unreviewed],
+            ].map(([label, value]) => (
+              <div key={label as string}>
+                <p className="text-[11.5px] text-ink-400">{label}</p>
+                <p className="tabular font-display text-xl font-semibold text-ink-50">{fmt.int(value as number)}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 border-t border-ink-800 pt-3">
+            <p className="mb-2 text-[11.5px] text-ink-400">By class</p>
+            <div className="flex flex-wrap gap-2">
+              {Object.entries(s.weapon_alerts.by_class).map(([key, value]) => (
+                <Badge key={key} tone="muted">{className(key)} · {fmt.int(value)}</Badge>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       <KeyValue
         items={[
           ["Period", `${fmt.dateTime(report.filters.start)} → ${fmt.dateTime(report.filters.end)}`],
@@ -84,6 +111,7 @@ function ReportForm({ cameras, people, onCreated }: { cameras: Camera[]; people:
   const [personId, setPersonId] = useState("");
   const [cameraIds, setCameraIds] = useState<string[]>([]);
   const [includeObjects, setIncludeObjects] = useState(true);
+  const [includeWeapons, setIncludeWeapons] = useState(true);
   const [includeUnknown, setIncludeUnknown] = useState(true);
   const [source, setSource] = useState<"all" | "live" | "demo">("all");
   const [busy, setBusy] = useState(false);
@@ -105,6 +133,7 @@ function ReportForm({ cameras, people, onCreated }: { cameras: Camera[]; people:
         person_id: personId || null,
         camera_ids: cameraIds,
         include_objects: includeObjects,
+        include_weapons: includeWeapons,
         include_unknown: includeUnknown,
         source_mode: source,
       });
@@ -167,6 +196,17 @@ function ReportForm({ cameras, people, onCreated }: { cameras: Camera[]; people:
       <div className="space-y-2">
         <Checkbox checked={includeUnknown} onChange={setIncludeUnknown} label="Include sightings of unknown people" />
         <Checkbox checked={includeObjects} onChange={setIncludeObjects} label="Include object detections" />
+        <Checkbox
+          checked={includeWeapons}
+          onChange={setIncludeWeapons}
+          disabled={Boolean(personId)}
+          label={
+            <>
+              Include weapon-class alerts
+              {personId && <span className="ml-1 text-[12px] text-ink-400">(not available for person-specific reports; alerts are never linked to people)</span>}
+            </>
+          }
+        />
       </div>
       <Button type="submit" variant="primary" className="w-full" loading={busy} icon={<FileText className="size-4" />}>
         {busy ? "Generating report…" : "Generate report"}
@@ -217,6 +257,16 @@ export default function Reports() {
   return (
     <div>
       <PageHeader eyebrow="Records" title="Reports" description="Summaries of sightings and detections for a period, person and set of cameras, exported as PDF or CSV." />
+      <PageHelp
+        id="reports"
+        summary="Build a report for a time period, cameras and optional filters, then review the summary or download a PDF/CSV. AI output is advisory and every alert needs human verification."
+        steps={[
+          { title: "Set the filters", body: "Choose dates, cameras, data source and whether to include object or weapon-class records." },
+          { title: "Generate", body: "The report is saved and the generation is recorded in the audit log." },
+          { title: "Review the summary", body: "Check counts, review status and class breakdown before downloading." },
+        ]}
+        tips={["Person-specific reports do not include weapon-class alerts because those object records are never linked to people.", "DEMO records remain labelled in the summary and exports."]}
+      />
       <div className="grid gap-6 xl:grid-cols-[400px_1fr]">
         <Card className="h-fit">
           <CardHeader title="New report" subtitle="Generation is recorded in the audit log" />

@@ -139,6 +139,10 @@ def compile_report(db: Session, filters: dict[str, Any]) -> dict[str, Any]:
     event_types = ["face_recognized", "face_unknown", "track_entered", "track_exited"]
     if filters.get("include_objects", True) and not person_id:
         event_types.append("object_detected")
+    if filters.get("include_weapons", True) and not person_id:
+        # Weapon-class alerts describe objects, never a person, so they are excluded from
+        # person-specific reports by design.
+        event_types.append("weapon_detected")
     events, _ = search_events(
         db,
         person_id=person_id,
@@ -156,6 +160,9 @@ def compile_report(db: Session, filters: dict[str, Any]) -> dict[str, Any]:
     recognized = [s for s in sightings if s.person_id]
     unknown = [s for s in sightings if not s.person_id]
     objects = Counter(e.detection_class for e in events if e.event_type == "object_detected")
+    weapon_events = [e for e in events if e.event_type == "weapon_detected"]
+    weapons = Counter(e.detection_class for e in weapon_events)
+    weapon_review = Counter(e.human_review_status for e in weapon_events)
     per_camera = Counter(s.camera.camera_code if s.camera else "?" for s in sightings)
     per_person = Counter((s.person.full_name, s.person.roll_number) for s in recognized if s.person)
     similarities = [s.face_match_confidence for s in recognized if s.face_match_confidence is not None]
@@ -166,6 +173,13 @@ def compile_report(db: Session, filters: dict[str, Any]) -> dict[str, Any]:
         "unknown_sightings": len(unknown),
         "events": len(events),
         "object_detections": dict(objects.most_common()),
+        "weapon_alerts": {
+            "total": len(weapon_events),
+            "by_class": dict(weapons.most_common()),
+            "confirmed": weapon_review.get("verified", 0),
+            "false_alarm": weapon_review.get("rejected", 0),
+            "unreviewed": weapon_review.get("unreviewed", 0),
+        },
         "per_camera": dict(per_camera.most_common()),
         "per_person": [{"name": n, "roll_number": r, "sightings": c} for (n, r), c in per_person.most_common(25)],
         "similarity": {
@@ -199,6 +213,12 @@ def describe_filters(db: Session, filters: dict[str, Any]) -> list[tuple[str, st
         items.append(("Cameras", "All cameras"))
     items.append(("Source mode", {"all": "Live and demo", "live": "Live only", "demo": "Demo only"}.get(filters.get("source_mode", "all"), "all")))
     items.append(("Object detections", "Included" if filters.get("include_objects", True) and not filters.get("person_id") else "Excluded"))
+    items.append(
+        (
+            "Weapon-class alerts",
+            "Included" if filters.get("include_weapons", True) and not filters.get("person_id") else "Excluded",
+        )
+    )
     return items
 
 
@@ -284,6 +304,12 @@ def build_pdf(
             "Per camera",
             ", ".join(f"{k}: {v}" for k, v in summary["per_camera"].items()) or "-",
         ],
+        [
+            "Weapon-class alerts",
+            ", ".join(f"{k}: {v}" for k, v in summary.get("weapon_alerts", {}).get("by_class", {}).items()) or "-",
+            "Alerts confirmed / false alarm",
+            f"{summary.get('weapon_alerts', {}).get('confirmed', 0)} / {summary.get('weapon_alerts', {}).get('false_alarm', 0)}",
+        ],
     ]
     story.append(
         Table(
@@ -327,6 +353,25 @@ def build_pdf(
         story.append(_grid(rows, [30 * mm, 30 * mm, 22 * mm, 42 * mm, 38 * mm, 22 * mm, 17 * mm, 17 * mm, 20 * mm, 22 * mm], small, repeat=True))
         if len(sightings) > 1500:
             story.append(Paragraph(f"Showing first 1500 of {len(sightings)} sightings; see CSV export for the complete list.", small))
+    weapon_events = [e for e in data["events"] if e.event_type == "weapon_detected"]
+    if weapon_events:
+        story.append(Paragraph("Weapon-class alerts", h2))
+        info = summary.get("weapon_alerts", {})
+        story.append(
+            Paragraph(
+                "Possible weapon-class objects reported by an AI model. These are advisory: they describe an object "
+                "in a frame, make no determination about any person, and must be verified by a human. "
+                f"Review status: {info.get('confirmed', 0)} confirmed, {info.get('false_alarm', 0)} false alarm, "
+                f"{info.get('unreviewed', 0)} not yet reviewed.",
+                small,
+            )
+        )
+        rows = [["Time", "Camera", "Class", "Confidence", "Review", "Mode"]]
+        for e in weapon_events[:500]:
+            r = event_row(e)
+            review = {"verified": "Confirmed", "rejected": "False alarm"}.get(r["human_review_status"], "Not reviewed")
+            rows.append([r["event_time_utc"], r["camera_code"], r["detection_class"], r["detection_confidence"], review, r["source_mode"]])
+        story.append(_grid(rows, [34 * mm, 24 * mm, 40 * mm, 22 * mm, 28 * mm, 22 * mm], small, repeat=True))
     objects = [e for e in data["events"] if e.event_type == "object_detected"]
     if objects:
         story.append(Paragraph("Object detections", h2))

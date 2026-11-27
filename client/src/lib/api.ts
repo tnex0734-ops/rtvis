@@ -166,3 +166,11 @@ export function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   return "Something went wrong.";
 }
+
+/** Fetches a protected file (for example a bundled sample) and wraps it as a File for uploads. */
+export async function fetchFile(path: string, filename: string): Promise<File> {
+  const response = await fetch(path, { headers: authHeaders() });
+  if (!response.ok) throw await parseError(response);
+  const blob = await response.blob();
+  return new File([blob], filename, { type: blob.type || "application/octet-stream" });
+}

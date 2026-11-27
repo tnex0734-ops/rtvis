@@ -1,16 +1,29 @@
 # RTVIS: Real-Time Visual Intelligence System
 
-RTVIS is a self-hosted campus/site monitoring system that runs **real computer-vision models** on live or recorded video. It detects people and objects with **YOLOv8**, follows them across frames with **ByteTrack**, and recognizes **pre-enrolled, authorized** individuals with **InsightFace (SCRFD + ArcFace on ONNX Runtime)**. Every sighting is stored with a timestamp, camera, track ID and the model's actual confidence. Operators can search by name or roll number, follow a person's movement history, review evidence and export CSV/PDF reports. Administrators control enrollment, consent records, cameras, thresholds, retention, accounts and the audit trail.
+RTVIS is a self-hosted campus/site monitoring system that runs **real computer-vision models** on live or recorded video. It detects people and objects with **YOLOv8**, follows them across frames with **ByteTrack**, recognizes **pre-enrolled, authorized** individuals with **InsightFace (SCRFD + ArcFace on ONNX Runtime)**, and flags **possible weapon-class objects** (knives, handguns, rifles, swords and similar) with a second YOLOv8 model for a person to verify. You can point it at cameras or simply **upload a video or photo** to analyse. Every sighting is stored with a timestamp, camera, track ID and the model's actual confidence. Operators can search by name or roll number, follow a person's movement history, review evidence and export CSV/PDF reports. Administrators control enrollment, consent records, cameras, thresholds, retention, accounts and the audit trail.
 
 The application is a React + TypeScript single-page app served by a FastAPI backend (REST + WebSockets), backed by SQLite or PostgreSQL through SQLAlchemy and Alembic.
 
 > **Status:** working software, validated end-to-end on CPU. The automated suite runs the real YOLOv8/ByteTrack/InsightFace models against bundled sample videos. The Docker image has been exercised against both SQLite and PostgreSQL 16. Measured results and the feature status table (implemented & tested / not tested / partial / blocked) are in [`docs/TEST_RESULTS.md`](docs/TEST_RESULTS.md).
 
-![Main dashboard](docs/screenshots/02-dashboard.png)
+![Start here page with the six main tasks](docs/screenshots/ux-02-start-here.png)
 
-| Live monitoring (real YOLOv8 + InsightFace output) | Search & trace by roll number |
+| Analyse a video (sample clip: knife and handgun alerts) | Check a photo (boxes drawn on the picture) |
 | --- | --- |
-| ![Live monitoring](docs/screenshots/03-live-monitoring.png) | ![Search and trace](docs/screenshots/07-search-trace.png) |
+| ![Analyse video results](docs/screenshots/ux-10-video-results.png) | ![Photo check finding a knife](docs/screenshots/ux-04-photo-knife.png) |
+| **Guided face registration (3 steps)** | **Reviewing a weapon-class alert** |
+| ![Register a face wizard result](docs/screenshots/ux-07-register-result.png) | ![Weapon-class alert drawer](docs/screenshots/ux-12-weapon-alert-drawer.png) |
+
+## New here? Five minutes to see everything
+
+1. Open the app and choose **Explore the demo without signing in → Admin** on the sign-in page. A short tour explains the screen; the **Start here** page then lists six tasks.
+2. **Watch the demo**: *Live monitoring* plays the labelled DEMO corridor camera. Boxes: lime = registered person (AI match), white = not recognised, cyan = object, red = possible weapon (verify); dashed = not yet confirmed. A drawn DEMO knife/handgun prop lies on the bench from about 6 s to 15 s of every 48 s loop and raises a DEMO weapon-class alert.
+3. **Analyse a video**: *Analyse video / photo → Video → Analyse this sample* on the 15 s weapon-class test clip. The real models run on it (about 9 frames/s on CPU) and report one knife and one handgun alert, with nothing for the car. Drop your own video (mp4, avi, mov, mkv or webm, up to 500 MB) into the same box to analyse it.
+4. **Check a photo**: the *Photo* tab gives an instant answer for a single picture (faces, objects, weapon-class objects). Nothing is stored.
+5. **Register a face**: *People & faces → Register a face (guided)* → **Use sample Person A** → confirm consent → **Use sample photo of Person A** → **Register 1 photo**. Then test it with *Analyse video / photo → Photo → Different photo of Person A*: the result is an *AI match* for `SYN-A001` (similarity 0.91 against the 0.45 threshold in our run).
+6. **Review**: the red bar under the header counts weapon-class alerts waiting for review. *Review now* opens *Sightings & alerts → Weapon alerts*, where an operator marks each one **Confirm weapon present** or **False alarm**.
+
+Use **Viewing as** in the top bar to see the same screens as an Operator or Viewer. Every page has a closable **How this page works** panel, and **Guide & demo steps** in the sidebar has the full page-by-page guide. The automated version of this path is `python3 scripts/ux_walkthrough.py` ([transcript](docs/evidence/ux_walkthrough.txt)).
 
 ## What it does
 
@@ -18,11 +31,13 @@ The application is a React + TypeScript single-page app served by a FastAPI back
 | --- | --- |
 | **A. Auth & dashboard** | Username/password sign-in (scrypt hashes), revocable server-side sessions with sliding expiry, login rate limiting, three roles (admin / operator / viewer), protected routes. Dashboard shows registered people, active cameras, detections, recent sightings, hourly activity, per-camera FPS/latency and a **LIVE vs DEMO** indicator. |
 | **B. Live monitoring** | Webcam, RTSP/HTTP stream, uploaded video and **browser-camera relay** sources. Continuous processing in a worker thread per camera; annotated stream with boxes, class, confidence, track ID and identity; live event feed over WebSockets; start/stop/reconnect; connection test; global kill switch. |
-| **C. Face recognition** | Admin-only registration (name, roll number, department, email, notes), notice + consent reference required before enrollment, multiple images with quality checks (single face, minimum size, detector score). 512-d ArcFace templates are **encrypted at rest** (Fernet). Cosine-similarity matching with an admin-tunable threshold; anything below it is shown as **Unknown**. Low-light enhancement (CLAHE + gamma) for dark frames. |
+| **C. Face recognition** | Admin-only registration with a **guided 3-step wizard** (details and consent → photos → per-photo result and how to test it) or a plain form (name, roll number, department, email, notes); notice + consent reference required before enrollment, multiple images with quality checks (single face, minimum size, detector score). 512-d ArcFace templates are **encrypted at rest** (Fernet). Cosine-similarity matching with an admin-tunable threshold; anything below it is shown as **Unknown**. Low-light enhancement (CLAHE + gamma) for dark frames. |
 | **D. Tracking** | ByteTrack IDs, confirmed after N frames; entry/exit events; grace period for temporary occlusion; identity attached only after a confident match and cached per track; class changes close a track. |
 | **E. Sightings** | Name, roll number, camera, start/end time, duration, detection and face-match confidence, track ID, source mode (`live`/`demo`), encrypted evidence thumbnail and human-review status. |
 | **F. Search & trace** | Search by name, roll number, date range, camera, event type and known/unknown; chronological, paginated results with thumbnails; per-person timeline and **camera sequence view**; CSV export. Cross-camera identity is shown only as separate per-camera face matches. No re-identification or location claims are made. |
 | **G. Reports** | Date range, person and camera filters, objects/unknown toggles, live/demo scope; summary statistics; **PDF** (criteria, generation time, human-review disclaimer) and **CSV** download. |
+| **I. Weapon-class detection** | Second YOLOv8s model pretrained on Open Images V7, restricted to weapon classes (default: knife, kitchen knife, dagger, sword, axe, handgun, rifle, shotgun, generic weapon; scissors, baseball bat, hammer, chainsaw and bow and arrow are opt-in). An alert needs the object in at least 2 analysed frames, with a 30 s cooldown per camera and weapon family. Alerts are **object-only events, never linked to a person**, carry an evidence picture and must be reviewed by an operator (*Confirm weapon present* / *False alarm*). Shown as red boxes, a header alert bar, a *Weapon alerts* tab, a dashboard card and a report section. Measured accuracy and limits are in [MODELS.md](docs/MODELS.md#weapon-class-detection-model). |
+| **J. Analyse video / photo** | Upload a video (admin) or pick a bundled sample: it is processed by the same live pipeline with a progress bar, then shows counts, weapon-class alerts with evidence, recognised people and objects. The photo check (operator or admin) returns faces, objects and weapon-class objects drawn on the picture without storing anything. |
 | **H. Settings** | People and camera management, recognition/detection thresholds, frame skip, FPS cap, tracking timings, object classes, evidence storage, **retention** (with manual purge), system status and redacted logs, administrators and the **audit log**. |
 
 **Demo mode** (`DEMO_MODE=true`) seeds synthetic records and a synthetic camera. Every row carries `source_mode=demo` and the UI shows a **DEMO** badge, so simulated data is never presented as model output. Real pipeline output is always `source_mode=live`.
@@ -107,12 +122,15 @@ All configuration is via environment variables or a `.env` file; [`.env.example`
 | `FACE_RECOGNITION_THRESHOLD` | `0.45` | Initial cosine-similarity threshold (admins tune it in Settings). |
 | `ACCESS_TOKEN_MINUTES` | `30` | Sliding inactivity timeout of a session. |
 | `RETENTION_DAYS` | `30` | Initial retention for events, sightings and evidence. |
+| `ENABLE_WEAPON_DETECTION`, `WEAPON_MODEL_PATH` | `true`, `models/yolov8s-oiv7.pt` | Weapon-class stage and its model file; without the file the COCO model is used with reduced coverage (knife, scissors, baseball bat). |
+| `WEAPON_CONFIDENCE`, `WEAPON_IMGSZ` | `0.25`, `640` | Initial weapon-class confidence threshold and inference size (admins tune the threshold and classes in Settings). |
+| `MAX_UPLOAD_MB` | `500` | Largest video accepted by *Analyse video* and camera uploads. |
 
 Runtime processing parameters (thresholds, frame skip, FPS cap, tracking timings, object classes, evidence storage, retention, kill switch) are stored in the database. Administrators edit them under **Settings → Processing**, and every change is audited.
 
 ## Models
 
-`python -m app.cli download-models` fetches `yolov8n.pt` from the Ultralytics release assets and `buffalo_l` from the InsightFace model zoo. `--prune` keeps only the two ONNX files actually loaded (`det_10g.onnx`, `w600k_r50.onnx`). `python -m app.cli check-models` verifies them, and **Settings → System → Load models** validates them from the UI. Model choices, the threshold calibration (0.45 instead of the pack's 0.75, with measured evidence), GPU notes and licences are in [`docs/MODELS.md`](docs/MODELS.md).
+`python -m app.cli download-models` fetches `yolov8n.pt` and the weapon-class model `yolov8s-oiv7.pt` (SHA-256 checked; skip it with `--skip-weapon`) from the Ultralytics release assets and `buffalo_l` from the InsightFace model zoo. `--prune` keeps only the two ONNX files actually loaded (`det_10g.onnx`, `w600k_r50.onnx`). `python -m app.cli check-models` verifies them, and **Settings → System → Load models** validates them from the UI. Model choices, the threshold calibration (0.45 instead of the pack's 0.75, with measured evidence), the weapon-class evaluation, GPU notes and licences are in [`docs/MODELS.md`](docs/MODELS.md).
 
 ## Tests
 
@@ -129,6 +147,9 @@ Against a running instance or container:
 RTVIS_ADMIN_PASSWORD=… python scripts/setup_sample_env.py --base http://127.0.0.1:3000
 RTVIS_ADMIN_PASSWORD=… python scripts/container_smoke.py --base http://127.0.0.1:3000 --seconds 40
 python scripts/demo_access_smoke.py --base http://127.0.0.1:3000                       # no-password demo entry, tour, role switch and exit
+python3 scripts/ux_walkthrough.py                     # no password: tour, Start here, photo check, guided registration, sample video, review, viewer role
+python3 scripts/live_analyze_check.py                 # no password: photo checks and the sample weapon video through the API
+python3 scripts/check_color_tokens.py                 # every Tailwind colour class used in client/src exists in the theme
 RTVIS_ADMIN_PASSWORD=… python scripts/capture_screenshots.py --base http://127.0.0.1:3000   # UI smoke + screenshots
 RTVIS_ADMIN_PASSWORD=… python scripts/browser_camera_smoke.py --base http://127.0.0.1:3000  # browser camera via Chromium fake capture
 RTVIS_ADMIN_PASSWORD=… python scripts/a11y_audit.py --base http://127.0.0.1:3000           # axe-core WCAG 2.0/2.1 A+AA audit of every page
@@ -145,20 +166,20 @@ Results, raw logs and the acceptance checklist are in [`docs/TEST_RESULTS.md`](d
 ```
 backend/
   app/
-    api/            REST routers (auth, people, cameras, events/sightings/trace, reports, admin) + WebSockets
-    services/       camera manager & sources, event logging, queries, reports, evidence, retention, seed
-    vision/         YOLOv8 detector, InsightFace analyzer/matcher, track manager, model registry, demo generator
+    api/            REST routers (auth, people, cameras, events/sightings/trace, analyze, reports, admin) + WebSockets
+    services/       camera manager & sources, weapon stage, photo analysis, event logging, queries, reports, evidence, retention, seed
+    vision/         YOLOv8 detector, weapon-class catalogue/tracker, InsightFace analyzer/matcher, track manager, model registry, demo generator
     models.py       SQLAlchemy models (12 tables)    schemas.py   Pydantic API schemas
     security.py     hashing, tokens, Fernet          audit.py     audit trail
     config.py       environment settings             settings_store.py  admin-tunable runtime settings
     cli.py          migrate, bootstrap-admin, create-admin, reset-password, download-models, seed-demo, …
   alembic/          migrations                      tests/       pytest suite (unit, API, real-model integration)
 client/
-  src/pages/        the 10 application pages        src/components/  layout, live viewer, browser relay, charts, UI kit
+  src/pages/        the 12 application pages (Start here, Analyse, …)   src/components/  layout, live viewer, face wizard, page help, charts, UI kit
   src/lib, auth/, realtime/   API client, session handling, WebSocket hooks
-data/samples/       fictional face images, sample videos, people CSV template (see data/samples/README.md)
+data/samples/       fictional face images, sample videos, attributed weapon test photos, people CSV template (see data/samples/README.md)
 docker/             container entrypoint            Dockerfile, docker-compose.yml, .env.example
-scripts/            sample setup, smoke tests, screenshots, API doc generator, sample-video builder
+scripts/            sample setup, smoke tests, UX walkthrough, screenshots, weapon-model evaluation, API doc generator, sample-video builders
 docs/               architecture, API, database, models, privacy, deployment, troubleshooting, demo, test results
 ```
 
@@ -185,10 +206,11 @@ docs/               architecture, API, database, models, privacy, deployment, tr
 - **Recognition accuracy depends on enrollment quality, camera angle, resolution and lighting.** The default threshold was calibrated on the bundled fictional samples only, so calibrate it on your own authorized validation set before relying on it. All matches are labelled *AI match* and must be human-verified before any action.
 - **No cross-camera re-identification.** Movement history is a time-ordered list of independent per-camera face matches.
 - **Small objects** (phones, books) at distance are often missed by YOLOv8n. `yolov8s.pt` or larger improves this at higher cost.
+- **Weapon-class detection misses many weapons and is advisory only.** On Open Images V7 validation photos at the default settings it raised an alert on 35% of photos containing a weapon-class object (knife 66%, handgun 77%, rifle 70%, sword 17%), found none of 103 objects smaller than 1% of the picture, and raised 0 false alerts on 600 photos with no weapon labelled ([weapon_model_eval_640.txt](docs/evidence/weapon_model_eval_640.txt)). These are close-up photos; CCTV footage will usually do worse, and kitchen tools, phones or toys can be mistaken for weapons. Every alert must be checked by a person, and the absence of an alert proves nothing.
 - **One process per deployment:** camera workers run in-process, so scale vertically or split cameras across instances.
 
 ## Responsible use and licences
 
-RTVIS is designed for authorized, consent-based use (for example attendance or access auditing of enrolled members). It never labels anyone as suspicious, criminal or guilty. The UI wording is limited to *AI match*, *Unknown*, *Needs review* and *Human verified*. See [`docs/PRIVACY_SECURITY.md`](docs/PRIVACY_SECURITY.md) and check local law (for example GDPR/DPDP) before deploying.
+RTVIS is designed for authorized, consent-based use (for example attendance or access auditing of enrolled members). It never labels anyone as suspicious, criminal or guilty. The UI wording is limited to *AI match*, *Unknown*, *Needs review* and *Human verified*; weapon-class alerts describe an object in a frame (*possible knife · verify*) and are never attached to a person. See [`docs/PRIVACY_SECURITY.md`](docs/PRIVACY_SECURITY.md) and check local law (for example GDPR/DPDP) before deploying.
 
-Third-party models and libraries keep their own licences. **Ultralytics YOLOv8 is AGPL-3.0** (commercial use requires an Ultralytics licence or AGPL compliance), and the **InsightFace pretrained models are for non-commercial research use only**. For commercial deployment, substitute licensed detection and recognition models; both are behind small interfaces in `backend/app/vision/`.
+Third-party models and libraries keep their own licences. **Ultralytics YOLOv8, including the Open Images V7 weapon-class weights, is AGPL-3.0** (commercial use requires an Ultralytics licence or AGPL compliance), the Open Images sample photos are CC BY 2.0 with attribution in [`data/samples/weapons/ATTRIBUTION.csv`](data/samples/weapons/ATTRIBUTION.csv), and the **InsightFace pretrained models are for non-commercial research use only**. For commercial deployment, substitute licensed detection and recognition models; both are behind small interfaces in `backend/app/vision/`.

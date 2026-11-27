@@ -1,0 +1,6253 @@
+{
+ "yolov8n-oiv7.pt": {
+  "default": [
+   {
+    "threshold": 0.1,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 112,
+     "Rifle": 57,
+     "Shotgun": 20,
+     "Dagger": 23,
+     "Knife": 35,
+     "Weapon": 19,
+     "Handgun": 12,
+     "Bow and arrow": 0,
+     "Kitchen knife": 11,
+     "Sword": 4,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 103,
+     "Rifle": 54,
+     "Shotgun": 18,
+     "Dagger": 22,
+     "Knife": 34,
+     "Weapon": 14,
+     "Handgun": 12,
+     "Bow and arrow": 0,
+     "Kitchen knife": 11,
+     "Sword": 3,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 41,
+     "Rifle": 54,
+     "Shotgun": 20,
+     "Dagger": 23,
+     "Kitchen knife": 14,
+     "Handgun": 12,
+     "Weapon": 8,
+     "Sword": 3
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 10,
+     "large >10%": 165
+    },
+    "family_total": {
+     "bladed": 81,
+     "firearm": 86,
+     "generic": 8
+    },
+    "family_correct": {
+     "bladed": 76,
+     "firearm": 81,
+     "generic": 8
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 1,
+     "person": 0,
+     "no person": 1
+    },
+    "negative_boxes": 1,
+    "unmatched_on_positives": 22,
+    "true_boxes": 128,
+    "box_precision": 0.848,
+    "false_alert_classes": {
+     "handgun": 1
+    },
+    "false_alert_ids": [
+     "72a6f52d1cfa4e10"
+    ]
+   },
+   {
+    "threshold": 0.15,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 91,
+     "Rifle": 49,
+     "Shotgun": 17,
+     "Dagger": 20,
+     "Knife": 27,
+     "Weapon": 14,
+     "Handgun": 12,
+     "Bow and arrow": 0,
+     "Kitchen knife": 9,
+     "Sword": 3,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 86,
+     "Rifle": 47,
+     "Shotgun": 16,
+     "Dagger": 20,
+     "Knife": 27,
+     "Weapon": 11,
+     "Handgun": 12,
+     "Bow and arrow": 0,
+     "Kitchen knife": 9,
+     "Sword": 3,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 30,
+     "Rifle": 47,
+     "Shotgun": 16,
+     "Dagger": 21,
+     "Kitchen knife": 11,
+     "Handgun": 12,
+     "Weapon": 4,
+     "Sword": 3
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "large >10%": 140,
+     "medium 1-10%": 4
+    },
+    "family_total": {
+     "bladed": 65,
+     "firearm": 75,
+     "generic": 4
+    },
+    "family_correct": {
+     "bladed": 60,
+     "firearm": 72,
+     "generic": 4
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 1,
+     "person": 0,
+     "no person": 1
+    },
+    "negative_boxes": 1,
+    "unmatched_on_positives": 7,
+    "true_boxes": 102,
+    "box_precision": 0.927,
+    "false_alert_classes": {
+     "handgun": 1
+    },
+    "false_alert_ids": [
+     "72a6f52d1cfa4e10"
+    ]
+   },
+   {
+    "threshold": 0.2,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 76,
+     "Rifle": 40,
+     "Shotgun": 13,
+     "Dagger": 17,
+     "Knife": 23,
+     "Weapon": 10,
+     "Handgun": 11,
+     "Bow and arrow": 0,
+     "Kitchen knife": 8,
+     "Sword": 2,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 72,
+     "Rifle": 39,
+     "Shotgun": 12,
+     "Dagger": 17,
+     "Knife": 23,
+     "Weapon": 7,
+     "Handgun": 11,
+     "Bow and arrow": 0,
+     "Kitchen knife": 8,
+     "Sword": 2,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 25,
+     "Rifle": 39,
+     "Shotgun": 12,
+     "Dagger": 17,
+     "Kitchen knife": 9,
+     "Handgun": 12,
+     "Weapon": 3,
+     "Sword": 2
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "large >10%": 116,
+     "medium 1-10%": 3
+    },
+    "family_total": {
+     "bladed": 53,
+     "firearm": 63,
+     "generic": 3
+    },
+    "family_correct": {
+     "bladed": 52,
+     "firearm": 63,
+     "generic": 3
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 1,
+     "person": 0,
+     "no person": 1
+    },
+    "negative_boxes": 1,
+    "unmatched_on_positives": 6,
+    "true_boxes": 86,
+    "box_precision": 0.925,
+    "false_alert_classes": {
+     "handgun": 1
+    },
+    "false_alert_ids": [
+     "72a6f52d1cfa4e10"
+    ]
+   },
+   {
+    "threshold": 0.25,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 69,
+     "Rifle": 37,
+     "Shotgun": 11,
+     "Dagger": 15,
+     "Knife": 21,
+     "Weapon": 8,
+     "Handgun": 11,
+     "Bow and arrow": 0,
+     "Kitchen knife": 7,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 64,
+     "Rifle": 35,
+     "Shotgun": 10,
+     "Dagger": 15,
+     "Knife": 21,
+     "Weapon": 5,
+     "Handgun": 11,
+     "Bow and arrow": 0,
+     "Kitchen knife": 7,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 21,
+     "Rifle": 34,
+     "Shotgun": 10,
+     "Dagger": 14,
+     "Kitchen knife": 7,
+     "Handgun": 12,
+     "Weapon": 2,
+     "Sword": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "large >10%": 99,
+     "medium 1-10%": 2
+    },
+    "family_total": {
+     "bladed": 43,
+     "firearm": 56,
+     "generic": 2
+    },
+    "family_correct": {
+     "bladed": 42,
+     "firearm": 56,
+     "generic": 2
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 5,
+    "true_boxes": 74,
+    "box_precision": 0.937,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.3,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 62,
+     "Rifle": 36,
+     "Shotgun": 11,
+     "Dagger": 12,
+     "Knife": 17,
+     "Weapon": 7,
+     "Handgun": 10,
+     "Bow and arrow": 0,
+     "Kitchen knife": 5,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 57,
+     "Rifle": 34,
+     "Shotgun": 10,
+     "Dagger": 12,
+     "Knife": 17,
+     "Weapon": 4,
+     "Handgun": 10,
+     "Bow and arrow": 0,
+     "Kitchen knife": 5,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Rifle": 33,
+     "Shotgun": 10,
+     "Handgun": 11,
+     "Dagger": 12,
+     "Knife": 17,
+     "Kitchen knife": 5,
+     "Weapon": 1,
+     "Sword": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 2,
+     "large >10%": 88
+    },
+    "family_total": {
+     "firearm": 54,
+     "bladed": 35,
+     "generic": 1
+    },
+    "family_correct": {
+     "firearm": 54,
+     "bladed": 34,
+     "generic": 1
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 5,
+    "true_boxes": 67,
+    "box_precision": 0.931,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.35,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 51,
+     "Rifle": 31,
+     "Shotgun": 10,
+     "Dagger": 9,
+     "Knife": 14,
+     "Weapon": 5,
+     "Handgun": 8,
+     "Bow and arrow": 0,
+     "Kitchen knife": 3,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 48,
+     "Rifle": 29,
+     "Shotgun": 9,
+     "Dagger": 9,
+     "Knife": 14,
+     "Weapon": 4,
+     "Handgun": 8,
+     "Bow and arrow": 0,
+     "Kitchen knife": 3,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Rifle": 28,
+     "Shotgun": 9,
+     "Handgun": 9,
+     "Dagger": 9,
+     "Knife": 13,
+     "Weapon": 1,
+     "Sword": 1,
+     "Kitchen knife": 3
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 1,
+     "large >10%": 72
+    },
+    "family_total": {
+     "firearm": 46,
+     "bladed": 26,
+     "generic": 1
+    },
+    "family_correct": {
+     "firearm": 46,
+     "bladed": 25,
+     "generic": 1
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 3,
+    "true_boxes": 56,
+    "box_precision": 0.949,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.4,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 45,
+     "Rifle": 29,
+     "Shotgun": 9,
+     "Dagger": 7,
+     "Knife": 12,
+     "Weapon": 3,
+     "Handgun": 7,
+     "Bow and arrow": 0,
+     "Kitchen knife": 3,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 43,
+     "Rifle": 27,
+     "Shotgun": 8,
+     "Dagger": 7,
+     "Knife": 12,
+     "Weapon": 3,
+     "Handgun": 7,
+     "Bow and arrow": 0,
+     "Kitchen knife": 3,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Rifle": 26,
+     "Shotgun": 8,
+     "Knife": 11,
+     "Dagger": 7,
+     "Handgun": 8,
+     "Kitchen knife": 3
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 1,
+     "large >10%": 62
+    },
+    "family_total": {
+     "firearm": 42,
+     "bladed": 21
+    },
+    "family_correct": {
+     "firearm": 42,
+     "bladed": 20
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 2,
+    "true_boxes": 49,
+    "box_precision": 0.961,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.5,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 34,
+     "Rifle": 21,
+     "Shotgun": 7,
+     "Dagger": 5,
+     "Knife": 9,
+     "Weapon": 3,
+     "Handgun": 7,
+     "Bow and arrow": 0,
+     "Kitchen knife": 1,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 33,
+     "Rifle": 20,
+     "Shotgun": 7,
+     "Dagger": 5,
+     "Knife": 9,
+     "Weapon": 3,
+     "Handgun": 7,
+     "Bow and arrow": 0,
+     "Kitchen knife": 1,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Rifle": 19,
+     "Shotgun": 7,
+     "Knife": 8,
+     "Dagger": 5,
+     "Handgun": 7,
+     "Kitchen knife": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 1,
+     "large >10%": 46
+    },
+    "family_total": {
+     "firearm": 33,
+     "bladed": 14
+    },
+    "family_correct": {
+     "firearm": 33,
+     "bladed": 13
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 1,
+    "true_boxes": 38,
+    "box_precision": 0.974,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.6,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 24,
+     "Rifle": 17,
+     "Shotgun": 7,
+     "Dagger": 3,
+     "Knife": 4,
+     "Weapon": 2,
+     "Handgun": 5,
+     "Bow and arrow": 0,
+     "Kitchen knife": 0,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 24,
+     "Rifle": 17,
+     "Shotgun": 7,
+     "Dagger": 3,
+     "Knife": 4,
+     "Weapon": 2,
+     "Handgun": 5,
+     "Bow and arrow": 0,
+     "Kitchen knife": 0,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Shotgun": 7,
+     "Rifle": 17,
+     "Knife": 4,
+     "Dagger": 3,
+     "Handgun": 5
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "large >10%": 36
+    },
+    "family_total": {
+     "firearm": 29,
+     "bladed": 7
+    },
+    "family_correct": {
+     "firearm": 29,
+     "bladed": 7
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 0,
+    "true_boxes": 29,
+    "box_precision": 1.0,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   }
+  ],
+  "default + tools": [
+   {
+    "threshold": 0.1,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 4,
+     "ANY": 116,
+     "Rifle": 57,
+     "Shotgun": 20,
+     "Dagger": 23,
+     "Knife": 35,
+     "Weapon": 19,
+     "Handgun": 12,
+     "Bow and arrow": 0,
+     "Kitchen knife": 11,
+     "Sword": 4,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 4,
+     "ANY": 107,
+     "Rifle": 54,
+     "Shotgun": 18,
+     "Dagger": 22,
+     "Knife": 34,
+     "Weapon": 14,
+     "Handgun": 12,
+     "Bow and arrow": 0,
+     "Kitchen knife": 11,
+     "Sword": 3,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 41,
+     "Rifle": 54,
+     "Shotgun": 20,
+     "Dagger": 23,
+     "Kitchen knife": 14,
+     "Handgun": 12,
+     "Weapon": 8,
+     "Baseball bat": 4,
+     "Sword": 3
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 13,
+     "large >10%": 165,
+     "small <1% of frame": 1
+    },
+    "family_total": {
+     "bladed": 81,
+     "firearm": 86,
+     "generic": 8,
+     "tool": 4
+    },
+    "family_correct": {
+     "bladed": 76,
+     "firearm": 81,
+     "generic": 8,
+     "tool": 4
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 1,
+     "person": 0,
+     "no person": 1
+    },
+    "negative_boxes": 1,
+    "unmatched_on_positives": 23,
+    "true_boxes": 133,
+    "box_precision": 0.847,
+    "false_alert_classes": {
+     "handgun": 1
+    },
+    "false_alert_ids": [
+     "72a6f52d1cfa4e10"
+    ]
+   },
+   {
+    "threshold": 0.15,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 3,
+     "ANY": 94,
+     "Rifle": 49,
+     "Shotgun": 17,
+     "Dagger": 20,
+     "Knife": 27,
+     "Weapon": 14,
+     "Handgun": 12,
+     "Bow and arrow": 0,
+     "Kitchen knife": 9,
+     "Sword": 3,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 3,
+     "ANY": 89,
+     "Rifle": 47,
+     "Shotgun": 16,
+     "Dagger": 20,
+     "Knife": 27,
+     "Weapon": 11,
+     "Handgun": 12,
+     "Bow and arrow": 0,
+     "Kitchen knife": 9,
+     "Sword": 3,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 30,
+     "Rifle": 47,
+     "Shotgun": 16,
+     "Dagger": 21,
+     "Kitchen knife": 11,
+     "Handgun": 12,
+     "Weapon": 4,
+     "Sword": 3,
+     "Baseball bat": 3
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "large >10%": 140,
+     "medium 1-10%": 6,
+     "small <1% of frame": 1
+    },
+    "family_total": {
+     "bladed": 65,
+     "firearm": 75,
+     "generic": 4,
+     "tool": 3
+    },
+    "family_correct": {
+     "bladed": 60,
+     "firearm": 72,
+     "generic": 4,
+     "tool": 3
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 1,
+     "person": 0,
+     "no person": 1
+    },
+    "negative_boxes": 1,
+    "unmatched_on_positives": 8,
+    "true_boxes": 105,
+    "box_precision": 0.921,
+    "false_alert_classes": {
+     "handgun": 1
+    },
+    "false_alert_ids": [
+     "72a6f52d1cfa4e10"
+    ]
+   },
+   {
+    "threshold": 0.2,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 2,
+     "ANY": 78,
+     "Rifle": 40,
+     "Shotgun": 13,
+     "Dagger": 17,
+     "Knife": 23,
+     "Weapon": 10,
+     "Handgun": 11,
+     "Bow and arrow": 0,
+     "Kitchen knife": 8,
+     "Sword": 2,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 2,
+     "ANY": 74,
+     "Rifle": 39,
+     "Shotgun": 12,
+     "Dagger": 17,
+     "Knife": 23,
+     "Weapon": 7,
+     "Handgun": 11,
+     "Bow and arrow": 0,
+     "Kitchen knife": 8,
+     "Sword": 2,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 25,
+     "Rifle": 39,
+     "Shotgun": 12,
+     "Dagger": 17,
+     "Kitchen knife": 9,
+     "Handgun": 12,
+     "Weapon": 3,
+     "Baseball bat": 2,
+     "Sword": 2
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "large >10%": 116,
+     "medium 1-10%": 5
+    },
+    "family_total": {
+     "bladed": 53,
+     "firearm": 63,
+     "generic": 3,
+     "tool": 2
+    },
+    "family_correct": {
+     "bladed": 52,
+     "firearm": 63,
+     "generic": 3,
+     "tool": 2
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 1,
+     "person": 0,
+     "no person": 1
+    },
+    "negative_boxes": 1,
+    "unmatched_on_positives": 6,
+    "true_boxes": 88,
+    "box_precision": 0.926,
+    "false_alert_classes": {
+     "handgun": 1
+    },
+    "false_alert_ids": [
+     "72a6f52d1cfa4e10"
+    ]
+   },
+   {
+    "threshold": 0.25,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 2,
+     "ANY": 71,
+     "Rifle": 37,
+     "Shotgun": 11,
+     "Dagger": 15,
+     "Knife": 21,
+     "Weapon": 8,
+     "Handgun": 11,
+     "Bow and arrow": 0,
+     "Kitchen knife": 7,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 2,
+     "ANY": 66,
+     "Rifle": 35,
+     "Shotgun": 10,
+     "Dagger": 15,
+     "Knife": 21,
+     "Weapon": 5,
+     "Handgun": 11,
+     "Bow and arrow": 0,
+     "Kitchen knife": 7,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 21,
+     "Rifle": 34,
+     "Shotgun": 10,
+     "Dagger": 14,
+     "Kitchen knife": 7,
+     "Handgun": 12,
+     "Weapon": 2,
+     "Baseball bat": 2,
+     "Sword": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "large >10%": 99,
+     "medium 1-10%": 4
+    },
+    "family_total": {
+     "bladed": 43,
+     "firearm": 56,
+     "generic": 2,
+     "tool": 2
+    },
+    "family_correct": {
+     "bladed": 42,
+     "firearm": 56,
+     "generic": 2,
+     "tool": 2
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 5,
+    "true_boxes": 76,
+    "box_precision": 0.938,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.3,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 2,
+     "ANY": 64,
+     "Rifle": 36,
+     "Shotgun": 11,
+     "Dagger": 12,
+     "Knife": 17,
+     "Weapon": 7,
+     "Handgun": 10,
+     "Bow and arrow": 0,
+     "Kitchen knife": 5,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 2,
+     "ANY": 59,
+     "Rifle": 34,
+     "Shotgun": 10,
+     "Dagger": 12,
+     "Knife": 17,
+     "Weapon": 4,
+     "Handgun": 10,
+     "Bow and arrow": 0,
+     "Kitchen knife": 5,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Rifle": 33,
+     "Shotgun": 10,
+     "Handgun": 11,
+     "Dagger": 12,
+     "Knife": 17,
+     "Kitchen knife": 5,
+     "Weapon": 1,
+     "Baseball bat": 2,
+     "Sword": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 4,
+     "large >10%": 88
+    },
+    "family_total": {
+     "firearm": 54,
+     "bladed": 35,
+     "generic": 1,
+     "tool": 2
+    },
+    "family_correct": {
+     "firearm": 54,
+     "bladed": 34,
+     "generic": 1,
+     "tool": 2
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 5,
+    "true_boxes": 69,
+    "box_precision": 0.932,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.35,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 2,
+     "ANY": 53,
+     "Rifle": 31,
+     "Shotgun": 10,
+     "Dagger": 9,
+     "Knife": 14,
+     "Weapon": 5,
+     "Handgun": 8,
+     "Bow and arrow": 0,
+     "Kitchen knife": 3,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 2,
+     "ANY": 50,
+     "Rifle": 29,
+     "Shotgun": 9,
+     "Dagger": 9,
+     "Knife": 14,
+     "Weapon": 4,
+     "Handgun": 8,
+     "Bow and arrow": 0,
+     "Kitchen knife": 3,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Rifle": 28,
+     "Shotgun": 9,
+     "Handgun": 9,
+     "Dagger": 9,
+     "Knife": 13,
+     "Weapon": 1,
+     "Baseball bat": 2,
+     "Sword": 1,
+     "Kitchen knife": 3
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 3,
+     "large >10%": 72
+    },
+    "family_total": {
+     "firearm": 46,
+     "bladed": 26,
+     "generic": 1,
+     "tool": 2
+    },
+    "family_correct": {
+     "firearm": 46,
+     "bladed": 25,
+     "generic": 1,
+     "tool": 2
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 3,
+    "true_boxes": 58,
+    "box_precision": 0.951,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.4,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 2,
+     "ANY": 47,
+     "Rifle": 29,
+     "Shotgun": 9,
+     "Dagger": 7,
+     "Knife": 12,
+     "Weapon": 3,
+     "Handgun": 7,
+     "Bow and arrow": 0,
+     "Kitchen knife": 3,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 2,
+     "ANY": 45,
+     "Rifle": 27,
+     "Shotgun": 8,
+     "Dagger": 7,
+     "Knife": 12,
+     "Weapon": 3,
+     "Handgun": 7,
+     "Bow and arrow": 0,
+     "Kitchen knife": 3,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Rifle": 26,
+     "Shotgun": 8,
+     "Knife": 11,
+     "Dagger": 7,
+     "Handgun": 8,
+     "Baseball bat": 2,
+     "Kitchen knife": 3
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 3,
+     "large >10%": 62
+    },
+    "family_total": {
+     "firearm": 42,
+     "bladed": 21,
+     "tool": 2
+    },
+    "family_correct": {
+     "firearm": 42,
+     "bladed": 20,
+     "tool": 2
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 2,
+    "true_boxes": 51,
+    "box_precision": 0.962,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.5,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 1,
+     "ANY": 35,
+     "Rifle": 21,
+     "Shotgun": 7,
+     "Dagger": 5,
+     "Knife": 9,
+     "Weapon": 3,
+     "Handgun": 7,
+     "Bow and arrow": 0,
+     "Kitchen knife": 1,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 1,
+     "ANY": 34,
+     "Rifle": 20,
+     "Shotgun": 7,
+     "Dagger": 5,
+     "Knife": 9,
+     "Weapon": 3,
+     "Handgun": 7,
+     "Bow and arrow": 0,
+     "Kitchen knife": 1,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Rifle": 19,
+     "Shotgun": 7,
+     "Knife": 8,
+     "Dagger": 5,
+     "Handgun": 7,
+     "Kitchen knife": 1,
+     "Baseball bat": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 2,
+     "large >10%": 46
+    },
+    "family_total": {
+     "firearm": 33,
+     "bladed": 14,
+     "tool": 1
+    },
+    "family_correct": {
+     "firearm": 33,
+     "bladed": 13,
+     "tool": 1
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 1,
+    "true_boxes": 39,
+    "box_precision": 0.975,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.6,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 1,
+     "ANY": 25,
+     "Rifle": 17,
+     "Shotgun": 7,
+     "Dagger": 3,
+     "Knife": 4,
+     "Weapon": 2,
+     "Handgun": 5,
+     "Bow and arrow": 0,
+     "Kitchen knife": 0,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 1,
+     "ANY": 25,
+     "Rifle": 17,
+     "Shotgun": 7,
+     "Dagger": 3,
+     "Knife": 4,
+     "Weapon": 2,
+     "Handgun": 5,
+     "Bow and arrow": 0,
+     "Kitchen knife": 0,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Shotgun": 7,
+     "Rifle": 17,
+     "Knife": 4,
+     "Dagger": 3,
+     "Handgun": 5,
+     "Baseball bat": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "large >10%": 36,
+     "medium 1-10%": 1
+    },
+    "family_total": {
+     "firearm": 29,
+     "bladed": 7,
+     "tool": 1
+    },
+    "family_correct": {
+     "firearm": 29,
+     "bladed": 7,
+     "tool": 1
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 0,
+    "true_boxes": 30,
+    "box_precision": 1.0,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   }
+  ]
+ },
+ "yolov8s-oiv7.pt": {
+  "default": [
+   {
+    "threshold": 0.1,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 151,
+     "Rifle": 75,
+     "Shotgun": 30,
+     "Dagger": 30,
+     "Knife": 46,
+     "Weapon": 29,
+     "Handgun": 14,
+     "Bow and arrow": 0,
+     "Kitchen knife": 16,
+     "Sword": 10,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 146,
+     "Rifle": 74,
+     "Shotgun": 30,
+     "Dagger": 30,
+     "Knife": 46,
+     "Weapon": 25,
+     "Handgun": 14,
+     "Bow and arrow": 0,
+     "Kitchen knife": 16,
+     "Sword": 9,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 61,
+     "Handgun": 17,
+     "Rifle": 83,
+     "Shotgun": 37,
+     "Kitchen knife": 21,
+     "Dagger": 34,
+     "Weapon": 16,
+     "Sword": 8
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 34,
+     "large >10%": 243
+    },
+    "family_total": {
+     "bladed": 124,
+     "firearm": 137,
+     "generic": 16
+    },
+    "family_correct": {
+     "bladed": 121,
+     "firearm": 132,
+     "generic": 16
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 1,
+     "person": 0,
+     "no person": 1
+    },
+    "negative_boxes": 1,
+    "unmatched_on_positives": 23,
+    "true_boxes": 198,
+    "box_precision": 0.892,
+    "false_alert_classes": {
+     "handgun": 1
+    },
+    "false_alert_ids": [
+     "d5fbe4b1fd4d92d2"
+    ]
+   },
+   {
+    "threshold": 0.15,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 138,
+     "Rifle": 71,
+     "Shotgun": 29,
+     "Dagger": 29,
+     "Knife": 43,
+     "Weapon": 23,
+     "Handgun": 13,
+     "Bow and arrow": 0,
+     "Kitchen knife": 15,
+     "Sword": 9,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 134,
+     "Rifle": 70,
+     "Shotgun": 29,
+     "Dagger": 29,
+     "Knife": 43,
+     "Weapon": 20,
+     "Handgun": 13,
+     "Bow and arrow": 0,
+     "Kitchen knife": 15,
+     "Sword": 8,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 56,
+     "Handgun": 15,
+     "Rifle": 77,
+     "Shotgun": 35,
+     "Dagger": 32,
+     "Kitchen knife": 19,
+     "Weapon": 14,
+     "Sword": 6
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 26,
+     "large >10%": 228
+    },
+    "family_total": {
+     "bladed": 113,
+     "firearm": 127,
+     "generic": 14
+    },
+    "family_correct": {
+     "bladed": 111,
+     "firearm": 123,
+     "generic": 14
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 10,
+    "true_boxes": 175,
+    "box_precision": 0.946,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.2,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 121,
+     "Rifle": 64,
+     "Shotgun": 27,
+     "Dagger": 26,
+     "Knife": 40,
+     "Weapon": 18,
+     "Handgun": 13,
+     "Bow and arrow": 0,
+     "Kitchen knife": 14,
+     "Sword": 5,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 120,
+     "Rifle": 64,
+     "Shotgun": 27,
+     "Dagger": 26,
+     "Knife": 40,
+     "Weapon": 17,
+     "Handgun": 13,
+     "Bow and arrow": 0,
+     "Kitchen knife": 14,
+     "Sword": 5,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 52,
+     "Rifle": 70,
+     "Shotgun": 33,
+     "Dagger": 29,
+     "Kitchen knife": 18,
+     "Handgun": 14,
+     "Weapon": 10,
+     "Sword": 3
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 20,
+     "large >10%": 209
+    },
+    "family_total": {
+     "bladed": 102,
+     "firearm": 117,
+     "generic": 10
+    },
+    "family_correct": {
+     "bladed": 100,
+     "firearm": 113,
+     "generic": 10
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 3,
+    "true_boxes": 154,
+    "box_precision": 0.981,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.25,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 114,
+     "Rifle": 60,
+     "Shotgun": 24,
+     "Dagger": 26,
+     "Knife": 39,
+     "Weapon": 16,
+     "Handgun": 13,
+     "Bow and arrow": 0,
+     "Kitchen knife": 14,
+     "Sword": 4,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 113,
+     "Rifle": 60,
+     "Shotgun": 24,
+     "Dagger": 26,
+     "Knife": 39,
+     "Weapon": 15,
+     "Handgun": 13,
+     "Bow and arrow": 0,
+     "Kitchen knife": 14,
+     "Sword": 4,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 50,
+     "Rifle": 64,
+     "Shotgun": 28,
+     "Dagger": 28,
+     "Kitchen knife": 18,
+     "Handgun": 14,
+     "Weapon": 6,
+     "Sword": 3
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 17,
+     "large >10%": 194
+    },
+    "family_total": {
+     "bladed": 99,
+     "firearm": 106,
+     "generic": 6
+    },
+    "family_correct": {
+     "bladed": 97,
+     "firearm": 101,
+     "generic": 6
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 2,
+    "true_boxes": 140,
+    "box_precision": 0.986,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.3,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 106,
+     "Rifle": 57,
+     "Shotgun": 22,
+     "Dagger": 24,
+     "Knife": 37,
+     "Weapon": 11,
+     "Handgun": 13,
+     "Bow and arrow": 0,
+     "Kitchen knife": 13,
+     "Sword": 3,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 106,
+     "Rifle": 57,
+     "Shotgun": 22,
+     "Dagger": 24,
+     "Knife": 37,
+     "Weapon": 11,
+     "Handgun": 13,
+     "Bow and arrow": 0,
+     "Kitchen knife": 13,
+     "Sword": 3,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 48,
+     "Rifle": 60,
+     "Shotgun": 24,
+     "Dagger": 26,
+     "Kitchen knife": 17,
+     "Handgun": 13,
+     "Weapon": 5,
+     "Sword": 2
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 15,
+     "large >10%": 180
+    },
+    "family_total": {
+     "bladed": 93,
+     "firearm": 97,
+     "generic": 5
+    },
+    "family_correct": {
+     "bladed": 91,
+     "firearm": 93,
+     "generic": 5
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 1,
+    "true_boxes": 130,
+    "box_precision": 0.992,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.35,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 101,
+     "Rifle": 55,
+     "Shotgun": 19,
+     "Dagger": 23,
+     "Knife": 35,
+     "Weapon": 11,
+     "Handgun": 13,
+     "Bow and arrow": 0,
+     "Kitchen knife": 13,
+     "Sword": 3,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 101,
+     "Rifle": 55,
+     "Shotgun": 19,
+     "Dagger": 23,
+     "Knife": 35,
+     "Weapon": 11,
+     "Handgun": 13,
+     "Bow and arrow": 0,
+     "Kitchen knife": 13,
+     "Sword": 3,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 45,
+     "Rifle": 58,
+     "Shotgun": 21,
+     "Dagger": 25,
+     "Kitchen knife": 16,
+     "Handgun": 13,
+     "Weapon": 5,
+     "Sword": 2
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 15,
+     "large >10%": 170
+    },
+    "family_total": {
+     "bladed": 88,
+     "firearm": 92,
+     "generic": 5
+    },
+    "family_correct": {
+     "bladed": 86,
+     "firearm": 89,
+     "generic": 5
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 1,
+    "true_boxes": 124,
+    "box_precision": 0.992,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.4,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 92,
+     "Rifle": 50,
+     "Shotgun": 16,
+     "Dagger": 20,
+     "Knife": 33,
+     "Weapon": 9,
+     "Handgun": 13,
+     "Bow and arrow": 0,
+     "Kitchen knife": 13,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 92,
+     "Rifle": 50,
+     "Shotgun": 16,
+     "Dagger": 20,
+     "Knife": 33,
+     "Weapon": 9,
+     "Handgun": 13,
+     "Bow and arrow": 0,
+     "Kitchen knife": 13,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 44,
+     "Rifle": 54,
+     "Shotgun": 18,
+     "Dagger": 22,
+     "Kitchen knife": 16,
+     "Handgun": 13,
+     "Weapon": 4
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 15,
+     "large >10%": 156
+    },
+    "family_total": {
+     "bladed": 82,
+     "firearm": 85,
+     "generic": 4
+    },
+    "family_correct": {
+     "bladed": 82,
+     "firearm": 82,
+     "generic": 4
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 1,
+    "true_boxes": 113,
+    "box_precision": 0.991,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.5,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 82,
+     "Rifle": 45,
+     "Shotgun": 15,
+     "Dagger": 18,
+     "Knife": 28,
+     "Weapon": 8,
+     "Handgun": 13,
+     "Bow and arrow": 0,
+     "Kitchen knife": 11,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 82,
+     "Rifle": 45,
+     "Shotgun": 15,
+     "Dagger": 18,
+     "Knife": 28,
+     "Weapon": 8,
+     "Handgun": 13,
+     "Bow and arrow": 0,
+     "Kitchen knife": 11,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 38,
+     "Rifle": 47,
+     "Shotgun": 16,
+     "Handgun": 13,
+     "Dagger": 20,
+     "Kitchen knife": 14,
+     "Weapon": 3
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 11,
+     "large >10%": 140
+    },
+    "family_total": {
+     "bladed": 72,
+     "firearm": 76,
+     "generic": 3
+    },
+    "family_correct": {
+     "bladed": 72,
+     "firearm": 73,
+     "generic": 3
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 1,
+    "true_boxes": 99,
+    "box_precision": 0.99,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.6,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 75,
+     "Rifle": 42,
+     "Shotgun": 12,
+     "Dagger": 18,
+     "Knife": 25,
+     "Weapon": 7,
+     "Handgun": 10,
+     "Bow and arrow": 0,
+     "Kitchen knife": 9,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 75,
+     "Rifle": 42,
+     "Shotgun": 12,
+     "Dagger": 18,
+     "Knife": 25,
+     "Weapon": 7,
+     "Handgun": 10,
+     "Bow and arrow": 0,
+     "Kitchen knife": 9,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 31,
+     "Rifle": 42,
+     "Shotgun": 12,
+     "Handgun": 10,
+     "Dagger": 19,
+     "Kitchen knife": 11,
+     "Weapon": 2
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 9,
+     "large >10%": 118
+    },
+    "family_total": {
+     "bladed": 61,
+     "firearm": 64,
+     "generic": 2
+    },
+    "family_correct": {
+     "bladed": 61,
+     "firearm": 64,
+     "generic": 2
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 1,
+    "true_boxes": 86,
+    "box_precision": 0.989,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   }
+  ],
+  "default + tools": [
+   {
+    "threshold": 0.1,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 11,
+     "ANY": 167,
+     "Rifle": 75,
+     "Shotgun": 30,
+     "Dagger": 30,
+     "Knife": 46,
+     "Weapon": 32,
+     "Handgun": 14,
+     "Bow and arrow": 4,
+     "Kitchen knife": 16,
+     "Sword": 10,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 8,
+     "ANY": 159,
+     "Rifle": 74,
+     "Shotgun": 30,
+     "Dagger": 30,
+     "Knife": 46,
+     "Weapon": 28,
+     "Handgun": 14,
+     "Bow and arrow": 4,
+     "Kitchen knife": 16,
+     "Sword": 9,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 61,
+     "Handgun": 17,
+     "Rifle": 83,
+     "Shotgun": 37,
+     "Kitchen knife": 21,
+     "Bow and arrow": 4,
+     "Dagger": 34,
+     "Weapon": 17,
+     "Baseball bat": 8,
+     "Sword": 8
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 41,
+     "large >10%": 247,
+     "small <1% of frame": 2
+    },
+    "family_total": {
+     "bladed": 124,
+     "firearm": 137,
+     "tool": 12,
+     "generic": 17
+    },
+    "family_correct": {
+     "bladed": 121,
+     "firearm": 132,
+     "tool": 12,
+     "generic": 17
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 3,
+     "person": 1,
+     "no person": 2
+    },
+    "negative_boxes": 3,
+    "unmatched_on_positives": 32,
+    "true_boxes": 212,
+    "box_precision": 0.858,
+    "false_alert_classes": {
+     "baseball bat": 1,
+     "scissors": 1,
+     "handgun": 1
+    },
+    "false_alert_ids": [
+     "3b2b827f4e9e9d48",
+     "72a6f52d1cfa4e10",
+     "d5fbe4b1fd4d92d2"
+    ]
+   },
+   {
+    "threshold": 0.15,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 10,
+     "ANY": 153,
+     "Rifle": 71,
+     "Shotgun": 29,
+     "Dagger": 29,
+     "Knife": 43,
+     "Weapon": 26,
+     "Handgun": 13,
+     "Bow and arrow": 4,
+     "Kitchen knife": 15,
+     "Sword": 9,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 7,
+     "ANY": 146,
+     "Rifle": 70,
+     "Shotgun": 29,
+     "Dagger": 29,
+     "Knife": 43,
+     "Weapon": 23,
+     "Handgun": 13,
+     "Bow and arrow": 4,
+     "Kitchen knife": 15,
+     "Sword": 8,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 56,
+     "Handgun": 15,
+     "Rifle": 77,
+     "Shotgun": 35,
+     "Bow and arrow": 4,
+     "Dagger": 32,
+     "Kitchen knife": 19,
+     "Weapon": 15,
+     "Baseball bat": 7,
+     "Sword": 6
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 33,
+     "large >10%": 232,
+     "small <1% of frame": 1
+    },
+    "family_total": {
+     "bladed": 113,
+     "firearm": 127,
+     "tool": 11,
+     "generic": 15
+    },
+    "family_correct": {
+     "bladed": 111,
+     "firearm": 123,
+     "tool": 11,
+     "generic": 15
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 2,
+     "person": 1,
+     "no person": 1
+    },
+    "negative_boxes": 2,
+    "unmatched_on_positives": 17,
+    "true_boxes": 188,
+    "box_precision": 0.908,
+    "false_alert_classes": {
+     "baseball bat": 1,
+     "scissors": 1
+    },
+    "false_alert_ids": [
+     "3b2b827f4e9e9d48",
+     "72a6f52d1cfa4e10"
+    ]
+   },
+   {
+    "threshold": 0.2,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 10,
+     "ANY": 136,
+     "Rifle": 64,
+     "Shotgun": 27,
+     "Dagger": 26,
+     "Knife": 40,
+     "Weapon": 21,
+     "Handgun": 13,
+     "Bow and arrow": 4,
+     "Kitchen knife": 14,
+     "Sword": 5,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 7,
+     "ANY": 132,
+     "Rifle": 64,
+     "Shotgun": 27,
+     "Dagger": 26,
+     "Knife": 40,
+     "Weapon": 20,
+     "Handgun": 13,
+     "Bow and arrow": 4,
+     "Kitchen knife": 14,
+     "Sword": 5,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 52,
+     "Rifle": 70,
+     "Shotgun": 33,
+     "Bow and arrow": 4,
+     "Dagger": 29,
+     "Kitchen knife": 18,
+     "Handgun": 14,
+     "Weapon": 11,
+     "Baseball bat": 7,
+     "Sword": 3
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 27,
+     "large >10%": 213,
+     "small <1% of frame": 1
+    },
+    "family_total": {
+     "bladed": 102,
+     "firearm": 117,
+     "tool": 11,
+     "generic": 11
+    },
+    "family_correct": {
+     "bladed": 100,
+     "firearm": 113,
+     "tool": 11,
+     "generic": 11
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 1,
+     "person": 0,
+     "no person": 1
+    },
+    "negative_boxes": 1,
+    "unmatched_on_positives": 9,
+    "true_boxes": 167,
+    "box_precision": 0.944,
+    "false_alert_classes": {
+     "scissors": 1
+    },
+    "false_alert_ids": [
+     "72a6f52d1cfa4e10"
+    ]
+   },
+   {
+    "threshold": 0.25,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 9,
+     "ANY": 127,
+     "Rifle": 60,
+     "Shotgun": 24,
+     "Dagger": 26,
+     "Knife": 39,
+     "Weapon": 18,
+     "Handgun": 13,
+     "Bow and arrow": 4,
+     "Kitchen knife": 14,
+     "Sword": 4,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 6,
+     "ANY": 122,
+     "Rifle": 60,
+     "Shotgun": 24,
+     "Dagger": 26,
+     "Knife": 39,
+     "Weapon": 16,
+     "Handgun": 13,
+     "Bow and arrow": 3,
+     "Kitchen knife": 14,
+     "Sword": 4,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 50,
+     "Rifle": 64,
+     "Shotgun": 28,
+     "Bow and arrow": 3,
+     "Dagger": 28,
+     "Kitchen knife": 18,
+     "Handgun": 14,
+     "Baseball bat": 6,
+     "Weapon": 6,
+     "Sword": 3
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 22,
+     "large >10%": 197,
+     "small <1% of frame": 1
+    },
+    "family_total": {
+     "bladed": 99,
+     "firearm": 106,
+     "tool": 9,
+     "generic": 6
+    },
+    "family_correct": {
+     "bladed": 97,
+     "firearm": 101,
+     "tool": 9,
+     "generic": 6
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 8,
+    "true_boxes": 150,
+    "box_precision": 0.949,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.3,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 8,
+     "ANY": 118,
+     "Rifle": 57,
+     "Shotgun": 22,
+     "Dagger": 24,
+     "Knife": 37,
+     "Weapon": 13,
+     "Handgun": 13,
+     "Bow and arrow": 4,
+     "Kitchen knife": 13,
+     "Sword": 3,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 6,
+     "ANY": 115,
+     "Rifle": 57,
+     "Shotgun": 22,
+     "Dagger": 24,
+     "Knife": 37,
+     "Weapon": 12,
+     "Handgun": 13,
+     "Bow and arrow": 3,
+     "Kitchen knife": 13,
+     "Sword": 3,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 48,
+     "Rifle": 60,
+     "Shotgun": 24,
+     "Bow and arrow": 3,
+     "Dagger": 26,
+     "Kitchen knife": 17,
+     "Handgun": 13,
+     "Baseball bat": 6,
+     "Weapon": 5,
+     "Sword": 2
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 20,
+     "large >10%": 183,
+     "small <1% of frame": 1
+    },
+    "family_total": {
+     "bladed": 93,
+     "firearm": 97,
+     "tool": 9,
+     "generic": 5
+    },
+    "family_correct": {
+     "bladed": 91,
+     "firearm": 93,
+     "tool": 9,
+     "generic": 5
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 5,
+    "true_boxes": 140,
+    "box_precision": 0.966,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.35,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 8,
+     "ANY": 113,
+     "Rifle": 55,
+     "Shotgun": 19,
+     "Dagger": 23,
+     "Knife": 35,
+     "Weapon": 13,
+     "Handgun": 13,
+     "Bow and arrow": 4,
+     "Kitchen knife": 13,
+     "Sword": 3,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 6,
+     "ANY": 110,
+     "Rifle": 55,
+     "Shotgun": 19,
+     "Dagger": 23,
+     "Knife": 35,
+     "Weapon": 12,
+     "Handgun": 13,
+     "Bow and arrow": 3,
+     "Kitchen knife": 13,
+     "Sword": 3,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 45,
+     "Rifle": 58,
+     "Shotgun": 21,
+     "Bow and arrow": 3,
+     "Dagger": 25,
+     "Kitchen knife": 16,
+     "Handgun": 13,
+     "Baseball bat": 6,
+     "Weapon": 5,
+     "Sword": 2
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 20,
+     "large >10%": 173,
+     "small <1% of frame": 1
+    },
+    "family_total": {
+     "bladed": 88,
+     "firearm": 92,
+     "tool": 9,
+     "generic": 5
+    },
+    "family_correct": {
+     "bladed": 86,
+     "firearm": 89,
+     "tool": 9,
+     "generic": 5
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 5,
+    "true_boxes": 134,
+    "box_precision": 0.964,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.4,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 8,
+     "ANY": 104,
+     "Rifle": 50,
+     "Shotgun": 16,
+     "Dagger": 20,
+     "Knife": 33,
+     "Weapon": 11,
+     "Handgun": 13,
+     "Bow and arrow": 4,
+     "Kitchen knife": 13,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 6,
+     "ANY": 101,
+     "Rifle": 50,
+     "Shotgun": 16,
+     "Dagger": 20,
+     "Knife": 33,
+     "Weapon": 10,
+     "Handgun": 13,
+     "Bow and arrow": 3,
+     "Kitchen knife": 13,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 44,
+     "Rifle": 54,
+     "Bow and arrow": 3,
+     "Shotgun": 18,
+     "Dagger": 22,
+     "Kitchen knife": 16,
+     "Handgun": 13,
+     "Baseball bat": 6,
+     "Weapon": 4
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 20,
+     "large >10%": 159,
+     "small <1% of frame": 1
+    },
+    "family_total": {
+     "bladed": 82,
+     "firearm": 85,
+     "tool": 9,
+     "generic": 4
+    },
+    "family_correct": {
+     "bladed": 82,
+     "firearm": 82,
+     "tool": 9,
+     "generic": 4
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 5,
+    "true_boxes": 122,
+    "box_precision": 0.961,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.5,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 5,
+     "ANY": 91,
+     "Rifle": 45,
+     "Shotgun": 15,
+     "Dagger": 18,
+     "Knife": 28,
+     "Weapon": 10,
+     "Handgun": 13,
+     "Bow and arrow": 4,
+     "Kitchen knife": 11,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 3,
+     "ANY": 88,
+     "Rifle": 45,
+     "Shotgun": 15,
+     "Dagger": 18,
+     "Knife": 28,
+     "Weapon": 9,
+     "Handgun": 13,
+     "Bow and arrow": 3,
+     "Kitchen knife": 11,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 38,
+     "Rifle": 47,
+     "Bow and arrow": 3,
+     "Shotgun": 16,
+     "Handgun": 13,
+     "Dagger": 20,
+     "Kitchen knife": 14,
+     "Weapon": 3,
+     "Baseball bat": 3
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 14,
+     "large >10%": 143
+    },
+    "family_total": {
+     "bladed": 72,
+     "firearm": 76,
+     "tool": 6,
+     "generic": 3
+    },
+    "family_correct": {
+     "bladed": 72,
+     "firearm": 73,
+     "tool": 6,
+     "generic": 3
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 5,
+    "true_boxes": 105,
+    "box_precision": 0.955,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   },
+   {
+    "threshold": 0.6,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 4,
+     "ANY": 83,
+     "Rifle": 42,
+     "Shotgun": 12,
+     "Dagger": 18,
+     "Knife": 25,
+     "Weapon": 9,
+     "Handgun": 10,
+     "Bow and arrow": 4,
+     "Kitchen knife": 9,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 3,
+     "ANY": 81,
+     "Rifle": 42,
+     "Shotgun": 12,
+     "Dagger": 18,
+     "Knife": 25,
+     "Weapon": 8,
+     "Handgun": 10,
+     "Bow and arrow": 3,
+     "Kitchen knife": 9,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 31,
+     "Rifle": 42,
+     "Bow and arrow": 3,
+     "Shotgun": 12,
+     "Handgun": 10,
+     "Dagger": 19,
+     "Kitchen knife": 11,
+     "Weapon": 2,
+     "Baseball bat": 3
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 12,
+     "large >10%": 121
+    },
+    "family_total": {
+     "bladed": 61,
+     "firearm": 64,
+     "tool": 6,
+     "generic": 2
+    },
+    "family_correct": {
+     "bladed": 61,
+     "firearm": 64,
+     "tool": 6,
+     "generic": 2
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 0,
+     "person": 0,
+     "no person": 0
+    },
+    "negative_boxes": 0,
+    "unmatched_on_positives": 4,
+    "true_boxes": 92,
+    "box_precision": 0.958,
+    "false_alert_classes": {},
+    "false_alert_ids": []
+   }
+  ]
+ },
+ "yolov8n.pt": {
+  "default": [
+   {
+    "threshold": 0.1,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 46,
+     "Rifle": 3,
+     "Shotgun": 4,
+     "Dagger": 17,
+     "Knife": 34,
+     "Weapon": 8,
+     "Handgun": 3,
+     "Bow and arrow": 0,
+     "Kitchen knife": 20,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 41,
+     "Rifle": 1,
+     "Shotgun": 2,
+     "Dagger": 16,
+     "Knife": 32,
+     "Weapon": 7,
+     "Handgun": 2,
+     "Bow and arrow": 0,
+     "Kitchen knife": 19,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 43,
+     "Kitchen knife": 22,
+     "Dagger": 17,
+     "Handgun": 2,
+     "Shotgun": 2,
+     "Rifle": 1,
+     "Sword": 1,
+     "Weapon": 2
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 15,
+     "large >10%": 75
+    },
+    "family_total": {
+     "bladed": 83,
+     "firearm": 5,
+     "generic": 2
+    },
+    "family_correct": {
+     "bladed": 83,
+     "firearm": 0,
+     "generic": 2
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 4,
+     "person": 1,
+     "no person": 3
+    },
+    "negative_boxes": 6,
+    "unmatched_on_positives": 15,
+    "true_boxes": 51,
+    "box_precision": 0.708,
+    "false_alert_classes": {
+     "knife": 6
+    },
+    "false_alert_ids": [
+     "244ef88a486e1e44",
+     "975965e5beac5720",
+     "9fb2bf64374f2de7",
+     "e9d7a3aaadf52b91"
+    ]
+   },
+   {
+    "threshold": 0.15,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 43,
+     "Rifle": 3,
+     "Shotgun": 4,
+     "Dagger": 15,
+     "Knife": 32,
+     "Weapon": 6,
+     "Handgun": 3,
+     "Bow and arrow": 0,
+     "Kitchen knife": 19,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 37,
+     "Rifle": 1,
+     "Shotgun": 2,
+     "Dagger": 14,
+     "Knife": 30,
+     "Weapon": 5,
+     "Handgun": 1,
+     "Bow and arrow": 0,
+     "Kitchen knife": 18,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 40,
+     "Kitchen knife": 21,
+     "Dagger": 16,
+     "Shotgun": 2,
+     "Handgun": 1,
+     "Rifle": 1,
+     "Sword": 1,
+     "Weapon": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 15,
+     "large >10%": 68
+    },
+    "family_total": {
+     "bladed": 78,
+     "firearm": 4,
+     "generic": 1
+    },
+    "family_correct": {
+     "bladed": 78,
+     "firearm": 0,
+     "generic": 1
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 3,
+     "person": 1,
+     "no person": 2
+    },
+    "negative_boxes": 4,
+    "unmatched_on_positives": 12,
+    "true_boxes": 45,
+    "box_precision": 0.738,
+    "false_alert_classes": {
+     "knife": 4
+    },
+    "false_alert_ids": [
+     "975965e5beac5720",
+     "9fb2bf64374f2de7",
+     "e9d7a3aaadf52b91"
+    ]
+   },
+   {
+    "threshold": 0.2,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 38,
+     "Rifle": 2,
+     "Shotgun": 2,
+     "Dagger": 15,
+     "Knife": 29,
+     "Weapon": 6,
+     "Handgun": 3,
+     "Bow and arrow": 0,
+     "Kitchen knife": 17,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 34,
+     "Rifle": 1,
+     "Shotgun": 1,
+     "Dagger": 14,
+     "Knife": 28,
+     "Weapon": 5,
+     "Handgun": 1,
+     "Bow and arrow": 0,
+     "Kitchen knife": 17,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 36,
+     "Kitchen knife": 19,
+     "Dagger": 16,
+     "Handgun": 1,
+     "Rifle": 1,
+     "Shotgun": 1,
+     "Sword": 1,
+     "Weapon": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 14,
+     "large >10%": 62
+    },
+    "family_total": {
+     "bladed": 72,
+     "firearm": 3,
+     "generic": 1
+    },
+    "family_correct": {
+     "bladed": 72,
+     "firearm": 0,
+     "generic": 1
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 3,
+     "person": 1,
+     "no person": 2
+    },
+    "negative_boxes": 4,
+    "unmatched_on_positives": 7,
+    "true_boxes": 40,
+    "box_precision": 0.784,
+    "false_alert_classes": {
+     "knife": 4
+    },
+    "false_alert_ids": [
+     "975965e5beac5720",
+     "9fb2bf64374f2de7",
+     "e9d7a3aaadf52b91"
+    ]
+   },
+   {
+    "threshold": 0.25,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 33,
+     "Rifle": 0,
+     "Shotgun": 0,
+     "Dagger": 13,
+     "Knife": 27,
+     "Weapon": 5,
+     "Handgun": 1,
+     "Bow and arrow": 0,
+     "Kitchen knife": 17,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 31,
+     "Rifle": 0,
+     "Shotgun": 0,
+     "Dagger": 13,
+     "Knife": 27,
+     "Weapon": 4,
+     "Handgun": 0,
+     "Bow and arrow": 0,
+     "Kitchen knife": 17,
+     "Sword": 1,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 35,
+     "Kitchen knife": 19,
+     "Dagger": 15,
+     "Sword": 1,
+     "Weapon": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 14,
+     "large >10%": 57
+    },
+    "family_total": {
+     "bladed": 70,
+     "generic": 1
+    },
+    "family_correct": {
+     "bladed": 70,
+     "generic": 1
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 2,
+     "person": 1,
+     "no person": 1
+    },
+    "negative_boxes": 3,
+    "unmatched_on_positives": 4,
+    "true_boxes": 38,
+    "box_precision": 0.844,
+    "false_alert_classes": {
+     "knife": 3
+    },
+    "false_alert_ids": [
+     "975965e5beac5720",
+     "9fb2bf64374f2de7"
+    ]
+   },
+   {
+    "threshold": 0.3,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 29,
+     "Rifle": 0,
+     "Shotgun": 0,
+     "Dagger": 9,
+     "Knife": 23,
+     "Weapon": 5,
+     "Handgun": 1,
+     "Bow and arrow": 0,
+     "Kitchen knife": 16,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 27,
+     "Rifle": 0,
+     "Shotgun": 0,
+     "Dagger": 9,
+     "Knife": 23,
+     "Weapon": 4,
+     "Handgun": 0,
+     "Bow and arrow": 0,
+     "Kitchen knife": 16,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 30,
+     "Kitchen knife": 18,
+     "Dagger": 9,
+     "Weapon": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 14,
+     "large >10%": 44
+    },
+    "family_total": {
+     "bladed": 57,
+     "generic": 1
+    },
+    "family_correct": {
+     "bladed": 57,
+     "generic": 1
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 2,
+     "person": 1,
+     "no person": 1
+    },
+    "negative_boxes": 3,
+    "unmatched_on_positives": 4,
+    "true_boxes": 33,
+    "box_precision": 0.825,
+    "false_alert_classes": {
+     "knife": 3
+    },
+    "false_alert_ids": [
+     "975965e5beac5720",
+     "9fb2bf64374f2de7"
+    ]
+   },
+   {
+    "threshold": 0.35,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 28,
+     "Rifle": 0,
+     "Shotgun": 0,
+     "Dagger": 9,
+     "Knife": 23,
+     "Weapon": 4,
+     "Handgun": 1,
+     "Bow and arrow": 0,
+     "Kitchen knife": 16,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 26,
+     "Rifle": 0,
+     "Shotgun": 0,
+     "Dagger": 9,
+     "Knife": 23,
+     "Weapon": 3,
+     "Handgun": 0,
+     "Bow and arrow": 0,
+     "Kitchen knife": 16,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 30,
+     "Kitchen knife": 18,
+     "Dagger": 9,
+     "Weapon": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 14,
+     "large >10%": 44
+    },
+    "family_total": {
+     "bladed": 57,
+     "generic": 1
+    },
+    "family_correct": {
+     "bladed": 57,
+     "generic": 1
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 2,
+     "person": 1,
+     "no person": 1
+    },
+    "negative_boxes": 3,
+    "unmatched_on_positives": 4,
+    "true_boxes": 33,
+    "box_precision": 0.825,
+    "false_alert_classes": {
+     "knife": 3
+    },
+    "false_alert_ids": [
+     "975965e5beac5720",
+     "9fb2bf64374f2de7"
+    ]
+   },
+   {
+    "threshold": 0.4,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 27,
+     "Rifle": 0,
+     "Shotgun": 0,
+     "Dagger": 8,
+     "Knife": 22,
+     "Weapon": 4,
+     "Handgun": 1,
+     "Bow and arrow": 0,
+     "Kitchen knife": 16,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 25,
+     "Rifle": 0,
+     "Shotgun": 0,
+     "Dagger": 8,
+     "Knife": 22,
+     "Weapon": 3,
+     "Handgun": 0,
+     "Bow and arrow": 0,
+     "Kitchen knife": 16,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 28,
+     "Kitchen knife": 17,
+     "Dagger": 7,
+     "Weapon": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 14,
+     "large >10%": 39
+    },
+    "family_total": {
+     "bladed": 52,
+     "generic": 1
+    },
+    "family_correct": {
+     "bladed": 52,
+     "generic": 1
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 2,
+     "person": 1,
+     "no person": 1
+    },
+    "negative_boxes": 2,
+    "unmatched_on_positives": 3,
+    "true_boxes": 31,
+    "box_precision": 0.861,
+    "false_alert_classes": {
+     "knife": 2
+    },
+    "false_alert_ids": [
+     "975965e5beac5720",
+     "9fb2bf64374f2de7"
+    ]
+   },
+   {
+    "threshold": 0.5,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 22,
+     "Rifle": 0,
+     "Shotgun": 0,
+     "Dagger": 7,
+     "Knife": 17,
+     "Weapon": 4,
+     "Handgun": 1,
+     "Bow and arrow": 0,
+     "Kitchen knife": 13,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 20,
+     "Rifle": 0,
+     "Shotgun": 0,
+     "Dagger": 7,
+     "Knife": 17,
+     "Weapon": 3,
+     "Handgun": 0,
+     "Bow and arrow": 0,
+     "Kitchen knife": 13,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 22,
+     "Kitchen knife": 14,
+     "Dagger": 6,
+     "Weapon": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 9,
+     "large >10%": 34
+    },
+    "family_total": {
+     "bladed": 42,
+     "generic": 1
+    },
+    "family_correct": {
+     "bladed": 42,
+     "generic": 1
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 2,
+     "person": 1,
+     "no person": 1
+    },
+    "negative_boxes": 2,
+    "unmatched_on_positives": 3,
+    "true_boxes": 25,
+    "box_precision": 0.833,
+    "false_alert_classes": {
+     "knife": 2
+    },
+    "false_alert_ids": [
+     "975965e5beac5720",
+     "9fb2bf64374f2de7"
+    ]
+   },
+   {
+    "threshold": 0.6,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 0,
+     "ANY": 20,
+     "Rifle": 0,
+     "Shotgun": 0,
+     "Dagger": 7,
+     "Knife": 16,
+     "Weapon": 4,
+     "Handgun": 1,
+     "Bow and arrow": 0,
+     "Kitchen knife": 12,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 0,
+     "ANY": 18,
+     "Rifle": 0,
+     "Shotgun": 0,
+     "Dagger": 7,
+     "Knife": 16,
+     "Weapon": 3,
+     "Handgun": 0,
+     "Bow and arrow": 0,
+     "Kitchen knife": 12,
+     "Sword": 0,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 20,
+     "Kitchen knife": 12,
+     "Dagger": 5,
+     "Weapon": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 8,
+     "large >10%": 30
+    },
+    "family_total": {
+     "bladed": 37,
+     "generic": 1
+    },
+    "family_correct": {
+     "bladed": 37,
+     "generic": 1
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 2,
+     "person": 1,
+     "no person": 1
+    },
+    "negative_boxes": 2,
+    "unmatched_on_positives": 3,
+    "true_boxes": 22,
+    "box_precision": 0.815,
+    "false_alert_classes": {
+     "knife": 2
+    },
+    "false_alert_ids": [
+     "975965e5beac5720",
+     "9fb2bf64374f2de7"
+    ]
+   }
+  ],
+  "default + tools": [
+   {
+    "threshold": 0.1,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 17,
+     "ANY": 119,
+     "Rifle": 22,
+     "Shotgun": 17,
+     "Dagger": 27,
+     "Knife": 50,
+     "Weapon": 28,
+     "Handgun": 6,
+     "Bow and arrow": 3,
+     "Kitchen knife": 24,
+     "Sword": 7,
+     "Scissors": 1,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 15,
+     "ANY": 91,
+     "Rifle": 10,
+     "Shotgun": 8,
+     "Dagger": 25,
+     "Knife": 47,
+     "Weapon": 15,
+     "Handgun": 5,
+     "Bow and arrow": 1,
+     "Kitchen knife": 22,
+     "Sword": 7,
+     "Scissors": 1,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Baseball bat": 15,
+     "Knife": 58,
+     "Rifle": 10,
+     "Kitchen knife": 25,
+     "Dagger": 26,
+     "Handgun": 4,
+     "Shotgun": 9,
+     "Weapon": 8,
+     "Sword": 7,
+     "Scissors": 1,
+     "Bow and arrow": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 34,
+     "large >10%": 126,
+     "small <1% of frame": 4
+    },
+    "family_total": {
+     "tool": 17,
+     "bladed": 116,
+     "firearm": 23,
+     "generic": 8
+    },
+    "family_correct": {
+     "tool": 17,
+     "bladed": 77,
+     "firearm": 0,
+     "generic": 8
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 16,
+     "person": 10,
+     "no person": 6
+    },
+    "negative_boxes": 23,
+    "unmatched_on_positives": 72,
+    "true_boxes": 119,
+    "box_precision": 0.556,
+    "false_alert_classes": {
+     "scissors": 2,
+     "baseball bat": 15,
+     "knife": 6
+    },
+    "false_alert_ids": [
+     "167e73349f96c0e2",
+     "1d30594a307e3c7b",
+     "244ef88a486e1e44",
+     "3ecc39c24fe3d233",
+     "82d0cc0429c0c899",
+     "8334d14b7d0961be",
+     "975965e5beac5720",
+     "9fb2bf64374f2de7",
+     "c8a3bf158436dcda",
+     "d30c9d1cd116c210",
+     "ddb45e4e1ec324fc",
+     "e3a1e103c5843c3c",
+     "e9bc1997ed2f64cf",
+     "e9d7a3aaadf52b91",
+     "eca6daf1a813d998",
+     "fe196f1e934d459b"
+    ]
+   },
+   {
+    "threshold": 0.15,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 17,
+     "ANY": 102,
+     "Rifle": 19,
+     "Shotgun": 15,
+     "Dagger": 23,
+     "Knife": 45,
+     "Weapon": 19,
+     "Handgun": 5,
+     "Bow and arrow": 0,
+     "Kitchen knife": 22,
+     "Sword": 6,
+     "Scissors": 1,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 15,
+     "ANY": 82,
+     "Rifle": 9,
+     "Shotgun": 7,
+     "Dagger": 22,
+     "Knife": 43,
+     "Weapon": 12,
+     "Handgun": 4,
+     "Bow and arrow": 0,
+     "Kitchen knife": 21,
+     "Sword": 6,
+     "Scissors": 1,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Baseball bat": 14,
+     "Knife": 52,
+     "Rifle": 9,
+     "Kitchen knife": 24,
+     "Dagger": 24,
+     "Handgun": 3,
+     "Shotgun": 8,
+     "Weapon": 7,
+     "Sword": 6,
+     "Scissors": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 34,
+     "large >10%": 111,
+     "small <1% of frame": 3
+    },
+    "family_total": {
+     "tool": 15,
+     "bladed": 106,
+     "firearm": 20,
+     "generic": 7
+    },
+    "family_correct": {
+     "tool": 15,
+     "bladed": 72,
+     "firearm": 0,
+     "generic": 7
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 12,
+     "person": 7,
+     "no person": 5
+    },
+    "negative_boxes": 15,
+    "unmatched_on_positives": 44,
+    "true_boxes": 99,
+    "box_precision": 0.627,
+    "false_alert_classes": {
+     "baseball bat": 10,
+     "knife": 4,
+     "scissors": 1
+    },
+    "false_alert_ids": [
+     "1d30594a307e3c7b",
+     "3ecc39c24fe3d233",
+     "8334d14b7d0961be",
+     "975965e5beac5720",
+     "9fb2bf64374f2de7",
+     "c8a3bf158436dcda",
+     "d30c9d1cd116c210",
+     "ddb45e4e1ec324fc",
+     "e3a1e103c5843c3c",
+     "e9bc1997ed2f64cf",
+     "e9d7a3aaadf52b91",
+     "eca6daf1a813d998"
+    ]
+   },
+   {
+    "threshold": 0.2,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 16,
+     "ANY": 90,
+     "Rifle": 12,
+     "Shotgun": 9,
+     "Dagger": 23,
+     "Knife": 43,
+     "Weapon": 15,
+     "Handgun": 5,
+     "Bow and arrow": 0,
+     "Kitchen knife": 21,
+     "Sword": 6,
+     "Scissors": 1,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 14,
+     "ANY": 73,
+     "Rifle": 5,
+     "Shotgun": 3,
+     "Dagger": 22,
+     "Knife": 41,
+     "Weapon": 10,
+     "Handgun": 3,
+     "Bow and arrow": 0,
+     "Kitchen knife": 20,
+     "Sword": 6,
+     "Scissors": 1,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Baseball bat": 13,
+     "Knife": 49,
+     "Rifle": 6,
+     "Kitchen knife": 23,
+     "Dagger": 24,
+     "Shotgun": 4,
+     "Weapon": 5,
+     "Sword": 6,
+     "Scissors": 1,
+     "Handgun": 2
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 30,
+     "large >10%": 100,
+     "small <1% of frame": 3
+    },
+    "family_total": {
+     "tool": 14,
+     "bladed": 102,
+     "firearm": 12,
+     "generic": 5
+    },
+    "family_correct": {
+     "tool": 14,
+     "bladed": 66,
+     "firearm": 0,
+     "generic": 5
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 11,
+     "person": 7,
+     "no person": 4
+    },
+    "negative_boxes": 13,
+    "unmatched_on_positives": 32,
+    "true_boxes": 84,
+    "box_precision": 0.651,
+    "false_alert_classes": {
+     "baseball bat": 8,
+     "knife": 4,
+     "scissors": 1
+    },
+    "false_alert_ids": [
+     "1d30594a307e3c7b",
+     "3ecc39c24fe3d233",
+     "8334d14b7d0961be",
+     "975965e5beac5720",
+     "9fb2bf64374f2de7",
+     "c8a3bf158436dcda",
+     "d30c9d1cd116c210",
+     "ddb45e4e1ec324fc",
+     "e3a1e103c5843c3c",
+     "e9bc1997ed2f64cf",
+     "e9d7a3aaadf52b91"
+    ]
+   },
+   {
+    "threshold": 0.25,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 13,
+     "ANY": 79,
+     "Rifle": 9,
+     "Shotgun": 6,
+     "Dagger": 20,
+     "Knife": 40,
+     "Weapon": 13,
+     "Handgun": 3,
+     "Bow and arrow": 0,
+     "Kitchen knife": 20,
+     "Sword": 6,
+     "Scissors": 1,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 13,
+     "ANY": 68,
+     "Rifle": 4,
+     "Shotgun": 2,
+     "Dagger": 20,
+     "Knife": 39,
+     "Weapon": 9,
+     "Handgun": 2,
+     "Bow and arrow": 0,
+     "Kitchen knife": 19,
+     "Sword": 6,
+     "Scissors": 1,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Baseball bat": 12,
+     "Knife": 47,
+     "Rifle": 5,
+     "Kitchen knife": 22,
+     "Shotgun": 3,
+     "Dagger": 22,
+     "Weapon": 5,
+     "Sword": 6,
+     "Scissors": 1,
+     "Handgun": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 29,
+     "large >10%": 92,
+     "small <1% of frame": 3
+    },
+    "family_total": {
+     "tool": 13,
+     "bladed": 97,
+     "firearm": 9,
+     "generic": 5
+    },
+    "family_correct": {
+     "tool": 13,
+     "bladed": 64,
+     "firearm": 0,
+     "generic": 5
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 7,
+     "person": 6,
+     "no person": 1
+    },
+    "negative_boxes": 9,
+    "unmatched_on_positives": 20,
+    "true_boxes": 80,
+    "box_precision": 0.734,
+    "false_alert_classes": {
+     "baseball bat": 6,
+     "knife": 3
+    },
+    "false_alert_ids": [
+     "1d30594a307e3c7b",
+     "3ecc39c24fe3d233",
+     "8334d14b7d0961be",
+     "975965e5beac5720",
+     "9fb2bf64374f2de7",
+     "d30c9d1cd116c210",
+     "e9bc1997ed2f64cf"
+    ]
+   },
+   {
+    "threshold": 0.3,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 13,
+     "ANY": 70,
+     "Rifle": 7,
+     "Shotgun": 5,
+     "Dagger": 17,
+     "Knife": 37,
+     "Weapon": 10,
+     "Handgun": 2,
+     "Bow and arrow": 0,
+     "Kitchen knife": 19,
+     "Sword": 4,
+     "Scissors": 1,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 13,
+     "ANY": 60,
+     "Rifle": 2,
+     "Shotgun": 1,
+     "Dagger": 17,
+     "Knife": 36,
+     "Weapon": 7,
+     "Handgun": 1,
+     "Bow and arrow": 0,
+     "Kitchen knife": 18,
+     "Sword": 4,
+     "Scissors": 1,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Baseball bat": 12,
+     "Knife": 43,
+     "Kitchen knife": 21,
+     "Dagger": 17,
+     "Weapon": 4,
+     "Sword": 4,
+     "Rifle": 3,
+     "Scissors": 1,
+     "Handgun": 1,
+     "Shotgun": 2
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 27,
+     "large >10%": 78,
+     "small <1% of frame": 3
+    },
+    "family_total": {
+     "tool": 13,
+     "bladed": 85,
+     "generic": 4,
+     "firearm": 6
+    },
+    "family_correct": {
+     "tool": 13,
+     "bladed": 55,
+     "generic": 4,
+     "firearm": 0
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 4,
+     "person": 3,
+     "no person": 1
+    },
+    "negative_boxes": 6,
+    "unmatched_on_positives": 19,
+    "true_boxes": 68,
+    "box_precision": 0.731,
+    "false_alert_classes": {
+     "knife": 3,
+     "baseball bat": 3
+    },
+    "false_alert_ids": [
+     "975965e5beac5720",
+     "9fb2bf64374f2de7",
+     "d30c9d1cd116c210",
+     "e9bc1997ed2f64cf"
+    ]
+   },
+   {
+    "threshold": 0.35,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 12,
+     "ANY": 67,
+     "Rifle": 7,
+     "Shotgun": 5,
+     "Dagger": 16,
+     "Knife": 36,
+     "Weapon": 9,
+     "Handgun": 2,
+     "Bow and arrow": 0,
+     "Kitchen knife": 19,
+     "Sword": 4,
+     "Scissors": 1,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 12,
+     "ANY": 56,
+     "Rifle": 2,
+     "Shotgun": 1,
+     "Dagger": 16,
+     "Knife": 35,
+     "Weapon": 5,
+     "Handgun": 1,
+     "Bow and arrow": 0,
+     "Kitchen knife": 18,
+     "Sword": 4,
+     "Scissors": 1,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Baseball bat": 11,
+     "Knife": 42,
+     "Kitchen knife": 21,
+     "Dagger": 16,
+     "Weapon": 3,
+     "Sword": 4,
+     "Rifle": 3,
+     "Scissors": 1,
+     "Handgun": 1,
+     "Shotgun": 2
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 26,
+     "large >10%": 76,
+     "small <1% of frame": 2
+    },
+    "family_total": {
+     "tool": 12,
+     "bladed": 83,
+     "generic": 3,
+     "firearm": 6
+    },
+    "family_correct": {
+     "tool": 12,
+     "bladed": 55,
+     "generic": 3,
+     "firearm": 0
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 3,
+     "person": 2,
+     "no person": 1
+    },
+    "negative_boxes": 4,
+    "unmatched_on_positives": 15,
+    "true_boxes": 65,
+    "box_precision": 0.774,
+    "false_alert_classes": {
+     "knife": 3,
+     "baseball bat": 1
+    },
+    "false_alert_ids": [
+     "975965e5beac5720",
+     "9fb2bf64374f2de7",
+     "d30c9d1cd116c210"
+    ]
+   },
+   {
+    "threshold": 0.4,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 11,
+     "ANY": 60,
+     "Rifle": 6,
+     "Shotgun": 4,
+     "Dagger": 13,
+     "Knife": 33,
+     "Weapon": 7,
+     "Handgun": 2,
+     "Bow and arrow": 0,
+     "Kitchen knife": 19,
+     "Sword": 2,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 11,
+     "ANY": 50,
+     "Rifle": 2,
+     "Shotgun": 1,
+     "Dagger": 13,
+     "Knife": 32,
+     "Weapon": 3,
+     "Handgun": 1,
+     "Bow and arrow": 0,
+     "Kitchen knife": 18,
+     "Sword": 2,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Baseball bat": 10,
+     "Knife": 38,
+     "Kitchen knife": 20,
+     "Dagger": 12,
+     "Sword": 2,
+     "Rifle": 3,
+     "Handgun": 1,
+     "Shotgun": 2,
+     "Weapon": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 23,
+     "large >10%": 64,
+     "small <1% of frame": 2
+    },
+    "family_total": {
+     "tool": 10,
+     "bladed": 72,
+     "firearm": 6,
+     "generic": 1
+    },
+    "family_correct": {
+     "tool": 10,
+     "bladed": 52,
+     "firearm": 0,
+     "generic": 1
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 3,
+     "person": 2,
+     "no person": 1
+    },
+    "negative_boxes": 3,
+    "unmatched_on_positives": 13,
+    "true_boxes": 57,
+    "box_precision": 0.781,
+    "false_alert_classes": {
+     "knife": 2,
+     "baseball bat": 1
+    },
+    "false_alert_ids": [
+     "975965e5beac5720",
+     "9fb2bf64374f2de7",
+     "d30c9d1cd116c210"
+    ]
+   },
+   {
+    "threshold": 0.5,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 6,
+     "ANY": 48,
+     "Rifle": 6,
+     "Shotgun": 4,
+     "Dagger": 12,
+     "Knife": 28,
+     "Weapon": 5,
+     "Handgun": 2,
+     "Bow and arrow": 0,
+     "Kitchen knife": 16,
+     "Sword": 2,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 6,
+     "ANY": 40,
+     "Rifle": 2,
+     "Shotgun": 1,
+     "Dagger": 12,
+     "Knife": 27,
+     "Weapon": 3,
+     "Handgun": 1,
+     "Bow and arrow": 0,
+     "Kitchen knife": 15,
+     "Sword": 2,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 32,
+     "Kitchen knife": 17,
+     "Baseball bat": 5,
+     "Sword": 2,
+     "Dagger": 11,
+     "Rifle": 3,
+     "Handgun": 1,
+     "Shotgun": 2,
+     "Weapon": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 15,
+     "large >10%": 59
+    },
+    "family_total": {
+     "bladed": 62,
+     "tool": 5,
+     "firearm": 6,
+     "generic": 1
+    },
+    "family_correct": {
+     "bladed": 42,
+     "tool": 5,
+     "firearm": 0,
+     "generic": 1
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 3,
+     "person": 2,
+     "no person": 1
+    },
+    "negative_boxes": 3,
+    "unmatched_on_positives": 9,
+    "true_boxes": 46,
+    "box_precision": 0.793,
+    "false_alert_classes": {
+     "knife": 2,
+     "baseball bat": 1
+    },
+    "false_alert_ids": [
+     "975965e5beac5720",
+     "9fb2bf64374f2de7",
+     "d30c9d1cd116c210"
+    ]
+   },
+   {
+    "threshold": 0.6,
+    "positive_images": {
+     "Baseball bat": 18,
+     "ANY": 323,
+     "Rifle": 86,
+     "Shotgun": 39,
+     "Dagger": 40,
+     "Knife": 59,
+     "Weapon": 135,
+     "Handgun": 17,
+     "Bow and arrow": 12,
+     "Kitchen knife": 25,
+     "Sword": 24,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "positive_hits": {
+     "Baseball bat": 4,
+     "ANY": 41,
+     "Rifle": 6,
+     "Shotgun": 4,
+     "Dagger": 11,
+     "Knife": 25,
+     "Weapon": 4,
+     "Handgun": 2,
+     "Bow and arrow": 0,
+     "Kitchen knife": 15,
+     "Sword": 2,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "positive_localised": {
+     "Baseball bat": 4,
+     "ANY": 34,
+     "Rifle": 2,
+     "Shotgun": 1,
+     "Dagger": 11,
+     "Knife": 24,
+     "Weapon": 3,
+     "Handgun": 1,
+     "Bow and arrow": 0,
+     "Kitchen knife": 14,
+     "Sword": 2,
+     "Scissors": 0,
+     "Chainsaw": 0,
+     "Hammer": 0
+    },
+    "box_total": {
+     "Baseball bat": 21,
+     "Rifle": 118,
+     "Shotgun": 52,
+     "Knife": 79,
+     "Handgun": 21,
+     "Weapon": 266,
+     "Bow and arrow": 29,
+     "Kitchen knife": 32,
+     "Dagger": 48,
+     "Sword": 25,
+     "Scissors": 1,
+     "Chainsaw": 2,
+     "Hammer": 1
+    },
+    "box_found": {
+     "Knife": 28,
+     "Kitchen knife": 15,
+     "Baseball bat": 3,
+     "Sword": 2,
+     "Dagger": 9,
+     "Rifle": 2,
+     "Handgun": 1,
+     "Shotgun": 1,
+     "Weapon": 1
+    },
+    "size_total": {
+     "medium 1-10%": 196,
+     "large >10%": 396,
+     "small <1% of frame": 103
+    },
+    "size_found": {
+     "medium 1-10%": 12,
+     "large >10%": 50
+    },
+    "family_total": {
+     "bladed": 54,
+     "tool": 3,
+     "firearm": 4,
+     "generic": 1
+    },
+    "family_correct": {
+     "bladed": 37,
+     "tool": 3,
+     "firearm": 0,
+     "generic": 1
+    },
+    "negatives": {
+     "all": 600,
+     "person": 300,
+     "no person": 300
+    },
+    "negative_alerts": {
+     "all": 2,
+     "person": 1,
+     "no person": 1
+    },
+    "negative_boxes": 2,
+    "unmatched_on_positives": 8,
+    "true_boxes": 38,
+    "box_precision": 0.792,
+    "false_alert_classes": {
+     "knife": 2
+    },
+    "false_alert_ids": [
+     "975965e5beac5720",
+     "9fb2bf64374f2de7"
+    ]
+   }
+  ]
+ }
+}

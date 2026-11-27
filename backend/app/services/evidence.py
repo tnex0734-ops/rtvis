@@ -46,6 +46,48 @@ def save_evidence(frame: np.ndarray, bbox: tuple[float, float, float, float] | N
         return None
 
 
+def save_context_evidence(
+    frame: np.ndarray,
+    bbox: tuple[float, float, float, float],
+    *,
+    context: float = 1.5,
+    min_side: int = 220,
+    max_width: int = 520,
+) -> tuple[str | None, list[float] | None]:
+    """Store an unmodified crop around a small object with surrounding context.
+
+    Weapon-class objects are often small, so a tight crop would be unreadable. The crop
+    extends ``context`` box sizes around the object (at least ``min_side`` pixels). The
+    pixels are not annotated; instead the object's box is returned relative to the crop
+    (0-1) so the interface can outline it without altering the evidence image.
+    """
+    try:
+        height, width = frame.shape[:2]
+        x1, y1, x2, y2 = bbox
+        bw, bh = max(1.0, x2 - x1), max(1.0, y2 - y1)
+        cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+        half_w = max(bw * (0.5 + context), min_side / 2)
+        half_h = max(bh * (0.5 + context), min_side / 2)
+        cx1, cy1, cx2, cy2 = clip_box((cx - half_w, cy - half_h, cx + half_w, cy + half_h), width, height)
+        if cx2 - cx1 < 8 or cy2 - cy1 < 8:
+            return None, None
+        crop = frame[cy1:cy2, cx1:cx2]
+        crop_w, crop_h = float(cx2 - cx1), float(cy2 - cy1)
+        relative = [
+            round(max(0.0, (x1 - cx1) / crop_w), 4),
+            round(max(0.0, (y1 - cy1) / crop_h), 4),
+            round(min(1.0, (x2 - cx1) / crop_w), 4),
+            round(min(1.0, (y2 - cy1) / crop_h), 4),
+        ]
+        image, _ = resize_max_width(crop, max_width)
+        name = f"{uuid.uuid4().hex}.jpg.enc"
+        (_evidence_dir() / name).write_bytes(encrypt_bytes(encode_jpeg(image, 85)))
+        return name, relative
+    except Exception:  # pragma: no cover - defensive; evidence is optional
+        log.exception("Failed to store context evidence image")
+        return None, None
+
+
 def load_evidence(name: str) -> bytes | None:
     if not name or "/" in name or "\\" in name or ".." in name:
         return None

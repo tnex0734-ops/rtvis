@@ -44,3 +44,57 @@ Signature color: signal lime #c5f277.
 
 ## Delivery
 Install, run, exercise major workflows and repair defects. Provide source archive, setup/model instructions, migrations, Docker Compose, API docs, architecture, screenshots and honest tested/untested status. No real biometric enrollment or live CCTV is connected without supplied authorization. No hardware-level or low-light accuracy claims without measurements.
+
+## Weapon-class detection (added 2026-11-26)
+
+**Request.** "Add a feature of detecting harmful weapons such as knife, etc."
+
+**What it is.** A second detection stage that looks for weapon-class objects in the same frames the person/object
+detector already analyses, raises a clearly marked alert for human review, and keeps encrypted visual evidence. It is an
+object detector: it reports "an object that looks like a knife is in this frame". It does not judge intent, does not tie
+the object to a person, and never labels anyone.
+
+**Model.** Official Ultralytics YOLOv8 weights pretrained on Open Images V7 (601 classes), restricted at inference time to
+the weapon classes. The shipped COCO model has only `knife`, `scissors` and `baseball bat`, with no firearm class, so it
+is used only as an automatic fallback when the Open Images weights are missing (status shows "reduced coverage"). Model
+size and the default confidence are chosen from a measured evaluation on held-out Open Images validation photographs
+(`scripts/weapon_eval.py`), and the measured misses and false alerts are documented.
+
+**Classes.** Default: knife, kitchen knife, dagger, sword, axe, handgun, rifle, shotgun, weapon (unspecified). Optional
+(off by default because they are everyday tools or sports equipment): baseball bat, scissors, hammer, chainsaw, bow and arrow.
+
+**Pipeline.**
+- `backend/app/vision/weapons.py` — class catalogue, `WeaponDetector` (Ultralytics `predict`, shared and lock-guarded) and
+  `WeaponTracker` (pure logic: IoU association between analysed frames, alert only after N consecutive hits, per-class
+  cooldown per camera, expiry). No ByteTrack state, so one model serves every camera.
+- `camera_manager` — runs the stage on every Nth processed frame of LIVE cameras, adds red overlay boxes to the stream,
+  hands confirmed alerts to the event logger. DEMO cameras use a scripted, labelled prop instead of a model.
+- `event_service` — stores `weapon_detected` events (class, confidence, box, camera, model, hits, encrypted evidence
+  crop with context) and pushes them over the existing WebSocket bus.
+- `settings_store` — `weapon_detection_enabled`, `weapon_confidence`, `weapon_classes`, `weapon_frame_interval`,
+  `weapon_min_hits`, `weapon_alert_cooldown_seconds`; changes are audited like every other setting.
+- `config` / `cli` / `registry` — `WEAPON_MODEL_PATH`, `ENABLE_WEAPON_DETECTION`; `download-models` fetches the weights
+  from the official release and verifies the SHA-256; system status reports the weapon model state and coverage.
+- API — `/api/events` filters work for the new type; `/api/events/weapon-summary` feeds the global alert bar; the
+  dashboard, `/api/events/classes`, CSV export and PDF/CSV reports include weapon alerts.
+
+**Interface.** Red is reserved for this alert type. Live view: red box labelled "Possible <class> · verify". A global
+alert bar and a toast appear when an unreviewed alert exists, linking to the review queue. Dashboard: alert card and
+chart series. Sighting history: "Weapon alerts" tab. Event drawer: advisory notice, evidence, and review actions
+"Confirm weapon present" / "False alarm". Settings: a "Weapon-class detection" section. Guide and tour: how it works and
+its limits.
+
+**Wording rules.** "Possible", "weapon-class object", "needs human verification". Never "threat", "suspect",
+"armed person" or any statement about a person. Demo alerts are labelled DEMO and are never presented as model output.
+
+**No schema change.** `detection_events.event_type` is a free `String(32)` without a check constraint.
+
+## Outcome (2026-11-27)
+
+Delivered as planned, plus video/photo input and a beginner-friendly interface:
+
+- **Weapon-class detection**: `yolov8s-oiv7` at 640 px, confidence 0.25, 2 confirming hits, 30 s per-family cooldown. Measured on Open Images V7 validation photos: 114/323 photos with a weapon raised an alert (knife 66%, handgun 77%, rifle 70%, sword 17%), objects under 1% of the frame 0/103, false alerts 0/600. `yolov8n-oiv7` reached only 21.4%, and 960 px gave no gain at about twice the cost. Details: `docs/MODELS.md`, `docs/TEST_RESULTS.md` section 13.
+- **Video / photo input**: `/api/analyze/*` and the *Analyse video / photo* page (upload or bundled sample, progress, results, photo check with drawn boxes).
+- **Interface**: *Start here* page (Dashboard moved to `/dashboard`), task-grouped navigation, per-page *How this page works*, plain-language tour (v2), guided face registration, header weapon-alert bar, rewritten Guide.
+- **Defects fixed along the way**: duplicate DEMO identity on simultaneous tracks; finished videos reported `running=true`; a test-order dependency in the weapon fixture; undefined colour tokens; two contrast failures.
+- **Verification**: 133 backend tests passed; UX walkthrough 10/10; UI smoke 18 routes; axe 0 violations; live analyse check 33 PASS.

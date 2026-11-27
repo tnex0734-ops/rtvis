@@ -163,3 +163,134 @@ PROGRESS 16:20 — FRONTEND AND DOCS IN PROGRESS (not committed). AuthProvider h
 FULL BACKEND TEST RESULT (2026-11-25 16:21): `RTVIS_ENV=testing .venv/bin/python -m pytest -v -p no:cacheprovider` → 106 passed, 0 failed, 0 skipped; 139.62s; 7 third-party InsightFace FutureWarnings. Raw output saved `docs/evidence/pytest_full_demo_access.txt`.
 PROGRESS 16:26 — Full pytest 106/106 pass (139.62s, 7 third-party warnings); UI smoke 15 images over 14 routes+tablet, no console/page/server errors; axe on 14 views first identified focusable scroll region on /guide, fixed test `<pre>` blocks with tabIndex=0, rerun 0 violations. New `scripts/demo_access_smoke.py` PASS: password-free role entry, Viewer tour, navbar switch to Operator, per-role tour, exit; raw output in docs/evidence/demo_access_smoke.txt. Guide test commands and README updated; TODO completion evidence updated. Next: final build/typecheck after edits, inspect diff and config, commit/push with checkpoint receipt, rebuild source archive.
 MOBILE RESPONSIVE GAP FIX 16:34 — Read-only validation agent noted hidden navbar demo role control under sm breakpoint. Made role select and tour launcher visible on mobile; compact DEMO badge. Expanded `demo_access_smoke.py` to 390×844, checking role selector visibility, role switch, tour reopen, and Exit. Final smoke passes all checks; final frontend typecheck/build passes; axe desktop audit 14 views 0 violations.
+
+## 2026-11-26 — Weapon-class detection (in progress)
+
+### External facts (sources)
+- Ultralytics publishes YOLOv8 n/s/m/l/x weights pretrained on Open Images V7 (601 classes): https://docs.ultralytics.com/datasets/detect/open-images-v7
+  mAP50-95 (val, all classes): n 18.4, s 27.7, m 33.6. Dataset YAML is AGPL-3.0. Citation: Kuznetsova et al., IJCV 2020.
+- Weights: https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8n-oiv7.pt (7,226,939 bytes,
+  sha256 3851dfbf39ed2a076b1f39215cc22dba64eb5646f282bf964703785b0bed6a41) and yolov8s-oiv7.pt (22,986,811 bytes,
+  sha256 4663086e1b8edbc4202a9ec589b03195ed149ef8aa8beeb4b503e0e35ff1731a). Local copies: /home/ubuntu/weapon_eval/weights/.
+- OIV7 weapon-relevant class ids: Axe 14, Baseball bat 26, Bomb 53, Bow and arrow 59, Cannon 87, Chainsaw 103, Dagger 150,
+  Hammer 234, Handgun 238, Kitchen knife 292, Knife 296, Missile 336, Rifle 423, Scissors 438, Shotgun 457, Sword 512,
+  Tank 519, Weapon 580. COCO yolov8n.pt only has baseball bat 34, knife 43, scissors 76 (no firearms).
+- Open Images download page: https://storage.googleapis.com/openimages/web/download_v7.html — validation images are
+  served from https://s3.amazonaws.com/open-images-dataset/validation/<id>.jpg; box CSV has IsGroupOf/IsDepiction flags.
+- Held-out evaluation set built by scripts/weapon_eval.py (cache /home/ubuntu/weapon_eval): 323 positive validation images,
+  600 negatives (seed 20261126, half with people), all CC BY 2.0. Validation box counts: Handgun 24, Rifle 135, Shotgun 54,
+  Weapon 333, Knife 80, Kitchen knife 32, Dagger 50, Sword 27, Baseball bat 22, Bow and arrow 29, Axe 0, Scissors 1, Hammer 1.
+- Reports: /home/ubuntu/weapon_eval/report_640.txt + report_640.json (copy to docs/evidence/weapon_model_eval.txt).
+
+### Design decisions
+- Second-stage "weapon-class detector" (`app/vision/weapons.py`): shared Ultralytics YOLO predict (lock-guarded, lazy in
+  VISION registry), restricted to catalog classes. Falls back to the COCO weights (knife/scissors/baseball bat only) when
+  the OIV7 file is missing; status reports "reduced coverage". Env: WEAPON_MODEL_PATH, ENABLE_WEAPON_DETECTION.
+- Catalog (canonical lower-case labels). Default on: knife, kitchen knife, dagger, sword, axe, handgun, rifle, shotgun,
+  weapon (generic). Optional: baseball bat, scissors, hammer, chainsaw, bow and arrow.
+- Pure-logic `WeaponTracker`: IoU association between weapon-stage frames, alert after `weapon_min_hits` consecutive
+  hits, per-camera per-class cooldown, TTL. One `weapon_detected` event per confirmed candidate with encrypted evidence.
+- Runtime settings: weapon_detection_enabled, weapon_confidence, weapon_classes, weapon_frame_interval, weapon_min_hits,
+  weapon_alert_cooldown_seconds (audited via existing settings.updated).
+- New event type `weapon_detected` (event_type is String(32), no DB constraint -> no migration). detection_class = label,
+  track_id = `<cam>:<run>:w<n>`, metadata: model, family, hits, source (oiv7|coco|demo-script), advisory text. No person
+  association, no "suspect" wording. Review: verified = reviewer confirmed, rejected = false alarm.
+- API: events filter works as is; add `/api/alerts/weapons/summary`; dashboard gets window.weapon_alerts, series.weapons,
+  recent_weapon_alerts; `/api/events/classes?event_type=`; reports get weapon section + summary; system status gets
+  vision.weapon; CLI download-models fetches the weapon weights with sha256 check.
+- Demo: DemoScene occasionally draws a labelled prop ("knife") -> demo weapon alerts; seed adds a few synthetic alerts.
+- Frontend: red overlay + label "Possible <class> · verify", global alert bar + toast, dashboard card, Sightings
+  "Weapon alerts" tab, drawer advisory + review labels, Settings section, System status row, Guide/tour copy.
+- Tests: tests/test_weapons.py (tracker logic, settings, persistence, API, reports, RBAC) and a real-model test on
+  attributed CC BY sample images in data/samples/weapons/ plus an uploaded-video end-to-end run.
+
+### Code map (for implementation)
+- camera_manager.CameraWorker.run(): live -> VISION.new_tracker(); _process_frame(frame, tracker, settings) builds events via
+  TrackManager.update / apply_face, then logger.handle(events, frame, settings); stats.counts by kind; _publish_frame meta
+  `detections: tracks.overlay(...)`.
+- event_service.TraceLogger.handle(): one SessionLocal per batch, `_event()` builds DetectionEvent, BUS.publish({"type":"event"}).
+- settings_store.SettingSpec kinds bool/float/int/list (list forces "person", max 40); describe() feeds the UI form.
+- query_service.dashboard_stats(): window.counts all/live/demo, object_classes, hourly series keys persons/recognized/unknown/objects.
+- Frontend: lib/format.ts (EVENT_LABELS, CLASS_LABELS), components/domain.tsx (EventTypeBadge), LiveViewer.tsx (COLORS),
+  Layout.tsx (header, useSystem), pages Dashboard/LiveMonitoring/Sightings, RecordDrawers.tsx (ReviewPanel),
+  settings/ProcessingTab.tsx + SettingsForm.tsx (ClassPicker uses COCO_CLASSES), SystemTab.tsx, Guide.tsx, WelcomeTour.tsx.
+
+### Measured evaluation (2026-11-26, report_640.txt / report_960.txt in /home/ubuntu/weapon_eval; copy to docs/evidence)
+Default alert classes (axe, dagger, handgun, kitchen knife, knife, rifle, shotgun, sword, weapon); 323 positive / 600 negative
+Open Images V7 validation photos; "alert" = >=1 box >= conf; "localised" = IoU>=0.5 with a GT box.
+- yolov8s-oiv7 @640: CPU median 114.5 ms (p95 172.1). conf 0.25: 114/323 (35.3%) images alerted, 113 localised,
+  0/600 false alerts, box precision 0.986. conf 0.35: 101/323 (31.3%), 0/600. conf 0.10: 151/323 (46.7%), 1/600.
+  Per class @0.35 images: knife 35/59 59.3%, kitchen knife 13/25 52%, dagger 23/40 57.5%, sword 3/24 12.5%,
+  handgun 13/17 76.5%, rifle 55/86 64%, shotgun 19/39 48.7%, weapon 11/135 8.1%. Tools off (baseball bat 0/18 w/o tool set;
+  with tool set at 0.35 baseball bat 8/18, bow and arrow 4/12).
+  By size @0.35 boxes: small <1% 0/103, medium 1-10% 15/196 (7.7%), large >10% 170/396 (42.9%).
+  Family agreement: bladed 86/88, firearm 89/92.
+- yolov8n-oiv7 @640: median 65.2 ms. conf 0.25: 69/323 (21.4%), 0/600. conf 0.35: 51/323 (15.8%). knife only 14/59.
+- yolov8n COCO @640 (knife only): median 42.5 ms; conf 0.35: 28/323 (8.7%), 2/600 false alerts; no firearm class (rifle 0/86).
+  With tools (knife/scissors/baseball bat) @0.35: 67/323, 3/600 false alerts (knife x3, baseball bat x1).
+- 960 px: yolov8s-oiv7 median 205.5 ms; conf 0.35: 89/323 (27.6%) — WORSE than 640 (101/323) and 1/600 false alert;
+  small 1/103. yolov8n-oiv7 @960 conf 0.35: 45/323. => keep imgsz 640.
+Decision: default model yolov8s-oiv7.pt @640, weapon_confidence 0.25, frame interval 3, min hits 2, cooldown 30 s.
+Fallback: COCO yolov8n.pt (knife/scissors/baseball bat). Key limitation: small objects (<1% of frame) essentially never detected.
+
+### Implementation progress (2026-11-26)
+- Done: app/vision/weapons.py (catalogue, WeaponDetector, WeaponTracker, overlay), config.py (ENABLE_WEAPON_DETECTION,
+  WEAPON_MODEL_PATH=models/yolov8s-oiv7.pt, WEAPON_CONFIDENCE=0.25, WEAPON_IMGSZ=640, weapon_model_file),
+  settings_store.py (weapon_* specs, kind weapon_list with options), registry.py (weapon_detector(), weapon_status(),
+  record_weapon_inference(), status()["weapon"]).
+- Next: evidence.save_context_evidence, demo prop (DemoScene.weapon_truth, DemoSource.weapon_truth), camera_manager
+  weapon stage, event_service weapon_detected, query/dashboard/report/events API, cli download, seed, frontend, tests, docs.
+
+### Progress 2026-11-27 (session 3)
+- GitHub: project connected via webdev canonical transfer -> https://github.com/tnex0734-ops/rtvis (PRIVATE), origin now GitHub.
+  Every checkpoint push to origin/main syncs GitHub. NOTE: publishing.auto_publish is TRUE (user setting) -> each checkpoint publishes.
+- New user scope (2026-11-27): weapon detection + "allow me to put input of a video" + make interface easy to understand
+  (how things work, how to show a demo, add data, register faces). Plan: Start-here home, Analyze page (video + photo), guided
+  enrollment, per-page "How this page works" help, simpler nav.
+- Backend done this session: evidence.save_context_evidence; demo prop (PROP_WINDOW 6-15 s/cycle, knife even / handgun odd cycles);
+  DemoSource.weapon_truth; event_service.TraceLogger.handle_weapons (weapon_detected, publishes "event" + "weapon_alert");
+  services/weapon_stage.py (WeaponStage, own thread in live, inline in demo, drops frames when busy);
+  camera_manager integration (snapshot weapon/progress/counts, meta detections + weapon + progress);
+  camera_sources OpenCVSource.progress(); schemas CameraRuntime counts/progress/weapon, ReportCreate.include_weapons;
+  query_service dashboard weapon_alerts/series.weapons/window.weapon_classes; events /events/classes?event_type=,
+  /events/weapon-summary; admin models/load loads weapon; report_service weapon section; api/analyze.py
+  (POST /api/analyze/video admin, GET /api/analyze/videos, GET /api/analyze/videos/{id}, POST /api/analyze/photo operator);
+  services/photo_analysis.py; cameras.store_video helper. Weights copied to backend/models/yolov8s-oiv7.pt (sha ok).
+- Existing 106 tests pass after weapon stage integration (before analyze/report edits).
+- TODO next: seed weapon events, CLI download/check weapon weights, tests/test_weapons.py + test_analyze.py, frontend, docs.
+- Session 3 cont.: seed adds 1-2 DEMO weapon alerts per demo camera; CLI download-models fetches OIV7 weights with sha256 (--skip-weapon),
+  check-models loads weapon detector; .env.example + Dockerfile WEAPON_MODEL_PATH. Samples: data/samples/weapons/ (3 CC BY 2.0 Open Images
+  photos, ATTRIBUTION.csv) + data/samples/video/weapon_photo_sample.mp4 (scripts/make_weapon_sample_video.py; real model: knife 0.84-0.90,
+  handgun 0.87-0.94, car none). New endpoints: GET /api/analyze/samples, GET /api/analyze/samples/{key}/file, POST /api/analyze/sample {key}.
+  Tests: tests/test_weapons.py (14) + tests/test_analyze.py (10) -> full suite 130 passed (164 s).
+- Frontend: types/format/api (fetchFile) done; components/PageHelp.tsx; pages/Home.tsx (Start here). Subagents: job_48mRGUuW
+  (LiveViewer, LiveMonitoring, Sightings weapons tab, RecordDrawers, domain) and job_1fVQZAtI (SettingsForm/ProcessingTab, SystemTab,
+  Dashboard, Reports, Settings). Me: Analyze page, RegisterFaceWizard, Layout nav/alert bar, App routes (/ = Home, /dashboard), Guide,
+  WelcomeTour, People ?register=1, manus-routes.json.
+- Session 3 (UI integration, 17:35): subagents done (typecheck ok). Wrote pages/Analyze.tsx, components/RegisterFaceWizard.tsx
+  (409 -> "Add photos to this person"; re-reads person after enroll; duplicate photo => "already registered"), People (?register=1,
+  guided button, PageHelp), Layout (nav groups Start/Watch & analyse/Review & records/Set up/Help; WeaponAlertBar hidden on "/";
+  toast on weapon_alert throttled 15 s), App routes (/ Home, /dashboard, /analyze), Guide + WelcomeTour (key v2, "Welcome to RTVIS"),
+  manus-routes.json, label renames. index.css: added signal-200/700/900/950 + fault-200 (previously referenced but undefined;
+  found by NEW scripts/check_color_tokens.py). Legend palette: lime=match, white=unknown, cyan=object, red=weapon.
+- NEW scripts/live_analyze_check.py -> docs/evidence/live_analyze_check.txt: 33 PASS (knife 0.85, handgun 0.94 alerts, live, no person,
+  evidence; car none; Person C unknown; ~9.3 fps; COCO also reported cell phone x2 + suitcase x1 on the clip).
+- NEW scripts/ux_walkthrough.py (demo admin, no password) -> docs/screenshots/ux-01..15 + docs/evidence/ux_walkthrough.txt: all 10 steps
+  PASS; Person A alt photo -> AI match SYN-A001 sim 0.91 vs 0.45. Updated capture_screenshots.py / a11y_audit.py (18 routes, tour v2),
+  demo_access_smoke.py (Welcome to RTVIS + 6 task cards).
+- TODO now: photo result scrollIntoView; check duplicate "Demo Person 04" on two demo tracks (vision/demo.py); rerun walkthrough,
+  demo smoke, screenshots, a11y (need RTVIS_ADMIN_PASSWORD from .secrets/dev-credentials.txt), full pytest; docs; commit+push.
+- Session 3 (18:00): FIXED demo.py duplicate identity (_dedupe_identities; tests/test_demo_scene.py 3); FIXED camera_manager snapshot
+  running=false for TERMINAL_STATES (assert in test_analyze end_to_end; proven to fail w/o fix); weapon_event fixture uses own camera
+  (test-order pollution). Analyze: idleMessage on LiveViewer, weapon count col-span-2, contrast ink-500->ink-400; Settings "People & faces".
+  Accuracy text corrected to 0.25 default (knife 66%, handgun 77%, rifle 70%, sword 17%; 114/323; 0/103 small; 0/600 FA).
+- Evidence: pytest_full_2026-11-27.txt 133 passed; ux_walkthrough 10/10; demo_access_smoke_2026-11-27; ui_smoke_2026-11-27 (18 routes);
+  a11y_audit_2026-11-27 0 violations; frontend_build_2026-11-27; weapon_model_eval_640/960 txt+json; RELEASE_FACTS_2026-11-27.md.
+- Docs done: README, TEST_RESULTS (sections 12/13), subagent did MODELS/PRIVACY/SAMPLE_DATA/data README/DEMO_WORKFLOW/ARCH/TROUBLESHOOTING.
+- REMAINING: TODO.md ([x] + fix 02-dashboard ref), plan.md (outcome; endpoint is /api/events/weapon-summary), regen API docs,
+  delete stale screenshots (02-dashboard,03-live-monitoring,04-registered-individuals,05-individual-profile,06-sighting-history,
+  07-search-trace,08-reports,09-camera-management,10-settings-processing,11-settings-system,12-settings-audit,13-settings-admins,14-usage-guide),
+  restart web, health, commit + push, final reply.
+- Session 3 wrap-up (18:05): TODO.md weapon items [x] with outcomes + video/photo input and first-time-user UI items; plan.md endpoint
+  fixed (/api/events/weapon-summary) + Outcome section; gen_api_docs.py now includes the analyze router (76 operations, was 69);
+  13 stale screenshots removed (no references left); link check 180 relative links / anchors, 0 problems. Committed and pushed.

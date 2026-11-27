@@ -1,0 +1,4 @@
+file,expected,image_id,title,author,author_profile,source,license,modified
+openimages_knife_4b00a3af.jpg,knife,4b00a3af27c5b2c6,Kershaw Crown,James Case,https://www.flickr.com/people/capcase/,https://www.flickr.com/photos/capcase/6702690079,https://creativecommons.org/licenses/by/2.0/,"resized to max 800 px, re-encoded JPEG"
+openimages_handgun_c7c3b5fc.jpg,handgun,c7c3b5fca2bb65fa,pt809 with tlr4,rico ang,https://www.flickr.com/people/93863633@N03/,https://www.flickr.com/photos/93863633@N03/9340246662,https://creativecommons.org/licenses/by/2.0/,"resized to max 800 px, re-encoded JPEG"
+openimages_negative_car_00d9efcc.jpg,none (negative example),00d9efcc4d1fda53,Edd and Gimp,Micheal Evans,https://www.flickr.com/people/mdeuk/,https://www.flickr.com/photos/mdeuk/8068204496,https://creativecommons.org/licenses/by/2.0/,"resized to max 800 px, re-encoded JPEG"

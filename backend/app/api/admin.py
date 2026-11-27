@@ -86,7 +86,7 @@ def system_status(_: AdminUser = Depends(require_viewer), db: Session = Depends(
 
 @router.post("/system/models/load")
 def load_models(request: Request, db: Session = Depends(get_db), user: AdminUser = Depends(require_admin)) -> dict:
-    """Load and validate the real inference models (YOLOv8 + InsightFace)."""
+    """Load and validate the real inference models (YOLOv8, InsightFace, weapon-class model)."""
     from ..vision.detector import VisionUnavailable
 
     errors = {}
@@ -99,6 +99,11 @@ def load_models(request: Request, db: Session = Depends(get_db), user: AdminUser
         VISION.reload_templates()
     except VisionUnavailable as exc:
         errors["face"] = str(exc)
+    if get_settings().enable_weapon_detection:
+        try:
+            VISION.weapon_detector()
+        except VisionUnavailable as exc:
+            errors["weapon"] = str(exc)
     record_audit(db, "system.models_loaded", user=user, request=request, metadata={"errors": errors})
     return {"ok": not errors, "errors": errors, "vision": VISION.status()}
 

@@ -38,9 +38,15 @@ class Actor:
 
 
 class DemoScene:
-    """A looping corridor with scripted synthetic actors."""
+    """A looping corridor with scripted synthetic actors.
+
+    Once per cycle a drawn prop (a knife, or a handgun on alternate cycles) lies on a bench
+    for a few seconds, labelled "DEMO PROP". Its box is published in ``weapon_truth`` so the
+    weapon-alert pipeline can be exercised without a model. It is never attributed to an actor.
+    """
 
     CYCLE_SECONDS = 48.0
+    PROP_WINDOW = (6.0, 15.0)  # seconds within each cycle during which the prop is drawn
 
     def __init__(self, camera_code: str, roll_numbers: list[str], seed: int | None = None) -> None:
         self.camera_code = camera_code
@@ -48,6 +54,7 @@ class DemoScene:
         self.seed = seed if seed is not None else sum(ord(c) for c in camera_code)
         self._background = self._draw_background()
         self._cycle_cache: dict[int, list[Actor]] = {}
+        self.weapon_truth: list[Detection] = []
 
     # ------------------------------------------------------------ script
 
@@ -85,8 +92,31 @@ class DemoScene:
             )
             index += 1
             t += rng.uniform(3.5, 7.0)
+        self._dedupe_identities(actors)
         self._cycle_cache = {cycle: actors}
         return actors
+
+    def _dedupe_identities(self, actors: list[Actor]) -> None:
+        """One person cannot be in two places at once: if an actor's scripted identity is already
+        on screen (overlapping time window), give it a free identity, or Unknown if none is free.
+        Runs after the random script is drawn so the deterministic sequence is unchanged."""
+        for i, actor in enumerate(actors):
+            if actor.roll_number is None:
+                continue
+            end = actor.start + actor.duration
+            busy = {
+                other.roll_number
+                for other in actors[:i]
+                if other.roll_number and other.start < end and actor.start < other.start + other.duration
+            }
+            if actor.roll_number not in busy:
+                continue
+            free = [r for r in self.roll_numbers if r not in busy]
+            if free:
+                actor.roll_number = free[actor.uid % len(free)]
+            else:
+                actor.roll_number = None
+                actor.similarity = round(0.12 + (actor.uid % 23) / 100, 3)
 
     def render(self, elapsed: float) -> tuple[np.ndarray, list[Detection], dict[int, tuple[str | None, float]]]:
         cycle = int(elapsed // self.CYCLE_SECONDS)
@@ -118,8 +148,37 @@ class DemoScene:
                     detections.append(
                         Detection(actor.carry, round(0.71 + wobble, 3), obj_box, actor.uid * 10 + 7)
                     )
+        self.weapon_truth = self._draw_prop(frame, cycle, local_t)
         self._watermark(frame)
         return frame, detections, identities
+
+    def _draw_prop(self, frame, cycle: int, local_t: float) -> list[Detection]:
+        """Draw the scripted prop on a bench and return its scripted (not model) detection."""
+        start, end = self.PROP_WINDOW
+        if not start <= local_t <= end:
+            return []
+        bench_y = int(FRAME_H * 0.47)
+        bx1, bx2 = int(FRAME_W * 0.74), int(FRAME_W * 0.93)
+        cv2.rectangle(frame, (bx1, bench_y), (bx2, bench_y + 14), (64, 84, 104), -1)
+        cv2.rectangle(frame, (bx1 + 6, bench_y + 14), (bx1 + 14, bench_y + 46), (52, 66, 80), -1)
+        cv2.rectangle(frame, (bx2 - 14, bench_y + 14), (bx2 - 6, bench_y + 46), (52, 66, 80), -1)
+        kind = "knife" if cycle % 2 == 0 else "handgun"
+        px, py = int(FRAME_W * 0.80), bench_y - 2
+        if kind == "knife":
+            blade = np.array([[px, py - 10], [px + 58, py - 6], [px + 70, py - 2], [px, py - 2]], dtype=np.int32)
+            cv2.fillPoly(frame, [blade], (205, 208, 212), cv2.LINE_AA)
+            cv2.rectangle(frame, (px - 34, py - 11), (px, py - 1), (30, 48, 80), -1)
+            box = (float(px - 36), float(py - 14), float(px + 72), float(py + 1))
+        else:
+            cv2.rectangle(frame, (px, py - 22), (px + 58, py - 10), (38, 38, 42), -1)
+            grip = np.array([[px + 4, py - 12], [px + 20, py - 12], [px + 14, py + 2], [px - 2, py + 2]], dtype=np.int32)
+            cv2.fillPoly(frame, [grip], (30, 30, 34), cv2.LINE_AA)
+            cv2.rectangle(frame, (px + 20, py - 10), (px + 28, py - 4), (60, 60, 64), 1)
+            box = (float(px - 4), float(py - 25), float(px + 61), float(py + 4))
+        cv2.putText(frame, "DEMO PROP", (px - 30, py + 22), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (80, 200, 255), 1, cv2.LINE_AA)
+        progress = (local_t - start) / (end - start)
+        confidence = round(0.58 + 0.2 * math.sin(progress * math.pi), 3)
+        return [Detection(kind, confidence, box)]
 
     # ------------------------------------------------------------ drawing
 

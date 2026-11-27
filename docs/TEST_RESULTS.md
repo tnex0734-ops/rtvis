@@ -10,22 +10,25 @@ Everything on this page was produced by running the listed commands against this
 | Backend | Python 3.12.3, FastAPI, SQLAlchemy 2 + Alembic, pytest 9.2 |
 | Frontend | Node v22.23.4, pnpm 11.25.0, React 19 + TypeScript + Vite |
 | Browser for UI tests | Chromium 156.0.8078.73 (Playwright); axe-core 4.10.2 for the accessibility audit |
-| Models | `yolov8n.pt` (Ultralytics) + ByteTrack (Ultralytics) on PyTorch CPU; InsightFace `buffalo_l` (`det_10g.onnx` + `w600k_r50.onnx`) on ONNX Runtime `CPUExecutionProvider` |
+| Models | `yolov8n.pt` (Ultralytics) + ByteTrack (Ultralytics) on PyTorch CPU; InsightFace `buffalo_l` (`det_10g.onnx` + `w600k_r50.onnx`) on ONNX Runtime `CPUExecutionProvider`; weapon-class stage `yolov8s-oiv7.pt` (Ultralytics, Open Images V7) on PyTorch CPU |
 | Databases | SQLite (development, tests, single container); PostgreSQL 16 (Docker Compose, `postgres:16-alpine`) |
 | Containers | Docker with Compose v2.40.3. This sandbox's kernel has no iptables `raw` table, so Docker bridge networks cannot be created here. Compose was therefore run with the optional host-network override [`scripts/compose.host-network.yml`](../scripts/compose.host-network.yml); the shipped `docker-compose.yml` is unchanged. |
 | Stream server for RTSP tests | MediaMTX v1.21.4 ([`scripts/mediamtx-test.yml`](../scripts/mediamtx-test.yml)), ffmpeg 6.1.1 publishing H.264 over RTSP/TCP |
-| Test data | Fictional, AI-generated identities `SYN-A001`, `SYN-B001` (enrolled) and `SYN-C001` (not enrolled), the rendered walkthrough video and OpenCV's `vtest.avi` ([SAMPLE_DATA.md](SAMPLE_DATA.md)) |
+| Test data | Fictional, AI-generated identities `SYN-A001`, `SYN-B001` (enrolled) and `SYN-C001` (not enrolled), the rendered walkthrough video and OpenCV's `vtest.avi`; three attributed Open Images photos (knife, handgun, car) and the 15 s weapon-class test clip built from them ([SAMPLE_DATA.md](SAMPLE_DATA.md)); Open Images V7 validation photos for the weapon-model evaluation (section 13) |
 
 ## 2. Summary of runs
 
 | Check | What was run | Result | Evidence |
 | --- | --- | --- | --- |
-| Backend test suite | `RTVIS_ENV=testing .venv/bin/python -m pytest -v -p no:cacheprovider` (all 12 files, real models included) | PASS: 106 passed, 0 failed, 0 skipped (139.62 s) | [pytest_full_demo_access.txt](evidence/pytest_full_demo_access.txt) |
+| Backend test suite | `RTVIS_ENV=testing .venv/bin/python -m pytest -v -p no:cacheprovider` (all 15 files, real models included) | PASS: 133 passed, 0 failed, 0 skipped (176.61 s) | [pytest_full_2026-11-27.txt](evidence/pytest_full_2026-11-27.txt) |
 | Real-model measurements | `pytest -v -s tests/test_vision_integration.py tests/test_device.py` | PASS: 15 passed; values in section 4 | [vision_integration_measured.txt](evidence/vision_integration_measured.txt) |
-| Frontend typecheck and build | `pnpm typecheck && pnpm build` | PASS (`TYPECHECK_EXIT=0`, `BUILD_EXIT=0`; includes /guide and demo onboarding) | [frontend_build_demo_access.txt](evidence/frontend_build_demo_access.txt) |
-| UI smoke | [`scripts/capture_screenshots.py`](../scripts/capture_screenshots.py): real login form, every page, tablet viewport, guided empty state, console/page/5xx errors | PASS: 15 screenshots (14 routes including /guide plus tablet), empty state confirmed, no console, page or server errors | [ui_smoke_demo_access.txt](evidence/ui_smoke_demo_access.txt), [screenshots](screenshots/) |
-| Accessibility audit | [`scripts/a11y_audit.py`](../scripts/a11y_audit.py): axe-core 4.10.2 with the WCAG 2.0/2.1 A and AA rules on 14 page views (login plus 13 signed-in views, including /guide) | PASS: 0 violations. An initial guide-command horizontal-scroll finding was fixed by making the blocks keyboard-focusable; this final run has no violations | [a11y_audit_demo_access.txt](evidence/a11y_audit_demo_access.txt) |
-| Password-free demo UI flow | [`scripts/demo_access_smoke.py`](../scripts/demo_access_smoke.py): login-page role cards → Viewer demo → first-open tour → mobile navbar switch to Operator → role tour → reopen tour → exit at 390px viewport | PASS, all checks | [demo_access_smoke.txt](evidence/demo_access_smoke.txt) |
+| Frontend typecheck and build | `pnpm typecheck && pnpm build`, plus [`scripts/check_color_tokens.py`](../scripts/check_color_tokens.py) | PASS (`TYPECHECK_EXIT=0`, `BUILD_EXIT=0`, 0 undefined colour tokens) | [frontend_build_2026-11-27.txt](evidence/frontend_build_2026-11-27.txt) |
+| UI smoke | [`scripts/capture_screenshots.py`](../scripts/capture_screenshots.py): real login form, every page, tablet viewport, guided empty state, console/page/5xx errors | PASS: 18 routes (Start here, Dashboard, Analyse video and photo, Weapon alerts tab, …) plus tablet, empty state confirmed, no console, page or server errors | [ui_smoke_2026-11-27.txt](evidence/ui_smoke_2026-11-27.txt), [screenshots](screenshots/) |
+| Accessibility audit | [`scripts/a11y_audit.py`](../scripts/a11y_audit.py): axe-core 4.10.2 with the WCAG 2.0/2.1 A and AA rules on 18 page views | PASS: 0 violations. The first run found low-contrast attribution text on the two Analyse tabs (serious, `color-contrast`); it was fixed and the final run has no violations | [a11y_audit_2026-11-27.txt](evidence/a11y_audit_2026-11-27.txt) |
+| Password-free demo UI flow | [`scripts/demo_access_smoke.py`](../scripts/demo_access_smoke.py): login-page role cards → Viewer demo → first-open tour → Start here with six task cards → mobile navbar switch to Operator → role tour → reopen tour → exit at 390px viewport | PASS, all checks | [demo_access_smoke_2026-11-27.txt](evidence/demo_access_smoke_2026-11-27.txt) |
+| Beginner UX walkthrough | [`scripts/ux_walkthrough.py`](../scripts/ux_walkthrough.py) (no password): tour → Start here → DEMO live view → knife photo → guided registration of Person A → recognition on a different photo → sample weapon video to completion → alert review drawer → dashboard and settings → Viewer role limits | PASS: 10/10 steps, 0 console errors, 0 page errors, 0 HTTP 5xx; 15 screenshots | [ux_walkthrough.txt](evidence/ux_walkthrough.txt), `screenshots/ux-*.png` |
+| Analyse API against the running server | [`scripts/live_analyze_check.py`](../scripts/live_analyze_check.py) (no password): sample catalogue, three photo checks, Person C face, sample video run with alerts, evidence and clean-up | PASS: 33 checks | [live_analyze_check.txt](evidence/live_analyze_check.txt) |
+| Weapon-class model evaluation | [`scripts/weapon_eval.py`](../scripts/weapon_eval.py) on 323 Open Images V7 validation photos with a weapon box and 600 without, at 640 and 960 px | Completed (see section 13) | [weapon_model_eval_640.txt](evidence/weapon_model_eval_640.txt), [weapon_model_eval_960.txt](evidence/weapon_model_eval_960.txt) |
 | Browser camera end to end | [`scripts/browser_camera_smoke.py`](../scripts/browser_camera_smoke.py): Chromium fake capture device → **Share this device's camera** → WebSocket relay → real pipeline | PASS, all checks | [browser_camera_smoke.txt](evidence/browser_camera_smoke.txt) |
 | RTSP end to end | [`scripts/rtsp_smoke.py`](../scripts/rtsp_smoke.py) against MediaMTX: masking, connection test, wrong password, stream loss, automatic reconnect, recognition | PASS, all checks | [rtsp_smoke.txt](evidence/rtsp_smoke.txt) |
 | Fresh native install (README option 3) | [`scripts/verify_native_install.sh`](../scripts/verify_native_install.sh): clean copy of the shipped files → venv → migrate → models → bootstrap admin → `pnpm build` → serve → end-to-end smoke | PASS, all checks (`SYN-A001` recognized at 0.912) | [native_fresh_install.txt](evidence/native_fresh_install.txt) |
@@ -38,14 +41,16 @@ Everything on this page was produced by running the listed commands against this
 
 ## 3. Automated test suite
 
-Run with `cd backend && RTVIS_ENV=testing .venv/bin/python -m pytest -v -p no:cacheprovider`. The suite runs against one temporary SQLite database. It is created from empty by the application's real Alembic migrations at start-up (`upgrade_database()` in the FastAPI lifespan) and deleted when the run ends. Tests share that database and use unique codes and roll numbers instead of relying on a clean state. `test_migrations_upgrade_and_downgrade` additionally migrates a separate empty database up, down and up again. The `integration` tests load the real YOLOv8n and InsightFace models and are skipped automatically only when the weights are not downloaded. In this run they were not skipped. The current 106-test run includes the sign-in-free demo access tests.
+Run with `cd backend && RTVIS_ENV=testing .venv/bin/python -m pytest -v -p no:cacheprovider`. The suite runs against one temporary SQLite database. It is created from empty by the application's real Alembic migrations at start-up (`upgrade_database()` in the FastAPI lifespan) and deleted when the run ends. Tests share that database and use unique codes and roll numbers instead of relying on a clean state. `test_migrations_upgrade_and_downgrade` additionally migrates a separate empty database up, down and up again. The `integration` tests load the real YOLOv8n and InsightFace models and are skipped automatically only when the weights are not downloaded. In this run they were not skipped. The current 133-test run includes the sign-in-free demo access tests and the new weapon-class, video/photo analysis and demo-scene tests.
 
 | File | Tests | Result | What it covers |
 | --- | ---: | --- | --- |
+| `test_analyze.py` | 10 | 10 passed | Video analysis is admin-only; bad files rejected and cleaned up; photo-check RBAC and validation; unknown video 404; sample catalogue and download without server paths; samples that are photos cannot be "run"; real photo check finds the knife and the handgun and nothing on the car; unknown face reported as not recognised; uploaded clip analysed end to end with knife and handgun alerts (object-only, `live`) and a final status that already says `running=false`; one-click sample start |
 | `test_auth.py` | 22 | 22 passed | Public health check, token-protected routes, login / `/me` / logout, generic wrong-password message with audit, rate limiting (HTTP 429 + `Retry-After`), session expiry, hashed session tokens, 11 role/endpoint permission cases, password change revoking other sessions, last-admin and self-removal protection, single-use WebSocket tickets |
 | `test_bootstrap.py` | 3 | 3 passed | `bootstrap-admin` is idempotent; the one-time initial-password file is removed once that account changes its password and kept for other accounts |
 | `test_cameras.py` | 9 | 9 passed | RTSP credentials masked in every response and encrypted at rest, invalid URLs and duplicate codes, upload validation (wrong type, wrong camera type, undecodable file), real video upload with connection test, unreachable stream failing cleanly, demo pipeline with labelled DEMO events, kill switch, delete, stream failure and reconnect with the API still responsive |
 | `test_cli_prune.py` | 2 | 2 passed | Model pruning keeps the files that are actually loaded and is skipped when that is unknown |
+| `test_demo_scene.py` | 3 | 3 passed | DEMO script invariants: an identity is never on two simultaneous tracks (40 cycles × 3 cameras), overlapping actors fall back to Unknown when identities run out, the script is deterministic per camera |
 | `test_device.py` | 7 | 7 passed | CPU/GPU selection for PyTorch and ONNX Runtime (mocked GPU), warnings when CUDA is requested without one, and the real providers on this host |
 | `test_demo_access.py` | 13 | 13 passed | Demo access defaults, public advertisement and disabled behavior; role-scoped demo logins, viewer/operator write limits, demo account/password restrictions, password-login refusal, role-switch revocation and audit, disabled demo users, rate limit, and bootstrap isolation |
 | `test_people.py` | 10 | 10 passed | Registry CRUD, duplicate roll numbers (HTTP 409, case-insensitive), validation messages, notice and consent required for authorization, enrollment blocked until authorized and without files, revocation removing live templates, encrypted embeddings, departments and filters, audit of registry changes |
@@ -54,7 +59,8 @@ Run with `cd backend && RTVIS_ENV=testing .venv/bin/python -m pytest -v -p no:ca
 | `test_system.py` | 8 | 8 passed | Settings validation and audit, retention purging only expired records, JSON error responses, security headers, system status and logs, redaction of stream credentials in logs, persistence across sessions, Alembic upgrade and downgrade |
 | `test_tracker.py` | 10 | 10 passed | Entry after a minimum number of frames and exit only after a timeout (brief loss tolerated), one-frame flickers never logged, objects and untracked detections, class change closing the previous track, identity association and cache expiry, identity cleared on exit, Unknown logged once after two checks, frames with no face, unchecked faces prioritised, threshold below/above with best-template selection |
 | `test_vision_integration.py` | 8 | 8 passed | Real YOLOv8n, ByteTrack and InsightFace: enrollment quality checks, refusal of another person's face, recognition on unseen photos, low light, cross-identity similarity, pedestrian tracking, browser relay over WebSocket, full pipeline on an uploaded video |
-| **Total** | **106** | **106 passed, 0 failed, 0 skipped** | 139.62 s on 6 vCPU; 7 upstream InsightFace FutureWarnings; [raw output](evidence/pytest_full_demo_access.txt) |
+| `test_weapons.py` | 14 | 14 passed | Default classes exclude everyday tools; one-frame detections never alert; alert after minimum hits with gap tolerance and metadata; per-family cooldown; generic/specific label merging and incompatible families; candidate expiry; settings validation and RBAC; stored event is object-only (no person, sighting or track) with evidence; filters, summary and audited review; dashboard and report (JSON + PDF) sections; seeded and live DEMO alerts labelled synthetic; weight checksum |
+| **Total** | **133** | **133 passed, 0 failed, 0 skipped** | 176.61 s on 6 vCPU; 8 upstream InsightFace FutureWarnings; [raw output](evidence/pytest_full_2026-11-27.txt) |
 
 The warnings are a third-party `FutureWarning` raised inside InsightFace's `face_align.py` (scikit-image deprecation). They do not affect results.
 
@@ -118,7 +124,7 @@ The checklist from the build pack's `docs/ACCEPTANCE_TESTS.md`, with the outcome
 | **Setup** | | | |
 | 1 | Fresh install succeeds using README instructions | PASS | Native install on a clean copy ([native_fresh_install.txt](evidence/native_fresh_install.txt)) and Docker Compose from `.env.example` ([compose_smoke.txt](evidence/compose_smoke.txt)) |
 | 2 | Backend starts and health endpoint responds | PASS | `test_auth.py::test_health_is_public`; `GET /api/health` → `{"status":"ok","database":"ok"}` in every container, native and Compose run |
-| 3 | Frontend starts and loads without console errors | PASS | UI smoke over all 14 routes including /guide plus tablet: "No console errors, page errors or server errors" ([ui_smoke_demo_access.txt](evidence/ui_smoke_demo_access.txt)); browser-camera run likewise |
+| 3 | Frontend starts and loads without console errors | PASS | UI smoke over all 18 routes plus tablet: "No console errors, page errors or server errors" ([ui_smoke_2026-11-27.txt](evidence/ui_smoke_2026-11-27.txt)); UX walkthrough and browser-camera runs likewise |
 | 4 | Database migrations run from an empty database | PASS | The test database is created from empty by `alembic upgrade head` at application start-up; `test_system.py::test_migrations_upgrade_and_downgrade` (upgrade, `alembic check`, downgrade to base, upgrade again on an empty DB); `app.cli migrate` on an empty DB in the native install; "Database migrated to head." on empty PostgreSQL in Compose |
 | 5 | Demo mode works without a webcam or GPU | PASS | `test_cameras.py::test_demo_camera_pipeline_records_labelled_events`, `test_search_reports.py::test_seed_creates_labelled_demo_data`; the host has no GPU and no camera |
 | **Authentication and permissions** | | | |
@@ -139,14 +145,14 @@ The checklist from the build pack's `docs/ACCEPTANCE_TESTS.md`, with the outcome
 | 18 | Webcam connection can be started and stopped if hardware is available | **BLOCKED** (no USB camera in the sandbox). Browser camera start/stop: PASS | A local USB `webcam` source uses the same OpenCV capture path as files and RTSP but was not run against a physical device. The browser-camera path (the operator's own webcam through the browser) was started and stopped through the UI: [browser_camera_smoke.txt](evidence/browser_camera_smoke.txt) |
 | 19 | Invalid camera source returns a useful error | PASS | `test_cameras.py::test_invalid_stream_url_and_duplicates`, `test_unreachable_stream_test_fails_cleanly`, `test_upload_validation` (wrong file type → 415, a `.mp4` that is not decodable video → 422 with guidance); RTSP wrong password → "Could not open stream. Check the device/URL, permissions and network access." |
 | 20 | Disconnect/reconnect does not crash the API | PASS | `test_cameras.py::test_stream_failure_and_reconnect_keep_api_responsive`; real RTSP outage and automatic recovery ([rtsp_smoke.txt](evidence/rtsp_smoke.txt)) |
-| 21 | Person and object detections show confidence and camera ID | PASS | `test_vision_integration.py::test_full_pipeline_on_uploaded_video` (every stored detection has class, 0–1 confidence, box and camera code) and `test_browser_camera_relay_over_websocket` (live overlay metadata names the camera and gives class + confidence per box); visible in [03-live-monitoring.png](screenshots/03-live-monitoring.png) |
+| 21 | Person and object detections show confidence and camera ID | PASS | `test_vision_integration.py::test_full_pipeline_on_uploaded_video` (every stored detection has class, 0–1 confidence, box and camera code) and `test_browser_camera_relay_over_websocket` (live overlay metadata names the camera and gives class + confidence per box); visible in [04-live-monitoring.png](screenshots/04-live-monitoring.png) |
 | 22 | Track IDs are namespaced by camera/session | PASS | `test_tracker.py::test_track_entered_after_min_frames_and_exit_after_ttl` (`CAM-1:run:1`); `test_full_pipeline_on_uploaded_video` (`SYN-VID-1:<run>:<n>`, unique per entry); new namespace after an RTSP reconnect |
 | 23 | Unknown face remains Unknown | PASS | `test_vision_integration.py::test_recognition_on_unseen_photos` (SYN-C001 best 0.168 → Unknown), `test_full_pipeline_on_uploaded_video` (face_unknown recorded, no unexpected identity), `test_tracker.py::test_unknown_logged_once_after_two_checks` |
 | 24 | Threshold below/above behaviour is tested with controlled samples | PASS | `test_tracker.py::test_matcher_threshold_and_best_template`; calibration on the sample set (section 6) |
 | **Search and reports** | | | |
 | 25 | Search by roll number returns matching records only | PASS | `test_search_reports.py::test_trace_by_roll_number_is_chronological` (every row has the searched roll number) |
 | 26 | Date and camera filters work together | PASS | `test_search_reports.py::test_trace_filters_by_name_date_and_camera`; combined roll number + camera CSV export in `test_trace_csv_export` |
-| 27 | Empty results show a useful empty state | PASS | UI smoke: unknown roll number → "No sightings found" with spelling guidance and zero rows ([ui_smoke_demo_access.txt](evidence/ui_smoke_demo_access.txt)) |
+| 27 | Empty results show a useful empty state | PASS | UI smoke: unknown roll number → "No sightings found" with spelling guidance and zero rows ([ui_smoke_2026-11-27.txt](evidence/ui_smoke_2026-11-27.txt)) |
 | 28 | Timeline is chronologically ordered | PASS | `test_search_reports.py::test_trace_by_roll_number_is_chronological`, `test_movement_history_timeline` |
 | 29 | CSV export opens and contains the selected filtered records | PASS | `test_search_reports.py::test_trace_csv_export`: the CSV is parsed and its rows equal the search results exactly; the filter preamble is present |
 | 30 | PDF report includes criteria, generated time and human-review disclaimer | PASS | `test_search_reports.py::test_report_generation_pdf_and_csv` (PDF text contains the title, "Filter criteria", time window, camera scope, generated time and the disclaimer) |
@@ -170,23 +176,26 @@ The checklist from the build pack's `docs/ACCEPTANCE_TESTS.md`, with the outcome
 | Live video processing | Browser relay over WebSocket (pytest and real UI), RTSP via MediaMTX, uploaded video, demo generator |
 | Sighting storage | `test_full_pipeline_on_uploaded_video`, `test_search_reports.py`, end-to-end runs (sightings and face records stored) |
 | Roll-number search | `test_trace_by_roll_number_is_chronological`, `test_trace_csv_export`, UI smoke (`/trace` by roll number, empty state) |
-| Movement history | `test_movement_history_timeline` (ordered steps with camera code), [05-individual-profile.png](screenshots/05-individual-profile.png) |
+| Movement history | `test_movement_history_timeline` (ordered steps with camera code), [08-individual-profile.png](screenshots/08-individual-profile.png) |
 | Report generation | `test_report_generation_pdf_and_csv`, `test_report_validation`; PDF and CSV downloaded in every end-to-end run |
 | Database persistence | `test_system.py::test_data_persists_across_sessions`; Compose restart of both services with the data still present |
 | API responses and error handling | `test_system.py::test_error_responses_are_json`, `test_security_headers`, `test_settings_patch_validation_and_audit`, `test_people.py::test_validation_messages`, `test_report_validation` |
 | Low-light conditions | `test_low_light_recognition_with_enhancement` (mean brightness 23 → enhanced → matched); 242 low-light-enhanced live matches in the stored distribution |
+| Weapon-class detection | `test_weapons.py` (14), `test_analyze.py::test_photo_check_finds_knife_and_handgun_not_car`, `test_uploaded_video_is_analysed_end_to_end`; offline evaluation in section 13 |
+| Video / photo input | `test_analyze.py` (10); `live_analyze_check.py` (33 checks) and `ux_walkthrough.py` steps 4, 6 and 7 through the real UI |
 | Unknown-person handling | `test_recognition_on_unseen_photos`, `test_unknown_logged_once_after_two_checks`, `test_no_face_does_not_count_as_check`; Unknown recorded in every end-to-end run |
 
 ## 9. Feature status
 
-**Implemented and tested.** Authentication with roles, session expiry, rate limiting, bootstrap admin and no default password. Dashboard with real counts, FPS/latency and the LIVE/DEMO indicator. Camera management for RTSP/HTTP, uploaded video, browser camera and the demo generator: start, stop, reconnect, connection test, masked credentials and the kill switch. YOLOv8 + ByteTrack detection and tracking. InsightFace enrollment with quality checks, duplicate-face prevention and encrypted templates. Recognition with a configurable threshold and Unknown fallback. Low-light enhancement. Sightings, face records and events. Search and trace with filters, pagination, thumbnails and CSV export. Movement history. Reports in PDF and CSV. Human review. Audit log. Retention. Settings. All 11 application routes plus sign-in, including the Guide and password-free demo onboarding; axe-core WCAG A/AA audit shows no violations across 14 views. Migrations on SQLite and PostgreSQL. Docker image. Docker Compose. Native install.
+**Implemented and tested.** Authentication with roles, session expiry, rate limiting, bootstrap admin and no default password. Dashboard with real counts, FPS/latency and the LIVE/DEMO indicator. Camera management for RTSP/HTTP, uploaded video, browser camera and the demo generator: start, stop, reconnect, connection test, masked credentials and the kill switch. YOLOv8 + ByteTrack detection and tracking. InsightFace enrollment with quality checks, duplicate-face prevention and encrypted templates. Recognition with a configurable threshold and Unknown fallback. Low-light enhancement. Sightings, face records and events. Search and trace with filters, pagination, thumbnails and CSV export. Movement history. Reports in PDF and CSV. Human review. Audit log. Retention. Settings. All application routes plus sign-in, including Start here, Analyse video / photo, the Guide and password-free demo onboarding; axe-core WCAG A/AA audit shows no violations across 18 views. Weapon-class detection (model stage, confirmation rule, cooldown, object-only events with evidence, human review, alert bar, Weapon alerts tab, dashboard and report sections, labelled DEMO prop). Video upload and sample analysis with progress and results; instant photo check. Guided three-step face registration. Migrations on SQLite and PostgreSQL. Docker image. Docker Compose. Native install.
 
 **Implemented but not tested.**
 - Local USB webcam source (`webcam`, device index): no camera hardware in the validation host (see item 18).
 - CUDA execution: device selection is unit-tested with mocks (`test_device.py`), but no GPU was available for a real run.
 - The systemd unit and nginx/TLS examples in [DEPLOYMENT.md](DEPLOYMENT.md).
 - The Vite development proxy (`pnpm dev`). Validation used the production build served by FastAPI.
-- Manual accessibility review. The automated axe-core WCAG 2.0/2.1 A and AA audit passes on every page ([a11y_audit_demo_access.txt](evidence/a11y_audit_demo_access.txt)), but automated rules cover only part of WCAG. No screen-reader session or full keyboard-only walkthrough was recorded.
+- Weapon-class detection on real CCTV footage: it was measured on close-up photographs and the bundled clip only (section 13).
+- Manual accessibility review. The automated axe-core WCAG 2.0/2.1 A and AA audit passes on every page ([a11y_audit_2026-11-27.txt](evidence/a11y_audit_2026-11-27.txt)), but automated rules cover only part of WCAG. No screen-reader session or full keyboard-only walkthrough was recorded.
 
 **Partially implemented.**
 - *Cross-camera identity continuity.* Movement history lists each camera's independent face matches in time order, and the UI states that track IDs are scoped to a camera and session. There is no appearance-based re-identification across cameras, and none is claimed.
@@ -202,7 +211,8 @@ The checklist from the build pack's `docs/ACCEPTANCE_TESTS.md`, with the outcome
 - **CPU throughput.** One 1280×720 stream runs at about 5–10 analysed frames/s (75–230 ms per frame) on 6 vCPU with YOLOv8n plus face analysis. Several simultaneous cameras share the CPU.
 - **Small objects** such as phones and books at a distance are often missed by `yolov8n`. `yolov8s.pt` or larger improves this at higher cost ([MODELS.md](MODELS.md)).
 - **Calibration data is small and synthetic.** The default threshold must be validated on the deployment's own authorized data.
-- **Licences.** Ultralytics YOLOv8 is AGPL-3.0, and the InsightFace pretrained models are for non-commercial research only. Commercial deployments must substitute licensed models.
+- **Weapon-class sensitivity is limited.** At the default settings 35% of photos containing a weapon-class object raised an alert, and none of 103 objects smaller than 1% of the picture was found (section 13). An absent alert proves nothing.
+- **Licences.** Ultralytics YOLOv8 (including the Open Images V7 weapon-class weights) is AGPL-3.0, and the InsightFace pretrained models are for non-commercial research only. Commercial deployments must substitute licensed models.
 - **No multi-factor authentication.** Place RTVIS behind an identity-aware proxy if MFA is required.
 - **Sandbox-only workarounds** (not part of the product): the sandbox exports `APP_ENV=PROD`, so commands set `RTVIS_ENV` explicitly; Compose used the host-network override because the sandbox cannot create bridge networks.
 
@@ -215,6 +225,11 @@ cd backend && RTVIS_ENV=testing .venv/bin/python -m pytest -v -p no:cacheprovide
 cd client && pnpm typecheck && pnpm build
 # against a running instance (default http://127.0.0.1:3000)
 python3 scripts/demo_access_smoke.py
+python3 scripts/ux_walkthrough.py         # beginner path through the real UI, writes screenshots/ux-*.png
+python3 scripts/live_analyze_check.py     # photo checks and the sample weapon video through the API
+python3 scripts/check_color_tokens.py     # no running server needed
+# weapon-model evaluation (downloads Open Images V7 validation photos into the cache first)
+backend/.venv/bin/python scripts/weapon_eval.py fetch --cache data/runtime/weapon_eval
 # optional fictional SYN-A001 / sample video data for real-model integration tests
 RTVIS_ADMIN_PASSWORD=… python3 scripts/setup_sample_env.py --base http://127.0.0.1:3000
 RTVIS_ADMIN_PASSWORD=… python3 scripts/capture_screenshots.py
@@ -229,13 +244,48 @@ scripts/verify_native_install.sh
 scripts/verify_compose.sh        # add COMPOSE_OVERRIDE=scripts/compose.host-network.yml RTVIS_PORT=3200 where bridge networking is unavailable
 ```
 
-## 9. Password-free demo and onboarding verification
+## 12. Password-free demo and onboarding verification
 
 | Requirement | Result | Evidence |
 | --- | --- | --- |
 | Public entry advertises Admin, Operator and Viewer roles without credentials | PASS | `GET /api/auth/demo` returned enabled and all three roles; [demo_access_smoke.txt](evidence/demo_access_smoke.txt) exercises the login-page role card. |
-| Demo sessions are properly role-scoped and account/password administration is blocked | PASS | 13 dedicated backend tests in `test_demo_access.py`, included in the 106-test full run ([pytest_full_demo_access.txt](evidence/pytest_full_demo_access.txt)). |
+| Demo sessions are properly role-scoped and account/password administration is blocked | PASS | 13 dedicated backend tests in `test_demo_access.py`, included in the full run (106 tests at the time: [pytest_full_demo_access.txt](evidence/pytest_full_demo_access.txt); 133 now: [pytest_full_2026-11-27.txt](evidence/pytest_full_2026-11-27.txt)). |
 | Role switcher and demo exit work in the navbar | PASS | Browser smoke switches Viewer → Operator and exits to the login page ([demo_access_smoke.txt](evidence/demo_access_smoke.txt)). |
 | First-open tour is shown per role, dismissible and reopenable; Guide route is present | PASS | Browser smoke confirms the first-open tour for Viewer and Operator; UI smoke and axe audit include `/guide`. The navbar launcher is implemented in `Layout.tsx`. |
 | Demo access defaults off in production unless explicitly enabled; explicit enablement warns | PASS | `test_demo_access.py` covers production defaults and explicit enablement; runtime configuration and warning are in `backend/app/config.py` and startup. |
 | In-app test commands and demo exercise limitations are documented | PASS | Guide page verified in the UI and audited; README and `docs/DEMO_WORKFLOW.md` updated. |
+
+## 13. Weapon-class detection, video/photo input and the guided interface (2026-11-27)
+
+### 13.1 Offline model evaluation
+
+[`scripts/weapon_eval.py`](../scripts/weapon_eval.py) ran each candidate model on Open Images V7 **validation** photographs: 323 images with at least one human-drawn weapon-class box and 600 images with no weapon labelled (300 with people, 300 without; seed 20261126). An *alert* is at least one weapon-class box at or above the threshold; *localised* means it overlaps a ground-truth box with IoU ≥ 0.5. Images without weapon labels are a weaker negative set than verified weapon-free images. Full tables: [weapon_model_eval_640.txt](evidence/weapon_model_eval_640.txt) ([json](evidence/weapon_model_eval_640.json)), [weapon_model_eval_960.txt](evidence/weapon_model_eval_960.txt) ([json](evidence/weapon_model_eval_960.json)).
+
+| Model, size, threshold 0.25, default classes | Photos with a weapon raising an alert | Localised | False alerts (600 photos) | Weapon stage latency, CPU median / p95 |
+| --- | --- | --- | --- | --- |
+| `yolov8n-oiv7`, 640 px | 69/323 (21.4%) | 64/323 (19.8%) | 0/600 | 65.2 / 96.2 ms |
+| **`yolov8s-oiv7`, 640 px (shipped default)** | **114/323 (35.3%)** | **113/323 (35.0%)** | **0/600** | **114.5 / 172.1 ms** |
+| `yolov8s-oiv7`, 960 px | 114/323 (35.3%) | 109/323 (33.7%) | 2/600 | 205.5 / 321.7 ms |
+
+Per class for the shipped default (`yolov8s-oiv7`, 640 px, 0.25; images with an alert): knife 39/59 (66.1%), kitchen knife 14/25 (56.0%), dagger 26/40 (65.0%), sword 4/24 (16.7%), handgun 13/17 (76.5%), rifle 60/86 (69.8%), shotgun 24/39 (61.5%), generic "weapon" 16/135 (11.9%). By object size (ground-truth boxes found): smaller than 1% of the frame 0/103, 1–10% 17/196, larger than 10% 194/396. 960 px doubled the cost without finding more and added false alerts, so 640 px is the default. These are close-up photos: CCTV footage, with smaller and blurrier objects, is expected to do worse. Weapon-class alerts are therefore advisory, and the UI says so wherever they appear.
+
+### 13.2 End-to-end checks
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Photo check: knife photo / handgun photo / car photo | knife 0.85 / handgun found / no weapon-class object | `test_analyze.py::test_photo_check_finds_knife_and_handgun_not_car`, [live_analyze_check.txt](evidence/live_analyze_check.txt) |
+| Photo check: unregistered Person C | face found, not recognised | `test_photo_check_reports_unknown_face`, live check |
+| Sample clip (15 s) through the live pipeline | completed at about 9 frames/s; 2 alerts (knife 0.85, handgun 0.94), `source_mode=live`, no person attached, evidence stored; nothing for the car; the person/object model also reported a cell phone (×2) and a suitcase (×1) in the clip | `test_uploaded_video_is_analysed_end_to_end`, live check, [ux-10-video-results.png](screenshots/ux-10-video-results.png) |
+| DEMO camera prop | labelled DEMO alert (`synthetic=true`, `model_source=demo-script`, no person) | `test_weapons.py::test_demo_camera_raises_labelled_demo_weapon_alert` |
+| Guided registration and recognition | wizard reached the result step through the existing-record (HTTP 409) path; a *different* photo of Person A returned "AI match: Synthetic Person A (SYN-A001), similarity 0.91 vs threshold 0.45" | [ux_walkthrough.txt](evidence/ux_walkthrough.txt) steps 5–6, [ux-08-photo-recognised.png](screenshots/ux-08-photo-recognised.png) |
+| Review | drawer offers *Confirm weapon present* / *False alarm* to operators; viewers read only | walkthrough step 8, `test_weapon_filters_summary_and_review` |
+| Role limits on Analyse | Viewer sees "Admin role needed" with how to switch | walkthrough step 10, [ux-15-viewer-analyze.png](screenshots/ux-15-viewer-analyze.png) |
+
+### 13.3 Defects found and fixed in this round
+
+- **DEMO identity on two tracks at once.** The live DEMO screenshot showed "Demo Person 04" on two simultaneous tracks. The script now never puts one identity on screen twice (it falls back to Unknown). Covered by `test_demo_scene.py`.
+- **Finished video still offered "Stop".** The "completed" status was published from inside the worker thread while it was still alive, so it said `running=true`. Terminal states (`completed`, `error`, `stopped`) now always report `running=false`. The new assertion in `test_uploaded_video_is_analysed_end_to_end` was confirmed to fail with the old code and pass with the fix.
+- **Test-order dependency.** The weapon test fixture recorded a `live` event on the DEMO camera, which broke the "DEMO camera records only demo events" test when run after it. The fixture now uses its own camera.
+- **Undefined colour classes.** Five Tailwind colour shades used by the Guide, tour and sign-in page were not defined in the theme; they are now defined, and `check_color_tokens.py` guards against regressions.
+- **Contrast.** Sample-credit text on the Analyse page failed WCAG AA contrast; fixed (section 2).
+

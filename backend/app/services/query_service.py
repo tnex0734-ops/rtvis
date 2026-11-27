@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from ..models import AuditLog, Camera, DetectionEvent, Person, Sighting
 from ..schemas import TimelineCameraStep
-from .serializers import sighting_out
+from .serializers import event_out, sighting_out
 
 TRACK_SCOPE_NOTICE = (
     "Track IDs are scoped to one camera and one processing session. Movement across cameras is "
@@ -233,8 +233,42 @@ def dashboard_stats(db: Session, hours: int = 24) -> dict[str, Any]:
             .group_by(DetectionEvent.detection_class)
         ).all()
     }
+    weapon_classes = {
+        k: int(v)
+        for k, v in db.execute(
+            select(DetectionEvent.detection_class, func.count(DetectionEvent.id))
+            .where(DetectionEvent.event_type == "weapon_detected", DetectionEvent.event_time >= since)
+            .group_by(DetectionEvent.detection_class)
+        ).all()
+    }
+    weapon_review = {
+        k: int(v)
+        for k, v in db.execute(
+            select(DetectionEvent.human_review_status, func.count(DetectionEvent.id))
+            .where(DetectionEvent.event_type == "weapon_detected", DetectionEvent.event_time >= since)
+            .group_by(DetectionEvent.human_review_status)
+        ).all()
+    }
+    weapon_unreviewed_all = db.scalar(
+        select(func.count(DetectionEvent.id)).where(
+            DetectionEvent.event_type == "weapon_detected", DetectionEvent.human_review_status == "unreviewed"
+        )
+    ) or 0
+    recent_weapon_alerts = (
+        db.execute(
+            select(DetectionEvent)
+            .options(joinedload(DetectionEvent.camera))
+            .where(DetectionEvent.event_type == "weapon_detected")
+            .order_by(DetectionEvent.event_time.desc())
+            .limit(6)
+        )
+        .unique()
+        .scalars()
+        .all()
+    )
     # Hourly activity series.
-    buckets: dict[str, dict[str, int]] = defaultdict(lambda: {"persons": 0, "recognized": 0, "unknown": 0, "objects": 0})
+    empty_bucket = {"persons": 0, "recognized": 0, "unknown": 0, "objects": 0, "weapons": 0}
+    buckets: dict[str, dict[str, int]] = defaultdict(lambda: dict(empty_bucket))
     rows = db.execute(
         select(DetectionEvent.event_time, DetectionEvent.event_type).where(DetectionEvent.event_time >= since)
     ).all()
@@ -249,11 +283,13 @@ def dashboard_stats(db: Session, hours: int = 24) -> dict[str, Any]:
             bucket["unknown"] += 1
         elif event_type == "object_detected":
             bucket["objects"] += 1
+        elif event_type == "weapon_detected":
+            bucket["weapons"] += 1
     series = []
     cursor = since.replace(minute=0, second=0, microsecond=0)
     while cursor <= now:
         key = cursor.isoformat()
-        series.append({"hour": key, **buckets.get(key, {"persons": 0, "recognized": 0, "unknown": 0, "objects": 0})})
+        series.append({"hour": key, **buckets.get(key, empty_bucket)})
         cursor += timedelta(hours=1)
     per_camera = [
         {"camera_id": cid, "camera_code": code, "count": int(count)}
@@ -288,6 +324,14 @@ def dashboard_stats(db: Session, hours: int = 24) -> dict[str, Any]:
             "distinct_people": int(distinct_people),
             "counts": window_counts,
             "object_classes": object_classes,
+            "weapon_classes": weapon_classes,
+            "weapon_review": weapon_review,
+        },
+        "weapon_alerts": {
+            "window": int(sum(weapon_classes.values())),
+            "unreviewed": int(weapon_review.get("unreviewed", 0)),
+            "unreviewed_all_time": int(weapon_unreviewed_all),
+            "recent": [event_out(e) for e in recent_weapon_alerts],
         },
         "series": series,
         "per_camera": per_camera,

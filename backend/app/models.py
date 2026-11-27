@@ -40,6 +40,7 @@ EVENT_TYPES = (
     "object_detected",
     "face_recognized",
     "face_unknown",
+    "weapon_detected",
 )
 
 

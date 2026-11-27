@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from .api import admin, auth, cameras, events, people, reports, ws
+from .api import admin, analyze, auth, cameras, events, people, reports, ws
 from .audit import configure_logging
 from .config import PROJECT_DIR, get_settings
 from .database import SessionLocal
@@ -151,7 +151,7 @@ def create_app() -> FastAPI:
             database = "error"
         return {"status": "ok" if database == "ok" else "degraded", "database": database}
 
-    for module in (auth, people, cameras, events, reports, admin, ws):
+    for module in (auth, people, cameras, analyze, events, reports, admin, ws):
         app.include_router(module.router)
 
     if settings.serve_frontend:

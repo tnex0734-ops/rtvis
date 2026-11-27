@@ -2,6 +2,7 @@ import { Camera, Users } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { RequireRole } from "../components/Layout";
+import { PageHelp } from "../components/PageHelp";
 import { LinkButton, PageHeader, Tabs } from "../components/ui";
 import type { Role } from "../lib/types";
 import { AdminsTab } from "./settings/AdminsTab";
@@ -53,17 +54,27 @@ export default function SettingsPage() {
       <PageHeader
         eyebrow="Admin"
         title="System settings"
-        description="Recognition thresholds, tracking, retention, accounts, audit trail and model status. Registered individuals and cameras are managed on their own pages."
+        description="Recognition thresholds, tracking, retention, accounts, audit trail and model status. People and cameras are managed on their own pages."
         actions={
           <>
             <LinkButton to="/people" icon={<Users className="size-3.5" />}>
-              Individuals
+              People &amp; faces
             </LinkButton>
             <LinkButton to="/cameras" icon={<Camera className="size-3.5" />}>
               Cameras
             </LinkButton>
           </>
         }
+      />
+      <PageHelp
+        id="settings"
+        summary="Use these tabs to tune recognition and weapon-class processing, review retention and model health, and manage accounts and audit information. Changes to processing settings affect subsequent camera work."
+        steps={[
+          { title: "Choose a tab", body: "Processing controls detection, recognition and weapon-class settings; the other tabs cover retention, models, accounts and logs." },
+          { title: "Review the guidance", body: "Descriptions explain what each setting changes and when a value needs care." },
+          { title: "Save carefully", body: "Only administrators can edit settings; other roles see read-only values." },
+        ]}
+        tips={["AI output, including weapon-class alerts, is advisory and requires human verification."]}
       />
       <Tabs
         tabs={visible.map(({ value, label }) => ({ value, label }))}

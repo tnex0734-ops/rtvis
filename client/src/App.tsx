@@ -7,7 +7,9 @@ import { Spinner } from "./components/ui";
 import LoginPage from "./pages/Login";
 import { EventStreamProvider } from "./realtime/EventStream";
 
+const Home = lazy(() => import("./pages/Home"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Analyze = lazy(() => import("./pages/Analyze"));
 const LiveMonitoring = lazy(() => import("./pages/LiveMonitoring"));
 const People = lazy(() => import("./pages/People"));
 const PersonProfile = lazy(() => import("./pages/PersonProfile"));
@@ -62,7 +64,9 @@ export default function App() {
               </Protected>
             }
           >
-            <Route index element={<Page><Dashboard /></Page>} />
+            <Route index element={<Page><Home /></Page>} />
+            <Route path="dashboard" element={<Page><Dashboard /></Page>} />
+            <Route path="analyze" element={<Page><Analyze /></Page>} />
             <Route path="live" element={<Page><LiveMonitoring /></Page>} />
             <Route path="people" element={<Page><People /></Page>} />
             <Route path="people/:id" element={<Page><PersonProfile /></Page>} />

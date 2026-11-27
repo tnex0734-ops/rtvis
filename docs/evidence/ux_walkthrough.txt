@@ -1,0 +1,30 @@
+RTVIS UX walkthrough against http://127.0.0.1:3000 at 2026-11-27 12:15:18 UTC
+      screenshot docs/screenshots/ux-01-welcome-tour.png
+PASS  1 demo Admin session opens with the plain-language welcome tour
+      screenshot docs/screenshots/ux-02-start-here.png
+PASS  2 Start here shows the 5-step explanation and six task cards
+      screenshot docs/screenshots/ux-03-live-demo.png
+PASS  3 'Watch the demo' starts the DEMO camera and opens Live monitoring with the colour legend
+      screenshot docs/screenshots/ux-04-photo-knife.png
+PASS  4 sample knife photo -> '1 possible weapon-class object: Knife (85%).'
+      screenshot docs/screenshots/ux-05-register-step1.png
+      note: expected HTTP 409 (roll number already registered) handled by the wizard
+      SYN-A001 already registered: wizard offered 'Add photos to this person' (409 path)
+      screenshot docs/screenshots/ux-06-register-step2.png
+      screenshot docs/screenshots/ux-07-register-result.png
+PASS  5 guided registration: ['Rejected', 'person-a.jpg']
+      screenshot docs/screenshots/ux-08-photo-recognised.png
+PASS  6 different photo of Person A -> 'AI match: Synthetic Person A (SYN-A001), similarity 0.91 vs threshold 0.45.'
+      screenshot docs/screenshots/ux-09-video-running.png
+      screenshot docs/screenshots/ux-10-video-results.png
+PASS  7 sample weapon video analysed to completion -> 'Weapon-class alerts (2)'
+      screenshot docs/screenshots/ux-11-weapon-review-list.png
+      screenshot docs/screenshots/ux-12-weapon-alert-drawer.png
+PASS  8 Weapon alerts tab lists alerts; drawer offers 'Confirm weapon present' / 'False alarm'
+      screenshot docs/screenshots/ux-13-dashboard.png
+      screenshot docs/screenshots/ux-14-settings-system.png
+PASS  9 dashboard and Settings > System render
+      screenshot docs/screenshots/ux-15-viewer-analyze.png
+PASS 10 Viewer sees 'Admin role needed' with how to switch role, on Analyse
+      cleanup: deleted uploaded sample camera -> HTTP 200
+ALL STEPS PASSED (0 console errors, 0 page errors, 0 HTTP 5xx)

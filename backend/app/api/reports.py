@@ -76,6 +76,7 @@ def create_report(
         "camera_ids": camera_ids,
         "include_objects": payload.include_objects,
         "include_unknown": payload.include_unknown,
+        "include_weapons": payload.include_weapons,
         "source_mode": payload.source_mode,
     }
     title = payload.title or (

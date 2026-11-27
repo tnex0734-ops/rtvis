@@ -1,10 +1,12 @@
-import { Plus, Search, UserRound } from "lucide-react";
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Plus, ScanFace, Search, UserRound } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "../auth/AuthProvider";
 import { AuthorizationBadge, EnrollmentBadge, ModeBadge } from "../components/domain";
+import { PageHelp } from "../components/PageHelp";
 import { formToPayload, PersonForm, personToForm } from "../components/PersonForm";
+import { RegisterFaceWizard } from "../components/RegisterFaceWizard";
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Modal, Mono, PageHeader, Pagination, Select, SkeletonRows, Table, Td, Th } from "../components/ui";
 import { api } from "../lib/api";
 import { fmt } from "../lib/format";
@@ -22,6 +24,17 @@ export default function People() {
   const [kind, setKind] = useState("");
   const [page, setPage] = useState(1);
   const [creating, setCreating] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [wizard, setWizard] = useState(false);
+  useEffect(() => {
+    if (params.get("register") === "1") {
+      if (can("admin")) setWizard(true);
+      else toast.info("Registering a face needs the Admin role. In a demo session, set “Viewing as” to Admin in the top bar.");
+      const next = new URLSearchParams(params);
+      next.delete("register");
+      setParams(next, { replace: true });
+    }
+  }, [params, setParams, can]);
   const term = useDebounced(q, 300);
 
   const departments = useAsync((signal) => api.get<string[]>("/api/people/departments", undefined, signal), []);
@@ -47,15 +60,36 @@ export default function People() {
     <div>
       <PageHeader
         eyebrow="Registry"
-        title="Registered individuals"
-        description="People who may be recognized. Only authorized individuals with notice and consent recorded can be enrolled; everyone else is shown as Unknown."
+        title="People & faces"
+        description="People who may be recognised. Only people who were told about face recognition and agreed (consent recorded) can have a face registered; everyone else is shown as Unknown."
         actions={
           can("admin") && (
-            <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
-              Register individual
-            </Button>
+            <>
+              <Button variant="primary" icon={<ScanFace className="size-4" />} onClick={() => setWizard(true)}>
+                Register a face (guided)
+              </Button>
+              <Button variant="outline" icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
+                Add record only
+              </Button>
+            </>
           )
         }
+      />
+      <PageHelp
+        id="people"
+        summary="This is the list of people the system may recognise. Registering a face takes three steps: details and consent, face photos, then a quality check."
+        steps={[
+          { title: "Press “Register a face (guided)”", body: "Enter name, ID and the consent reference, or use a fictional sample person." },
+          { title: "Add 1–10 face photos", body: "Each photo is quality-checked. Only a numeric face template is kept, never the photo." },
+          { title: "Test it", body: "Check a different photo on Analyse › Photo, or analyse the walkthrough video, and see the person suggested." },
+          { title: "Open a person", body: "Click a row to see their profile, movement history, stored templates and to revoke or delete them." },
+        ]}
+        tips={[
+          "Records marked DEMO are fictional demo data. They have no face templates and are never matched by the real models.",
+          "Revoking a person stops matching immediately; deleting templates removes them permanently.",
+        ]}
+        role="Viewing: everyone · Registering, editing and removing: Admin"
+        links={[{ to: "/analyze?tab=photo", label: "Check a photo" }]}
       />
       <Card>
         <div className="flex flex-wrap items-end gap-3 border-b border-ink-700 p-4">
@@ -102,7 +136,7 @@ export default function People() {
             icon={<UserRound className="size-5" />}
             title={filtered ? "No one matches these filters" : "No individuals registered yet"}
             description={filtered ? "Try a different name, roll number or filter." : "Register an authorized person, record their consent, then enroll face images."}
-            action={!filtered && can("admin") ? <Button variant="primary" onClick={() => setCreating(true)}>Register individual</Button> : undefined}
+            action={!filtered && can("admin") ? <Button variant="primary" onClick={() => setWizard(true)}>Register a face (guided)</Button> : undefined}
           />
         ) : (
           <>
@@ -159,7 +193,8 @@ export default function People() {
         )}
       </Card>
 
-      <Modal open={creating} onClose={() => setCreating(false)} title="Register individual" description="Create the registry record first; face enrollment happens on the profile page." wide>
+      <RegisterFaceWizard open={wizard} onClose={() => setWizard(false)} onRegistered={() => people.reload()} />
+      <Modal open={creating} onClose={() => setCreating(false)} title="Add a record only" description="Creates the registry record without photos. Add face photos later on the profile page, or use the guided registration." wide>
         <PersonForm initial={personToForm()} departments={departments.data ?? []} submitLabel="Register" onSubmit={create} onCancel={() => setCreating(false)} />
       </Modal>
     </div>

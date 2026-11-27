@@ -11,10 +11,10 @@ Source: [`diagrams/architecture.mmd`](diagrams/architecture.mmd) (Mermaid). Rend
 | Layer | Location | Responsibility |
 | --- | --- | --- |
 | SPA | `client/src` | React 19 + TypeScript + Vite + Tailwind v4. Ten routed pages, a typed API client (`lib/api.ts`), a session context (`auth/`), WebSocket hooks (`realtime/`), recharts charts and an accessible component kit. |
-| HTTP API | `backend/app/api/*.py` | Routers for auth, people/enrollment, cameras, events/sightings/trace, reports and administration. Pydantic schemas validate every request; responses use explicit serializers. |
+| HTTP API | `backend/app/api/*.py` | Routers for auth, people/enrollment, cameras, events/sightings/trace, reports, administration and `analyze.py` (uploaded videos and non-stored photo checks). Pydantic schemas validate every request; responses use explicit serializers. |
 | WebSockets | `backend/app/api/ws.py` | `/ws/events` (live event feed), `/ws/cameras/{id}/stream` (annotated frames), `/ws/cameras/{id}/ingest` (browser webcam relay). |
 | Camera runtime | `backend/app/services/camera_manager.py`, `camera_sources.py` | One `CameraWorker` thread per running camera; source adapters for webcam, RTSP/HTTP, uploaded files, browser relay and the synthetic demo source. |
-| Vision | `backend/app/vision/` | `YoloTracker` (Ultralytics YOLOv8 + ByteTrack), `FaceAnalyzer` (InsightFace SCRFD detection + ArcFace embeddings on ONNX Runtime), `FaceMatcher` (cosine similarity against authorized templates), `TrackManager` (track lifecycle and identity), `VisionRegistry` (lazy model loading and template cache), `demo.py` (labelled synthetic source). |
+| Vision | `backend/app/vision/` | `YoloTracker` (Ultralytics YOLOv8 + ByteTrack), `FaceAnalyzer` (InsightFace SCRFD detection + ArcFace embeddings on ONNX Runtime), `FaceMatcher` (cosine similarity against authorized templates), `TrackManager` (track lifecycle and identity), `VisionRegistry` (lazy model loading and template cache), `demo.py` (labelled synthetic source), and the Open Images V7 weapon detector. |
 | Event logging | `backend/app/services/event_service.py` | `TraceLogger` converts tracker events into tracking sessions, sightings, detection events and face-recognition records, stores evidence and publishes to the event bus. |
 | Domain services | `backend/app/services/` | Query/search (`query_service.py`), CSV/PDF reports (`report_service.py`), encrypted evidence and `EventBus` (`evidence.py`), retention purge (`retention.py`), demo seeding (`seed.py`). |
 | Cross-cutting | `security.py`, `audit.py`, `deps.py`, `settings_store.py`, `config.py` | Password hashing, tokens, Fernet encryption, URI masking/log redaction; audit trail; auth dependencies and RBAC; admin-tunable runtime settings; environment configuration. |
@@ -43,14 +43,15 @@ Each running camera owns a daemon thread. It opens its source, runs the models a
 3. **Track lifecycle (`TrackManager`).** A track is *entered* after `min_track_frames` (3) consecutive observations, which suppresses one-frame false positives. It *exits* after `track_ttl_seconds` (5 s) without observations; the grace period absorbs short occlusions and missed detections. A change of class closes the track. Track keys are `<camera_code>:<run_id>:<tracker_id>`, so IDs from different runs never collide.
 4. **Face analysis.** For up to 3 confirmed person tracks per frame, every `frame_skip` frames, and only while the identity cache has expired, the head region of the person box is cropped. If its mean luminance is below `low_light_brightness_threshold` (80), CLAHE + gamma enhancement is applied. InsightFace then detects the face, rejects faces narrower than `face_min_size` (36 px) and computes a 512-d L2-normalised ArcFace embedding.
 5. **Matching (`FaceMatcher`).** Cosine similarity is computed against every active template of an **authorized** person (revoked enrollments and unauthorized people are excluded at load time). A match is accepted only when the best similarity is ≥ `recognition_threshold` (0.45). The identity is attached to the track and cached for `identity_cache_seconds` (20 s). If a person track has had two unknown checks and was never recognized, one `face_unknown` event is logged for it. The score shown in the UI is this cosine similarity: a genuine model output, labelled as such, not a probability.
-6. **Logging (`TraceLogger`).** Tracker events become database rows in one transaction per frame:
+6. **Weapon stage (`WeaponStage`).** Independently of person tracking and face matching, the Open Images V7 YOLOv8s weapon model runs on every `weapon_frame_interval` analysed frame (default 3). `WeaponTracker` confirms candidates after `weapon_min_hits` (default 2), allows a gap of 2 missed frames, expires candidates after 4 s unseen and applies the per-camera, per-family cooldown. Confirmed detections are object-only and never receive a person, sighting or tracking-session link. A model failure disables only this stage.
+7. **Logging (`TraceLogger`).** Tracker events become database rows in one transaction per frame:
    - `tracking_sessions` (one per confirmed track, with entry/exit, frames seen and identity);
    - `sightings` (one per confirmed person track on a camera, i.e. one visit, with first/last seen, exit, duration, best detection and face-match confidence; upgraded from *unknown* to *recognized* when a match arrives);
    - `detection_events` (`track_entered`, `track_exited`, `face_recognized`, `face_unknown`, `object_detected`; repeated `face_recognized` events for the same person within `sighting_dedupe_seconds` only update the sighting);
    - `face_recognition_records` (every face comparison with its similarity, threshold, detector score, face width, brightness and low-light flag).
 
    Evidence crops are JPEG-encoded, Fernet-encrypted and written to `DATA_DIR/evidence` when `store_evidence` is on. Each event is then published to the `EventBus` as `{"type":"event","data":<event>}`.
-7. **Stream.** The annotated frame (boxes, class, confidence, track ID, identity label or *Unknown*) is downscaled to 960 px and JPEG-encoded, then stored as the worker's latest frame with overlay metadata (fps, latency, tracks).
+8. **Stream.** The annotated frame (boxes, class, confidence, track ID, identity label or *Unknown*, and possible weapon-class boxes) is downscaled to 960 px and JPEG-encoded, then stored as the worker's latest frame with overlay metadata (fps, latency, tracks and weapon stage state).
 
 **Kill switch.** `POST /api/cameras/stop-all` stops all workers and sets `processing_enabled=false`, which prevents new starts until `POST /api/cameras/resume-processing`. Both are audited.
 
@@ -64,7 +65,7 @@ Each running camera owns a daemon thread. It opens its source, runs the models a
 
 | Endpoint | Direction | Messages |
 | --- | --- | --- |
-| `/ws/events?ticket=` | server → client | `{"type":"hello","user":…}` on connect; `{"type":"ping"}` every 20 s when idle; `{"type":"event","data":…}` (same shape as `GET /api/events` items) and `{"type":"camera_status","camera_id":…,"data":…}`. The SPA uses them to update the dashboard, the live feed, camera states and toasts. |
+| `/ws/events?ticket=` | server → client | `{"type":"hello","user":…}` on connect; `{"type":"ping"}` every 20 s when idle; `{"type":"event","data":…}`, `{"type":"weapon_alert","data":…}` and `{"type":"camera_status","camera_id":…,"data":…}`. The SPA uses them to update the dashboard, the live feed, weapon alert bar, camera states and toasts. |
 | `/ws/cameras/{id}/stream?ticket=` | server → client | Pairs of a text message `{"type":"frame","seq","camera_id","camera_code","mode","timestamp","width","height","fps","latency_ms","frames_processed","active_tracks","threshold","detections":[…]}` and a binary JPEG (max 960 px wide). When the worker is stopped: `{"type":"status","state":"stopped"}` once per second. When no new frame arrives within 1.5 s: a status snapshot. |
 | `/ws/cameras/{id}/ingest?ticket=` | client → server | Binary JPEG frames from the operator's browser (`getUserMedia` → canvas → JPEG). Operator role required (else `4401`); only for `browser` cameras (else `4404`); frames over 3 MB are dropped. The server replies `{"type":"ack","frames":n,"analysed":m}` every 10 accepted frames (`frames` accepted into the latest-frame buffer, `analysed` actually run through the pipeline; the Live page badge shows sent / received / analysed), and `{"type":"status","state":"stopped"}` if the worker is not running. |
 
@@ -92,7 +93,10 @@ Details and rationale are in [PRIVACY_SECURITY.md](PRIVACY_SECURITY.md).
 | Path | Purpose |
 | --- | --- |
 | `App.tsx` | Router. `/login` is public; all other routes are wrapped in `Protected` and `AppLayout` (sidebar, header with LIVE/DEMO indicator and connection status). Pages are code-split with `React.lazy`. |
-| `pages/` | Dashboard, LiveMonitoring, People, PersonProfile, Sightings, Trace, Reports, Cameras and Settings (tabs: Recognition & processing, Data retention, System & models, Administrators, Audit log, Server logs, My account), plus Login and NotFound. |
+| `pages/` | `Home.tsx` (Start here), `Dashboard.tsx`, `Analyze.tsx` (Analyse video / photo), `LiveMonitoring`, `People`, `PersonProfile`, `Sightings`, `Trace`, `Reports`, `Cameras` and `Settings` (tabs: Recognition & processing, Data retention, System & models, Administrators, Audit log, Server logs, My account), plus `Guide.tsx`, Login and NotFound. |
+| `components/RegisterFaceWizard.tsx` | Three-step guided face registration: details and consent, photo quality checks, and per-photo results/next steps. |
+| `components/PageHelp.tsx` | Closable, remembered “How this page works” help panel used across the main pages. |
+| `components/Layout.tsx` | App shell, navigation, role switcher and `WeaponAlertBar` under the header for unreviewed weapon-class alerts. |
 | `components/LiveViewer.tsx` | Subscribes to the frame stream, renders the JPEG and the overlay metadata, and reconnects with a fresh ticket. |
 | `components/BrowserRelay.tsx` | Captures the operator's webcam, encodes JPEG frames at the processing rate and sends them to the ingest socket. |
 | `realtime/EventStream.tsx` | Shared `/ws/events` connection with backoff reconnection, plus event subscription hooks. |

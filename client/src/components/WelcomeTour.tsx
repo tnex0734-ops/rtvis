@@ -6,45 +6,45 @@ import { Button, Modal } from "./ui";
 
 const TOUR = [
   {
-    title: "What RTVIS does",
-    body: "RTVIS processes authorized live streams or recorded video. YOLOv8 detects people and objects, ByteTrack follows tracks across frames, and InsightFace compares faces only with people who have been enrolled with the required notice and authorization.",
+    title: "Welcome to RTVIS",
+    body: "RTVIS watches camera feeds, or videos you upload, and points out people, objects and possible weapons. It can suggest who someone is, but only for people whose face was registered with their consent. Everything it shows is a suggestion that a person must check.",
     link: "/",
-    linkLabel: "Open the dashboard",
+    linkLabel: "Open Start here",
   },
   {
-    title: "AI output is advisory",
-    body: "An AI match is not a verified identity or a decision. Open each sighting's evidence, inspect it, then mark it human verified or reject it. Low-confidence or unenrolled faces appear as Unknown. Demo-generator history is labelled DEMO and is never model output.",
-    link: "/sightings",
-    linkLabel: "Review sighting history",
+    title: "The quickest way to see it work",
+    body: "On Start here, press “Watch the demo”. A scripted DEMO camera shows people walking past, and about 6 seconds into each loop a DEMO knife/handgun prop appears so you can see a weapon-class alert. Demo data is always badged DEMO and is not model output.",
+    link: "/",
+    linkLabel: "Go to Start here",
   },
   {
-    title: "Monitor cameras",
-    body: "Live monitoring shows active streams, detections, tracks, match confidence and recent events. Operators can start or stop an existing camera; administrators add camera sources or upload sample video. A DEMO source is scripted synthetic output, distinct from real model processing.",
-    link: "/live",
-    linkLabel: "Open live monitoring",
+    title: "Use your own video or photo",
+    body: "Analyse video / photo lets an Admin upload a video (or try a bundled sample). The real models process it with a progress bar and a results summary. Operators can check a single photo instantly; photos are not stored.",
+    link: "/analyze",
+    linkLabel: "Analyse a video or photo",
   },
   {
-    title: "Search, trace and report",
-    body: "Search & trace finds sightings by roll number, name, camera and date. Open a result to view its individual profile and movement history. Reports save a filtered snapshot and can be downloaded as PDF or CSV. Exports are audited.",
-    link: "/trace?mode=roll_number&term=SYN-A001&go=1",
-    linkLabel: "Try searching SYN-A001",
+    title: "Register a face",
+    body: "People & faces › “Register a face (guided)” takes three steps: name and consent, face photos, then a quality check. Fictional sample faces are provided, so you can try it without a real person.",
+    link: "/people?register=1",
+    linkLabel: "Register a face",
   },
   {
-    title: "People and cameras",
-    body: "The people registry contains authorized, enrolled individuals; consent and notice are recorded before face enrollment. Camera management stores source details and uploaded videos. Only administrators can register people, enroll faces, or create and configure cameras.",
-    link: "/people",
-    linkLabel: "Browse the people registry",
+    title: "Review every suggestion",
+    body: "AI suggestions are not facts. Sightings & alerts lists every face match and weapon-class alert with an evidence picture. Mark each one verified or rejected (“Confirm weapon present” / “False alarm”). A red bar at the top appears when weapon-class alerts are waiting.",
+    link: "/sightings?tab=weapons",
+    linkLabel: "Open the review list",
   },
   {
-    title: "Your role and the full guide",
-    body: "Viewer is read-only; Operator can run cameras and review sightings or create reports; Admin can manage cameras, people, system settings and demo data. Demo sessions cannot create, change, delete or reset user accounts. Open the guide for a page-by-page walkthrough, safe demo exercises and test commands.",
+    title: "Search, report and your role",
+    body: "Search & trace follows a registered person across cameras; Reports export PDF or CSV. Viewer is read-only, Operator runs cameras and reviews, and Admin uploads video, registers faces and changes settings. In a demo session, change “Viewing as” in the top bar to try each role. Each page also has a “How this page works” panel.",
     link: "/guide",
-    linkLabel: "Open the complete usage guide",
+    linkLabel: "Open the full guide",
   },
 ] as const;
 
 function tourKey(username: string, role: Role) {
-  return `rtvis.welcome-tour.v1:${username}:${role}`;
+  return `rtvis.welcome-tour.v2:${username}:${role}`;
 }
 
 export function WelcomeTour({ username, role, forceOpen, onForceClose }: { username: string; role: Role; forceOpen: boolean; onForceClose: () => void }) {

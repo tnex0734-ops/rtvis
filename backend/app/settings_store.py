@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from .config import get_settings
 from .models import SystemSetting
+from .vision.weapons import ALL_WEAPON_CLASSES, DEFAULT_WEAPON_CLASSES, canonical, catalogue_payload
 
 DEFAULT_OBJECT_CLASSES = [
     "person",
@@ -60,6 +61,16 @@ class SettingSpec:
             if "person" not in cleaned:
                 cleaned.insert(0, "person")
             return cleaned[:40]
+        if self.kind == "weapon_list":
+            if not isinstance(value, list) or not all(isinstance(v, str) and v.strip() for v in value):
+                raise ValueError(f"{self.label} must be a list of weapon class names.")
+            cleaned = list(dict.fromkeys(canonical(v) for v in value))
+            unknown = [v for v in cleaned if v not in ALL_WEAPON_CLASSES]
+            if unknown:
+                raise ValueError(f"{self.label}: unsupported class {', '.join(unknown)}.")
+            if not cleaned:
+                raise ValueError(f"{self.label} needs at least one class. Turn the feature off instead.")
+            return [key for key in ALL_WEAPON_CLASSES if key in cleaned]  # catalogue order
         raise ValueError(f"Unsupported setting type for {self.key}.")
 
 
@@ -181,6 +192,62 @@ def _specs() -> dict[str, SettingSpec]:
             lambda: True,
         ),
         SettingSpec(
+            "weapon_detection_enabled",
+            "Weapon-class detection",
+            "Look for weapon-class objects (knives, firearms and similar) in live camera frames and raise "
+            "an alert for human review. Alerts are advisory: the model misses many objects, especially "
+            "small or partly hidden ones, and can mistake everyday items for weapons.",
+            "bool",
+            lambda: env.enable_weapon_detection,
+        ),
+        SettingSpec(
+            "weapon_confidence",
+            "Weapon detection confidence",
+            "Minimum model confidence for a weapon-class box. Lower values find more objects and raise "
+            "more false alarms. The 0.25 default was chosen from the measured evaluation in docs/MODELS.md.",
+            "float",
+            lambda: env.weapon_confidence,
+            0.05,
+            0.95,
+        ),
+        SettingSpec(
+            "weapon_classes",
+            "Weapon classes that raise alerts",
+            "Weapon-class objects that raise alerts. Tools and sports equipment (baseball bat, scissors, "
+            "hammer, chainsaw, bow and arrow) are off by default because they are common in normal use.",
+            "weapon_list",
+            lambda: list(DEFAULT_WEAPON_CLASSES),
+        ),
+        SettingSpec(
+            "weapon_frame_interval",
+            "Weapon analysis interval (frames)",
+            "Run the weapon model on every Nth processed frame per camera to limit CPU load.",
+            "int",
+            lambda: 3,
+            1,
+            30,
+        ),
+        SettingSpec(
+            "weapon_min_hits",
+            "Detections before an alert",
+            "The same object must be detected in this many analysed frames (at most two misses in "
+            "between) before an alert is raised. Higher values reduce one-frame false alarms.",
+            "int",
+            lambda: 2,
+            1,
+            10,
+        ),
+        SettingSpec(
+            "weapon_alert_cooldown_seconds",
+            "Weapon alert cooldown (s)",
+            "After an alert, further alerts of the same kind (bladed, firearm, ...) on the same camera are "
+            "suppressed for this long. Boxes are still shown on the live view.",
+            "float",
+            lambda: 30.0,
+            0,
+            3600,
+        ),
+        SettingSpec(
             "retention_days",
             "Retention period (days)",
             "Events, sightings, recognition records, evidence and reports older than this are deleted.",
@@ -281,6 +348,7 @@ def describe(values: dict[str, Any]) -> list[dict[str, Any]]:
             "value": values.get(key),
             "minimum": spec.minimum,
             "maximum": spec.maximum,
+            **({"options": catalogue_payload()} if spec.kind == "weapon_list" else {}),
         }
         for key, spec in SPECS.items()
     ]

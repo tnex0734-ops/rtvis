@@ -6,10 +6,11 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Too
 import { axisProps, BarList, CHART, ChartTooltip } from "../components/charts";
 import { CameraStateBadge, EventTypeBadge, IdentityBadge, ModeBadge, ReviewBadge } from "../components/domain";
 import { useSystem } from "../components/Layout";
+import { PageHelp } from "../components/PageHelp";
 import { EventDrawer, SightingDrawer } from "../components/RecordDrawers";
 import { Badge, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, Select, Skeleton, Stat } from "../components/ui";
 import { api } from "../lib/api";
-import { className, fmt, PRIORITY_CLASSES } from "../lib/format";
+import { className, fmt, PRIORITY_CLASSES, WEAPON_REVIEW_LABELS } from "../lib/format";
 import { useAsync } from "../lib/hooks";
 import type { Dashboard as DashboardData, EventCounts } from "../lib/types";
 import { useBusMessages, useEventStream } from "../realtime/EventStream";
@@ -127,6 +128,8 @@ export default function Dashboard() {
   const d = state.data;
   const liveTotal = d ? sumCounts(d.window.counts.live) : 0;
   const demoTotal = d ? sumCounts(d.window.counts.demo) : 0;
+  const weaponWindow = d?.weapon_alerts?.window ?? d?.window.counts.all.weapon_detected ?? 0;
+  const weaponUnreviewed = d?.weapon_alerts?.unreviewed_all_time ?? 0;
   const objects = d
     ? Object.entries(d.window.object_classes)
         .sort((a, b) => {
@@ -143,7 +146,7 @@ export default function Dashboard() {
       <PageHeader
         eyebrow="Overview"
         title="Operations dashboard"
-        description="Registered individuals, camera activity and recent sightings. AI matches are advisory until a person verifies them."
+        description="Registered people, camera activity and recent sightings. AI matches are advisory until a person verifies them."
         actions={
           <Select aria-label="Time window" value={hours} onChange={(e) => setHours(Number(e.target.value))} className="w-44">
             {WINDOWS.map((w) => (
@@ -154,6 +157,17 @@ export default function Dashboard() {
           </Select>
         }
       />
+      <PageHelp
+        id="dashboard"
+        summary="Use this page to see camera activity, person sightings, object detections and weapon-class alerts for the selected time window. AI output is advisory: a human must verify records before any action."
+        steps={[
+          { title: "Choose a window", body: "Change the time range to compare recent activity." },
+          { title: "Check the counters", body: "The cards show totals for cameras, detections, sightings and weapon-class alerts." },
+          { title: "Open a record", body: "Select a sighting or use the weapon-alert link to review object records." },
+        ]}
+        tips={["DEMO rows are synthetic and stay labelled DEMO; they are not model output.", "Weapon-class alerts describe objects in frames and are never linked to a person."]}
+        links={[{ to: "/sightings?tab=weapons", label: "Review weapon-class alerts" }]}
+      />
 
       {state.error && !d ? (
         <Card>
@@ -161,10 +175,10 @@ export default function Dashboard() {
         </Card>
       ) : (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
             {d ? (
               <>
-                <Stat label="Registered individuals" value={fmt.int(d.people.total)} hint={`${d.people.authorized} authorized for recognition`} icon={<Users className="size-4" />} />
+                <Stat label="Registered people" value={fmt.int(d.people.total)} hint={`${d.people.authorized} authorized for recognition`} icon={<Users className="size-4" />} />
                 <Stat
                   label="Active cameras"
                   value={`${status?.running_cameras.length ?? 0}`}
@@ -174,9 +188,18 @@ export default function Dashboard() {
                 />
                 <Stat label="Total detection events" value={fmt.int(d.events_total)} hint={`${fmt.int(liveTotal + demoTotal)} in the selected window`} icon={<Activity className="size-4" />} />
                 <Stat label="Sightings in window" value={fmt.int(d.window.sightings)} hint={`${d.window.distinct_people} distinct enrolled people`} icon={<ScanFace className="size-4" />} />
+                <Link to="/sightings?tab=weapons" className="block rounded-lg transition-colors hover:border-warn-500/50">
+                  <Stat
+                    label="Weapon-class alerts"
+                    value={fmt.int(weaponWindow)}
+                    tone={weaponUnreviewed > 0 ? "fault" : "default"}
+                    hint={`${fmt.int(weaponUnreviewed)} not reviewed all-time`}
+                    icon={<Activity className="size-4" />}
+                  />
+                </Link>
               </>
             ) : (
-              Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[112px]" />)
+              Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[112px]" />)
             )}
           </div>
 
@@ -209,6 +232,10 @@ export default function Dashboard() {
                           <stop offset="0%" stopColor={CHART.signal} stopOpacity={0.35} />
                           <stop offset="100%" stopColor={CHART.signal} stopOpacity={0} />
                         </linearGradient>
+                        <linearGradient id="gWeapons" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={CHART.warn} stopOpacity={0.3} />
+                          <stop offset="100%" stopColor={CHART.warn} stopOpacity={0} />
+                        </linearGradient>
                       </defs>
                       <CartesianGrid stroke={CHART.grid} vertical={false} />
                       <XAxis dataKey="hour" {...axisProps} tickFormatter={(v: string) => new Date(v).toLocaleTimeString([], { hour: "2-digit" })} minTickGap={28} />
@@ -218,6 +245,7 @@ export default function Dashboard() {
                       <Area type="monotone" dataKey="recognized" name="AI matches" stroke={CHART.signal} fill="url(#gRecognized)" strokeWidth={2} />
                       <Area type="monotone" dataKey="unknown" name="Unknown faces" stroke={CHART.warn} fill="transparent" strokeWidth={1.5} />
                       <Area type="monotone" dataKey="objects" name="Objects" stroke={CHART.info} fill="transparent" strokeWidth={1.5} strokeDasharray="4 3" />
+                      <Area type="monotone" dataKey="weapons" name="Weapon-class alerts" stroke={CHART.fault} fill="url(#gWeapons)" strokeWidth={1.8} />
                     </AreaChart>
                   </ResponsiveContainer>
                 ) : (
@@ -255,6 +283,35 @@ export default function Dashboard() {
             </Card>
             <LiveRail onSelect={setEventId} />
           </div>
+
+          <Card>
+            <CardHeader title="Recent weapon-class alerts" subtitle="Objects reported by the AI model; open the review queue to verify them" actions={<Link to="/sightings?tab=weapons" className="text-[12.5px] text-signal-300 hover:underline">Review all</Link>} />
+            {d ? (
+              d.weapon_alerts?.recent.length ? (
+                <ul className="divide-y divide-ink-800">
+                  {d.weapon_alerts.recent.slice(0, 5).map((event) => (
+                    <li key={event.id}>
+                      <Link to="/sightings?tab=weapons" className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 transition-colors duration-150 hover:bg-ink-850">
+                        <span className="tabular w-36 font-mono text-[12px] text-ink-300">{fmt.dateTime(event.event_time)}</span>
+                        <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-ink-50">{className(event.detection_class)}</span>
+                        <span className="text-[12.5px] text-ink-400">{event.camera?.camera_code ?? "Unknown camera"}</span>
+                        <Badge tone={event.human_review_status === "verified" ? "signal" : event.human_review_status === "rejected" ? "fault" : "muted"}>
+                          {WEAPON_REVIEW_LABELS[event.human_review_status] ?? event.human_review_status}
+                        </Badge>
+                        <ModeBadge mode={event.source_mode} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState title="No weapon-class alerts" description="Alerts will appear here when enabled camera workers report selected objects." />
+              )
+            ) : (
+              <div className="space-y-2 p-5">
+                {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-10" />)}
+              </div>
+            )}
+          </Card>
 
           <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
             <Card>

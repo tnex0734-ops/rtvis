@@ -25,7 +25,7 @@ os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 from fastapi.routing import APIRoute, APIWebSocketRoute  # noqa: E402
 
 from app import deps  # noqa: E402
-from app.api import admin, auth, cameras, events, people, reports, ws  # noqa: E402
+from app.api import admin, analyze, auth, cameras, events, people, reports, ws  # noqa: E402
 from app.main import app  # noqa: E402
 
 # Role guards are closures created by deps.require_role(); match them by identity.
@@ -50,7 +50,7 @@ def _role(dependant) -> str:
 def _routes():
     """Top-level app routes plus every router module (FastAPI may include routers lazily)."""
     yield from app.routes
-    for module in (auth, people, cameras, events, reports, admin, ws):
+    for module in (auth, people, cameras, events, reports, admin, analyze, ws):
         yield from module.router.routes
 
 

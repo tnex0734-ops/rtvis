@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session, joinedload
 from ..database import SessionLocal, utcnow
 from ..models import Camera, DetectionEvent, FaceRecognitionRecord, Sighting, TrackingSession
 from ..vision.tracker import TrackEvent, TrackState
-from .evidence import BUS, save_evidence
+from ..vision.weapons import ADVISORY, WeaponAlert, family_of, label_of
+from .evidence import BUS, save_context_evidence, save_evidence
 from .serializers import event_out, json_dump
 
 log = logging.getLogger("rtvis.events")
@@ -68,6 +69,88 @@ class TraceLogger:
                 )
                 for row in sorted(rows, key=lambda r: r.event_time):
                     BUS.publish({"type": "event", "data": json_dump(event_out(row))})
+        return created
+
+    def handle_weapons(
+        self,
+        alerts: list[WeaponAlert],
+        frame: np.ndarray | None,
+        settings: dict,
+        *,
+        model_name: str,
+        model_source: str,
+    ) -> list[str]:
+        """Persist confirmed weapon-class alerts as ``weapon_detected`` events.
+
+        The record describes an object in a frame. It carries no person, sighting or tracking
+        session on purpose: the system does not infer who, if anyone, holds the object.
+        """
+        if not alerts:
+            return []
+        store_evidence = bool(settings.get("store_evidence", True))
+        created: list[str] = []
+        with SessionLocal() as db:
+            for alert in alerts:
+                candidate = alert.candidate
+                try:
+                    evidence, relative = (None, None)
+                    if store_evidence and frame is not None:
+                        evidence, relative = save_context_evidence(frame, alert.bbox)
+                    height, width = frame.shape[:2] if frame is not None else (None, None)
+                    metadata = {
+                        "label": label_of(candidate.class_name),
+                        "family": family_of(candidate.class_name),
+                        "model": model_name,
+                        "model_source": model_source,
+                        "confidence_threshold": float(settings.get("weapon_confidence", 0.25)),
+                        "hits": alert.extra.get("hits"),
+                        "min_hits": int(settings.get("weapon_min_hits", 2)),
+                        "seconds_to_confirm": alert.extra.get("seconds_to_confirm"),
+                        "first_seen": alert.extra.get("first_seen"),
+                        "frame_size": [width, height] if width else None,
+                        "evidence_box": relative,
+                        "advisory": ADVISORY,
+                    }
+                    if self.source_mode == "demo":
+                        metadata["synthetic"] = True
+                        metadata["note"] = "DEMO DATA: scripted prop in synthetic footage, not model output."
+                    event = DetectionEvent(
+                        camera_id=self.camera_id,
+                        event_time=alert.time,
+                        event_type="weapon_detected",
+                        track_id=candidate.key,
+                        detection_class=candidate.class_name,
+                        detection_confidence=round(alert.confidence, 4),
+                        bbox_json=_bbox_json(alert.bbox),
+                        source_mode=self.source_mode,
+                        thumbnail_path=evidence,
+                        metadata_json=json.dumps(metadata),
+                    )
+                    db.add(event)
+                    db.flush()
+                    created.append(event.id)
+                except Exception:
+                    db.rollback()
+                    log.exception("Failed to persist weapon alert %s", candidate.key)
+            db.commit()
+            if created:
+                rows = (
+                    db.query(DetectionEvent)
+                    .options(joinedload(DetectionEvent.camera))
+                    .filter(DetectionEvent.id.in_(created))
+                    .all()
+                )
+                for row in sorted(rows, key=lambda r: r.event_time):
+                    payload = json_dump(event_out(row))
+                    BUS.publish({"type": "event", "data": payload})
+                    BUS.publish({"type": "weapon_alert", "data": payload})
+        if created:
+            log.warning(
+                "Weapon-class alert on %s (%s): %s - needs human review",
+                self.camera_code,
+                self.source_mode,
+                ", ".join(sorted({a.candidate.class_name for a in alerts})),
+            )
         return created
 
     def heartbeat(self, tracks: list[TrackState], force: bool = False) -> None:
