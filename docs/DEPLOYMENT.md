@@ -21,7 +21,7 @@ docker logs rtvis 2>&1 | grep -A4 "first start"           # one-time admin passw
 curl -s localhost:3000/api/health                         # {"status":"ok","database":"ok"}
 ```
 
-The image runs as uid 10001 under `tini` and defines a `HEALTHCHECK` on `/api/health`. The entrypoint applies migrations, bootstraps the first admin and starts a single Uvicorn worker with `--proxy-headers`.
+The image runs as uid 10001 under `tini` and defines a `HEALTHCHECK` on `/api/health`. The entrypoint checks the configuration (`app.cli check-config`, see [section 11](#11-hosted-platform-with-a-managed-mysql-or-tidb-database)), applies migrations, bootstraps the first admin and starts a single Uvicorn worker with `--proxy-headers`.
 
 | Build arg | Default | Effect |
 | --- | --- | --- |
@@ -232,6 +232,8 @@ Some platforms (including the Manus hosting used for the published demo) run the
 | Running cameras | Camera workers are threads in the single process. When the instance sleeps or restarts, cameras stop; start them again (the browser camera on *Use my camera* stops when you leave the page anyway). |
 | Demo access | Off in production by default (`DEMO_ACCESS` unset). Enable it only on an isolated demo instance. |
 | Development shells | The platform also injects the production `DATABASE_URL` into development sandboxes. Outside `RTVIS_ENV=production` an external `DATABASE_URL` is therefore **ignored** (local SQLite is used, with a logged warning) unless `ALLOW_EXTERNAL_DATABASE=true`. Tests, scripts and the dev server cannot write to the production database by accident. |
+
+**Start-up check.** The container runs `python -m app.cli check-config` before anything else and prints one line, for example `RTVIS configuration: env=production; database=MySQL/TiDB server (TLS verified); keys=master-key; admin password=from RTVIS_ADMIN_PASSWORD`. Secret values, their lengths and database host names are never printed. When RTVIS cannot start (for example `RTVIS_MASTER_KEY` shorter than 32 characters, or no keys with an external database) it prints `RTVIS cannot start: <reason>` and exits with code 78 before migrations run. In production on a SQLite file inside the container it warns that the data is lost on restart. **When a deployment fails, look for these lines first**: hosting log viewers often truncate a Python traceback and hide its last line, which holds the reason. If the application itself fails later in start-up, it logs `RTVIS cannot start: ...` before the traceback. The image sets no `DATABASE_URL`, so the value supplied by the host is always used; without one RTVIS uses `/app/backend/data/rtvis.db`.
 
 To test the persistence layer against a real MySQL/TiDB server without touching existing data, `scripts/run_against_mysql.py` creates a throwaway schema (`rtvis_ci_<random>`), points the given command at it and drops it afterwards:
 

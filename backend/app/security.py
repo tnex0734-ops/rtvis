@@ -129,7 +129,10 @@ def derive_key(master_key: str, purpose: str, length: int = 32) -> bytes:
     protected secret can safely replace SECRET_KEY and DATA_ENCRYPTION_KEY.
     """
     if len(master_key) < MASTER_KEY_MIN_LENGTH:
-        raise ConfigurationError(f"RTVIS_MASTER_KEY must contain at least {MASTER_KEY_MIN_LENGTH} characters.")
+        raise ConfigurationError(
+            f"RTVIS_MASTER_KEY must contain at least {MASTER_KEY_MIN_LENGTH} characters; the configured value "
+            "is shorter. Replace it with a longer random value (for example a passphrase of several words)."
+        )
     return HKDF(
         algorithm=hashes.SHA256(),
         length=length,

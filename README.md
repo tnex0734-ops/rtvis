@@ -4,7 +4,7 @@ RTVIS is a self-hosted campus/site monitoring system that runs **real computer-v
 
 The application is a React + TypeScript single-page app served by a FastAPI backend (REST + WebSockets), backed by SQLite, PostgreSQL or MySQL/TiDB through SQLAlchemy and Alembic.
 
-> **Status:** working software, validated end-to-end on CPU. The automated suite (175 tests) runs the real YOLOv8/ByteTrack/InsightFace models against bundled sample videos. The Docker image has been exercised against SQLite and PostgreSQL 16, and the 81 database-sensitive tests (write path, cameras, uploads, persistence, weapons and the real-model pipeline) also pass against TiDB Cloud Serverless (MySQL-compatible), the database used by the hosted deployment. Measured results and the feature status table (implemented & tested / not tested / partial / blocked) are in [`docs/TEST_RESULTS.md`](docs/TEST_RESULTS.md).
+> **Status:** working software, validated end-to-end on CPU. The automated suite (182 tests) runs the real YOLOv8/ByteTrack/InsightFace models against bundled sample videos. The Docker image has been exercised against SQLite and PostgreSQL 16, and the 81 database-sensitive tests (write path, cameras, uploads, persistence, weapons and the real-model pipeline) also pass against TiDB Cloud Serverless (MySQL-compatible), the database used by the hosted deployment. Measured results and the feature status table (implemented & tested / not tested / partial / blocked) are in [`docs/TEST_RESULTS.md`](docs/TEST_RESULTS.md).
 
 ![Start here page with the seven main tasks](docs/screenshots/ux-02-start-here.png)
 

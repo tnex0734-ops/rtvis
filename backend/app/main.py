@@ -71,7 +71,12 @@ def _preload_models() -> None:
 async def lifespan(_: FastAPI):
     settings = get_settings()
     configure_logging(settings.log_level)
-    _bootstrap()
+    try:
+        _bootstrap()
+    except Exception as exc:
+        # One short line before uvicorn's (long, often truncated) lifespan traceback.
+        log.critical("RTVIS cannot start: %s", redact_text(f"{type(exc).__name__}: {exc}"))
+        raise
     BUS.bind_loop(asyncio.get_running_loop())
     scheduler = RetentionScheduler()
     scheduler.start()

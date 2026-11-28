@@ -42,6 +42,9 @@ RUN pip install --force-reinstall --no-deps "opencv-python-headless>=4.9" \
 FROM python:3.12-slim-bookworm AS runtime
 ARG DOWNLOAD_MODELS=true
 ARG YOLO_WEIGHTS=yolov8n.pt
+# DATABASE_URL is deliberately not set here: the host (or docker run -e / compose) supplies it at
+# runtime, and an image default could shadow it. Without it RTVIS uses the SQLite file
+# /app/backend/data/rtvis.db inside DATA_DIR. 'check-config' prints which database is in use.
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -52,7 +55,6 @@ ENV PATH=/opt/venv/bin:$PATH \
     ALLOW_GENERATED_KEYS=true \
     DATA_DIR=/app/backend/data \
     MODEL_DIR=/app/backend/models \
-    DATABASE_URL=sqlite:////app/backend/data/rtvis.db \
     YOLO_MODEL_PATH=/app/backend/models/${YOLO_WEIGHTS} \
     WEAPON_MODEL_PATH=/app/backend/models/yolov8s-oiv7.pt \
     SERVE_FRONTEND=true \

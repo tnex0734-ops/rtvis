@@ -2,6 +2,7 @@
 
 Usage (from the ``backend`` directory, inside the virtualenv)::
 
+    python -m app.cli check-config         # validate keys/database settings; exit 78 if RTVIS cannot start
     python -m app.cli migrate
     python -m app.cli create-admin --username admin [--role admin|operator|viewer] [--password ...]
     python -m app.cli bootstrap-admin      # first start only: creates 'admin' if no administrator exists
@@ -42,6 +43,77 @@ def cmd_migrate(_: argparse.Namespace) -> int:
     upgrade_database()
     print("Database migrated to head.")
     return 0
+
+
+EX_CONFIG = 78  # sysexits.h: configuration error
+
+
+def cmd_check_config(args: argparse.Namespace) -> int:
+    """Validate the start-up configuration before anything else runs (container entrypoint).
+
+    Prints one summary line (``RTVIS configuration: ...``) and, for each problem, a single
+    ``RTVIS cannot start: ...`` line on stderr, then exits with code 78. Hosting platforms often
+    truncate long start-up logs; a lifespan traceback can hide its own message, this cannot.
+    Secret values and their lengths are never printed; database host names are not printed.
+    """
+    from .database import mysql_tls_enabled
+    from .security import ConfigurationError, get_fernet, get_secret_key, key_source, validate_password_strength
+
+    settings = get_settings()
+    problems: list[str] = []
+    warnings: list[str] = []
+
+    try:
+        dialect = settings.database_dialect
+        if settings.uses_local_sqlite:
+            database = "SQLite file in DATA_DIR"
+        elif dialect == "sqlite":
+            database = "SQLite (outside DATA_DIR)"
+        elif dialect == "mysql":
+            tls = "TLS verified" if mysql_tls_enabled(settings.resolved_database_url) else "TLS off"
+            database = f"MySQL/TiDB server ({tls})"
+        else:
+            database = f"{dialect} server"
+    except Exception as exc:  # malformed DATABASE_URL
+        database = "invalid"
+        problems.append(f"DATABASE_URL could not be read ({type(exc).__name__}). Check its format.")
+
+    try:
+        get_secret_key()
+        get_fernet()
+    except ConfigurationError as exc:
+        problems.append(str(exc))
+
+    if settings.bootstrap_admin_password:
+        admin = "from RTVIS_ADMIN_PASSWORD"
+        try:
+            validate_password_strength(settings.bootstrap_admin_password)
+        except ValueError as exc:
+            message = f"RTVIS_ADMIN_PASSWORD is not accepted: {exc} Sign-in with it will not work until it is replaced."
+            (problems if args.strict else warnings).append(message)
+    else:
+        admin = "not configured"
+
+    if settings.is_production and settings.uses_local_sqlite:
+        warnings.append(
+            "data is kept in a SQLite file on the container disk. On hosts with temporary container "
+            "storage it is lost on every restart or redeploy; set DATABASE_URL to a MySQL/TiDB or "
+            "PostgreSQL database (docs/DEPLOYMENT.md, section 11)."
+        )
+
+    try:
+        keys = key_source()
+    except Exception:  # pragma: no cover - defensive, key_source only reads settings
+        keys = "unknown"
+    print(
+        f"RTVIS configuration: env={settings.app_env}; database={database}; keys={keys}; admin password={admin}",
+        flush=True,
+    )
+    for warning in warnings:
+        print(f"RTVIS warning: {warning}", file=sys.stderr, flush=True)
+    for problem in problems:
+        print(f"RTVIS cannot start: {problem}", file=sys.stderr, flush=True)
+    return EX_CONFIG if problems else 0
 
 
 def cmd_create_admin(args: argparse.Namespace) -> int:
@@ -353,6 +425,10 @@ def cmd_retention(_: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description="RTVIS administration commands")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("check-config", help="Validate keys and database settings (exit 78 when RTVIS cannot start)")
+    p.add_argument("--strict", action="store_true", help="also fail when RTVIS_ADMIN_PASSWORD is rejected")
+    p.set_defaults(func=cmd_check_config)
 
     sub.add_parser("migrate", help="Apply database migrations").set_defaults(func=cmd_migrate)
 

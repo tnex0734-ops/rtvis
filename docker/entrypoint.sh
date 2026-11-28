@@ -1,13 +1,17 @@
 #!/bin/sh
 # RTVIS container entrypoint.
-#  1. apply database migrations (idempotent)
-#  2. create the first administrator if none exists (idempotent; see app.cli bootstrap-admin)
-#  3. optionally seed clearly labelled DEMO records (SEED_DEMO=true and DEMO_MODE=true)
-#  4. run a single uvicorn worker on $PORT (camera workers live in-process, so one
+#  1. validate keys and database settings; one clear "RTVIS cannot start: ..." line and exit 78
+#     instead of a long traceback that log viewers may truncate (app.cli check-config)
+#  2. apply database migrations (idempotent)
+#  3. create the first administrator if none exists (idempotent; see app.cli bootstrap-admin)
+#  4. optionally seed clearly labelled DEMO records (SEED_DEMO=true and DEMO_MODE=true)
+#  5. run a single uvicorn worker on $PORT (camera workers live in-process, so one
 #     process per deployment; scale vertically or split cameras across deployments)
 set -eu
 
 cd /app/backend
+
+python -m app.cli check-config
 
 python -m app.cli migrate
 

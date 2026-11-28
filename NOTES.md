@@ -389,3 +389,34 @@ PROGRESS (session 4, 19:21):
 - ARCHITECTURE step 7 (async ordered writer, write lock, retries, evidence in DB), 13 tables; TEST_RESULTS sections 1/2/3/9/11 + new 14.
 - README status: 175 tests, 81 DB-sensitive tests on TiDB. NOTES: DB hostname redacted.
 - User filled RTVIS_ADMIN_PASSWORD + RTVIS_MASTER_KEY via secrets card. Next: e2e + ux rerun on final code, commit, push, verify prod.
+
+### 2026-11-28 23:20 IST - deployment of 868e332 failed at start-up (investigation)
+- Pushed 868e332 (eaa8de2..868e332) 22:35 IST; platform rollout 17:12 UTC: "Database migrated to head." ->
+  "Administrator 'admin' is set up with the configured password" -> uvicorn "Waiting for application startup"
+  -> lifespan traceback within ~1 s. The report is newest-first and truncated; FastAPI's nested
+  merged_lifespan frames (one per include_router) filled it, so the exception message itself was cut off.
+- manus-webdev-logs: "cloudrun service not found"; webdev.config GET logs: owner_unavailable. No more logs.
+- Reproduced production start-up (RTVIS_ENV=production, random keys) against a throwaway TiDB schema
+  (/tmp/repro_prod.sh via run_against_mysql.py) and against SQLite: both start fine. A master key shorter
+  than 32 chars fails immediately with ConfigurationError "RTVIS_MASTER_KEY must contain at least 32
+  characters." (consistent with the ~1 s failure; get_secret_key() is the first lifespan step and the CLI
+  steps migrate/bootstrap-admin never touch the keys).
+- Production TiDB schema (the managed DSN) still has 0 tables -> the published container did NOT migrate it;
+  it likely ran on the image default DATABASE_URL=sqlite:////app/backend/data/rtvis.db (platform docs say dev
+  and published share the same DB). Unconfirmed: whether DATABASE_URL reaches the published container.
+- Plan: `python -m app.cli check-config` first in docker/entrypoint.sh (one-line summary: env, database
+  dialect, key source; clear "RTVIS cannot start: ..." and exit 78; never prints values); concise critical
+  log line in lifespan; redeploy to get a definitive answer; then ask for a >=32-char key only if reported.
+
+### 2026-11-28 23:30 IST - root cause found; start-up check added
+- Root cause: the `RTVIS_MASTER_KEY` secret entered by the user is shorter than the required 32 characters
+  (checked as a boolean only; value and length never printed). derive_key() raised ConfigurationError at
+  the first lifespan step, ~1 s after uvicorn started. RTVIS_ADMIN_PASSWORD passes the password policy.
+- Replacing the key is safe: the published app never got past key derivation, the managed database has
+  0 tables (nothing encrypted), and the earlier container disk is gone.
+- Added `python -m app.cli check-config` (first entrypoint step, exit 78, one-line reasons, no values,
+  lengths or host names), a one-line `RTVIS cannot start:` critical log in the lifespan, a clearer
+  master-key message, tests/test_check_config.py (7 tests). Full suite 182 passed (179.83 s).
+- Dockerfile no longer sets `DATABASE_URL` (could shadow the host-injected DSN; the default resolves
+  to the same /app/backend/data/rtvis.db). The check-config line in the next deploy log shows the database.
+- Next: user replaces RTVIS_MASTER_KEY via the secure card (>= 32 chars), then push -> auto-publish.

@@ -14,6 +14,8 @@ In the UI, **Settings → System & models** shows the model state, inference dev
 
 | Symptom | Cause and fix |
 | --- | --- |
+| A deployment fails at start-up and the log shows only part of a long traceback | Search the log for `RTVIS cannot start:` (printed by `app.cli check-config` before migrations, and by the application before its traceback) and `RTVIS configuration:` (which database, key source and admin password source are in use). The same check can be run by hand: `python -m app.cli check-config` (exit code 78 = configuration error). |
+| `RTVIS_MASTER_KEY must contain at least 32 characters; the configured value is shorter.` | Replace the secret with a longer random value, for example a passphrase of several words. If the application never started with the old value, nothing was encrypted with it and replacing it is safe. Once data exists, the key must never change. |
 | `SECRET_KEY must be provided through the environment in production. (ALLOW_GENERATED_KEYS=true is only honoured for the bundled SQLite database inside DATA_DIR.)` | Production mode with no keys. Set `SECRET_KEY` and `DATA_ENCRYPTION_KEY` (commands in [PRIVACY_SECURITY.md](PRIVACY_SECURITY.md#key-management)). With PostgreSQL, generated keys are refused on purpose. |
 | `SECRET_KEY must contain at least 32 characters.` | Generate one with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. |
 | `DATA_ENCRYPTION_KEY must be a valid Fernet key.` | It must be 32 url-safe base64 bytes: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. |
