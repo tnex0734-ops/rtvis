@@ -11,6 +11,7 @@ const Home = lazy(() => import("./pages/Home"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Analyze = lazy(() => import("./pages/Analyze"));
 const LiveMonitoring = lazy(() => import("./pages/LiveMonitoring"));
+const MyCamera = lazy(() => import("./pages/MyCamera"));
 const People = lazy(() => import("./pages/People"));
 const PersonProfile = lazy(() => import("./pages/PersonProfile"));
 const Sightings = lazy(() => import("./pages/Sightings"));
@@ -68,6 +69,7 @@ export default function App() {
             <Route path="dashboard" element={<Page><Dashboard /></Page>} />
             <Route path="analyze" element={<Page><Analyze /></Page>} />
             <Route path="live" element={<Page><LiveMonitoring /></Page>} />
+            <Route path="camera" element={<Page><MyCamera /></Page>} />
             <Route path="people" element={<Page><People /></Page>} />
             <Route path="people/:id" element={<Page><PersonProfile /></Page>} />
             <Route path="sightings" element={<Page><Sightings /></Page>} />

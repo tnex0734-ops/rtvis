@@ -39,6 +39,8 @@ log = logging.getLogger("rtvis.camera")
 MAX_FACES_PER_FRAME = 3
 STREAM_MAX_WIDTH = 960
 TERMINAL_STATES = frozenset({"completed", "error", "stopped"})
+# How long a finished video waits for its queued events to be written before reporting "completed".
+FINAL_WRITE_SECONDS = 120.0
 
 
 @dataclass
@@ -215,6 +217,11 @@ class CameraWorker(threading.Thread):
                 if self.source is not None:
                     self.source.close()
                 if outcome == "end":
+                    # Results pages read the database: only report "completed" once every queued
+                    # event of this video has been written.
+                    self._set_state("running", "Saving the last results")
+                    if not self.logger.flush(timeout=FINAL_WRITE_SECONDS):
+                        log.warning("Camera %s: results still being saved after %.0fs", self.spec.camera_code, FINAL_WRITE_SECONDS)
                     self._set_state("completed", "Video file finished.")
                     return
                 if outcome == "stopped":
@@ -236,6 +243,8 @@ class CameraWorker(threading.Thread):
             self._close_tracks()
             if self.source is not None:
                 self.source.close()
+            if not self.logger.flush(timeout=10.0):
+                log.warning("Camera %s: last heartbeat still being written at shutdown", self.spec.camera_code)
             if self.stats.state not in {"error", "completed"}:
                 self._set_state("stopped", None)
             self.manager._worker_finished(self)
@@ -243,7 +252,7 @@ class CameraWorker(threading.Thread):
     def _close_tracks(self) -> None:
         events = self.tracks.close_all(datetime.now(timezone.utc))
         if events:
-            self.logger.handle(events, None, get_runtime_settings())
+            self.logger.submit(events, None, get_runtime_settings())
 
     def _load_demo_people(self) -> None:
         with SessionLocal() as db:
@@ -341,7 +350,7 @@ class CameraWorker(threading.Thread):
                 )
             )
         if events:
-            self.logger.handle(events, frame, settings)
+            self.logger.submit(events, frame, settings)  # written by the camera's background writer
             for event in events:
                 if event.kind in {"track_entered", "object_detected", "face_recognized", "face_unknown"}:
                     self.stats.counts[event.kind] = self.stats.counts.get(event.kind, 0) + 1
@@ -411,6 +420,9 @@ class CameraWorker(threading.Thread):
 
 
 class CameraManager:
+    #: How long ``start`` waits for a worker that was just stopped to finish before starting a new one.
+    STOP_WAIT_SECONDS = 8.0
+
     def __init__(self) -> None:
         self._workers: dict[str, CameraWorker] = {}
         self._lock = threading.RLock()
@@ -424,7 +436,14 @@ class CameraManager:
         with self._lock:
             existing = self._workers.get(camera.id)
             if existing is not None and existing.is_alive():
-                return existing
+                if not existing.stop_event.is_set():
+                    return existing
+                # Stopped a moment ago and still winding down (Stop then Start straight away): let it
+                # finish instead of handing back a worker that is about to exit, which would leave the
+                # camera looking started while nothing is analysed.
+                existing.join(self.STOP_WAIT_SECONDS)
+                if existing.is_alive():
+                    raise RuntimeError("The camera is still stopping. Try again in a few seconds.")
             worker = CameraWorker(load_spec(camera), self)
             self._workers[camera.id] = worker
             worker.start()

@@ -492,6 +492,9 @@ export interface SystemStatus {
   environment: string;
   demo_mode_available: boolean;
   database: string;
+  database_version?: string | null;
+  /** Fastest of three SELECT 1 round trips, in milliseconds. */
+  database_latency_ms?: number | null;
   processing_enabled: boolean;
   running_cameras: { camera_id: string; camera_code: string; mode: SourceMode; state: string; fps: number | null; latency_ms: number | null }[];
   live_workers: number;

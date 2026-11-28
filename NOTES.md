@@ -294,3 +294,98 @@ Fallback: COCO yolov8n.pt (knife/scissors/baseball bat). Key limitation: small o
 - Session 3 wrap-up (18:05): TODO.md weapon items [x] with outcomes + video/photo input and first-time-user UI items; plan.md endpoint
   fixed (/api/events/weapon-summary) + Outcome section; gen_api_docs.py now includes the analyze router (76 operations, was 69);
   13 stale screenshots removed (no references left); link check 180 relative links / anchors, 0 problems. Committed and pushed.
+
+## Session 4 (2026-11-28) — user: "allow me to put a input video from my side ... register faces ... recognise when a camera sees them"
+FINDINGS (verified):
+- Published site https://rtvis-fzjarozz.manus.space (deploy eaa8de2, hosting on_demand) : /api/auth/demo -> enabled:false (prod).
+  Prod logs (manus-webdev-logs; field 'message'): instance restarts every ~30-60 s idle; every start prints
+  "RTVIS first start: created administrator 'admin'" + random password -> new empty SQLite each time. Models never finish preload.
+  => user cannot sign in and nothing persists. ROOT CAUSE of request.
+- Gateway body limit: 20 MB POST reaches app (401); 40 MB -> 413 "Request Entity Too Large" (Cloud-Run-like 32 MiB). => chunked upload required.
+- Enabled managed DB (features.database true, one-way, revision 5). DSN shape: mysql://<user>:<password>@<TiDB Cloud gateway, us-east-1>:4000/<db>?ssl={"rejectUnauthorized":true} (Node-style ssl option; RTVIS drops it and uses DATABASE_TLS=auto).
+  TiDB v8.5.3 serverless: FK enforced (tidb_enable_foreign_key=1), CHECK ignored, sql_mode ONLY_FULL_GROUP_BY+STRICT, utf8mb4_bin,
+  pessimistic txn, CREATE DATABASE allowed (use rtvis_ci_* schema for tests, then DROP), GET_LOCK works. Prod schema empty.
+- Dev command now pins DATABASE_URL=sqlite:///./data/rtvis.db, RTVIS_MASTER_KEY= RTVIS_ADMIN_PASSWORD= (never point dev/tests at prod DB).
+  /tmp/.dsn (600) holds DSN copy for CI-schema tests only; delete at end.
+- Platform guidance: app signing secret must be an app-specific protected secret (not MANUS_JWT_SECRET). Secrets via webdev.request_secrets card.
+  Declared secrets are required for publish (409 required_secret_missing) -> request before push.
+- Container FS ephemeral; files to move to DB: evidence (save_/load_/delete_evidence in services/evidence.py), reports (report_service.reports_dir,
+  api/reports.py download+delete, retention.py), keys (.secrets), initial admin password. Uploaded videos stay ephemeral (handle has_video=false).
+PLAN: A) PyMySQL+certifi; config: mysql->mysql+pymysql, strip ssl query, TLS ctx, pool_recycle 240; guard: non-prod ignores external DB unless
+  ALLOW_EXTERNAL_DATABASE=true; RTVIS_MASTER_KEY (HKDF -> secret_key + Fernet); key-check canary; RTVIS_ADMIN_USERNAME/PASSWORD bootstrap with
+  marker (reset only when marker exists and env pw changed); @compiles mysql Text->MEDIUMTEXT, DateTime->DATETIME(6), LargeBinary->LONGBLOB;
+  stored_files table (kind,name,chunk) chunked 4 MB; migration 0003; GET_LOCK around alembic on mysql.
+  B) chunked video upload API (/api/analyze/uploads, 8 MB chunks) + client; C) /camera "Use my camera" page (get-or-create personal browser camera,
+  operator+), recognition toasts, "in view now"; webcam capture in RegisterFaceWizard; Home card; Guide. D) tests (SQLite + TiDB CI schema), docs,
+  request secrets card (RTVIS_ADMIN_PASSWORD, RTVIS_MASTER_KEY), push, verify published.
+PROGRESS (session 4, 18:18):
+- DONE backend: config (mysql norm, ALLOW_EXTERNAL_DATABASE guard, DATABASE_TLS, RTVIS_MASTER_KEY, RTVIS_ADMIN_USERNAME/PASSWORD aliases,
+  populate_by_name), database.py (@compiles Text/DateTime/LargeBinary/Float for mysql, mysql_tls_enabled, pool_recycle),
+  models.StoredFile + alembic 0003_stored_files, services/blobstore.py, evidence/reports/retention -> blobstore (db=db passed),
+  security HKDF derive_key/key_source, bootstrap env admin with marker + verify_encryption_key canary, migrations.py advisory locks
+  (GET_LOCK) + startup_lock, env.py reuses connection, main._bootstrap, cli bootstrap-admin env mode, requirements PyMySQL/certifi,
+  cameras.attach_uploaded_file/check_video_name, services/upload_sessions.py + /api/analyze/uploads (create/PUT chunk/GET/DELETE/finish),
+  POST /api/cameras/personal (MYCAM-xxxxxx, operator+), start of upload cam w/o file -> 409 message, CORS PUT.
+- scripts/run_against_mysql.py (--url-file /tmp/.dsn) creates rtvis_ci_* schema, runs cmd, drops it.
+- Tests: tests/test_persistence.py + tests/test_uploads_and_personal_camera.py (19 pass). Full SQLite 133 passed before upload refactor.
+  TiDB full run started -> /tmp/pytest_tidb.log (job_TSwsFsXm).
+- NEXT frontend: lib/api chunked upload helper; Analyze.tsx use chunks+progress; Cameras.tsx upload; /camera page (MyCamera.tsx) with
+  BrowserRelay+LiveViewer+"In view now"; Home card; Layout nav + recognition toasts; RegisterFaceWizard webcam capture; Guide; manus-routes.json.
+PROGRESS (session 4, 18:39):
+- DONE frontend: lib/upload.ts (chunkedUpload: retries 4, 409 resync, 404 "server restarted" msg, abort, formatBytes);
+  components/UploadProgress.tsx (UploadProgressBar + useLeaveWarning); Analyze.tsx VideoStart uses chunkedUpload+cancel;
+  results page: has_video=false -> Notice + "Upload the video again" (chunkedUpload cameraId, start:true);
+  Cameras.tsx VideoUpload -> chunkedUpload(cameraId,start:false); BrowserRelay props startLabel/stopLabel/stopOnLeave/onActiveChange;
+  pages/MyCamera.tsx (/camera: POST /api/cameras/personal, relay+LiveViewer, In view now, Recognised on this camera, registered-count);
+  Layout: nav "Use my camera" (ScanFace) + RecognitionToasts (face_recognized, live only, 60s/person, 5s global, skip /camera);
+  App.tsx route, manus-routes.json (/camera), Home card task-camera (#5; review=6, search=7), Guide/WelcomeTour texts;
+  components/WebcamCapture.tsx used in RegisterFaceWizard step 2 + PersonProfile EnrollmentPanel ("Take a photo with my camera").
+  typecheck+build OK, web restarted, health ok.
+- scripts/e2e_register_and_recognise.py (fake cam = still of person C; register via webcam, /camera match, stop, stop-on-leave,
+  20MB chunked upload; screenshots 16/17/18). Running job_drEPaoHo -> /tmp/e2e_rr.log. ffmpeg needs -nostdin in bg jobs.
+- TiDB pytest job_TSwsFsXm still running (1 F at ~test 41).
+- TODO next: docs (README/DEPLOYMENT/TEST_RESULTS/TODO/plan), full sqlite pytest, gen_api_docs, secrets card, commit/push, verify prod.
+PROGRESS (session 4, 18:58):
+- FIXED camera Stop->Start bug: CameraManager.start reused a stopping worker (stop_event set, thread alive) -> now joins
+  (STOP_WAIT_SECONDS=8) then new worker, else RuntimeError "still stopping" (409). BrowserRelay always POSTs /start
+  (prop `running` removed; callers LiveMonitoring/MyCamera updated). MyCamera header badge data-testid=camera-state
+  (Analysing / Starting / Loading AI models / Off). Roll-number space fix in In view row. tests/test_camera_restart.py (3).
+- e2e scripts/e2e_register_and_recognise.py ALL PASSED (23 checks) -> docs/evidence/e2e_register_and_recognise.txt;
+  big_video now -stream_loop 3, CBR 8M, 22.7MB (3 chunks). Screenshots 16/17/18 refreshed.
+- ux_walkthrough.py updated for 7 task cards (task-camera); rerun ALL 10 STEPS PASSED (ux-02 refreshed).
+- TiDB perf finding: sandbox->TiDB us-east-1 RTT 223ms; heartbeat did ~12 RTT inline every 2s -> camera thread stalled
+  (test_browser_camera_relay crawled 15+ min). FIX: event_service heartbeat -> HeartbeatSnapshot + background coalescing
+  writer (PK UPDATEs, last_seen_at only forward), TraceLogger.flush() called in worker finally. tests/test_heartbeat.py (2).
+- TiDB failures found: test_persistence::test_external_database_is_ignored_outside_production (runner exports
+  ALLOW_EXTERNAL_DATABASE=true -> test now passes allow_external_database=False explicitly);
+  test_cameras::test_demo_camera_pipeline_records_labelled_events (rerunning in job_T699sgRw -> /tmp/pytest_tidb2.log).
+- run_against_mysql.py: SIGTERM/SIGHUP -> terminate child + drop schema. Leftover rtvis_ci_73be4707 dropped manually.
+- system status: "database" now settings.database_dialect (was 'sqlite' for mysql - bug), + database_version,
+  database_latency_ms (min of 3 SELECT 1); SystemTab shows version + "N ms per query" badge (warn >50ms). test_system updated.
+- Docs done: README (gallery rows 16/17, 7 steps, config rows, tests, limitations), DEPLOYMENT (section 11 hosted), .env.example.
+- Running: job_T699sgRw TiDB subset (/tmp/pytest_tidb2.log), job_qawWE5vS full sqlite (/tmp/pytest_sqlite.log; started
+  before test_system edit -> rerun test_system after).
+- TODO: TEST_RESULTS section 14 + summary rows + env row (TiDB); TODO.md/plan.md; gen_api_docs; secrets card; commit/push; verify prod.
+PROGRESS (session 4, 19:21):
+- TiDB found real bugs: (1) heartbeat writer thread vs camera-thread event txn DEADLOCK (1213) — FK parent lock vs
+  UPDATE order; (2) save_evidence swallowed SQLAlchemy errors -> dead session; (3) handle() rollback-and-continue ->
+  later events FK 1452 to rolled-back rows. FIX: database.is_retryable_error; TraceLogger._write_lock shared by events,
+  weapons, heartbeat; _transaction() retries transient (3 attempts) + _state_restorer; per-item fallback + _lost_ids;
+  evidence re-raises SQLAlchemyError. tests/test_event_writes.py.
+- Camera thread no longer writes events: TraceLogger.submit() preassigns session/sighting UUIDs, snapshots track
+  (copy.copy), ordered background writer (_drain_events, MAX_PENDING_BATCHES=32 backpressure); flush() drains events then
+  heartbeat; camera_manager: submit in _process_frame/_close_tracks; on video end flush(FINAL_WRITE_SECONDS=120) before
+  "completed".
+- seed_demo batched: 8 statements (was ~1000 single-row round trips) via Core insert(table) executemany; tests/test_seed_batching.py.
+- test_cameras demo test still 20s budget (not changed; edit was rejected) - rerun on TiDB after async writer.
+- plan.md + TODO.md updated. README/DEPLOYMENT "resumable" wording corrected (chunk retry, no resume after reload).
+- Running: job_uTKE6NOd full sqlite -> /tmp/pytest_sqlite_final.log. Next: TiDB subset run, docs section 14, secrets, push.
+
+### 2026-11-28 22:32 IST - verification before push
+- Full SQLite suite 175 passed (172 s) -> docs/evidence/pytest_full_2026-11-28.txt.
+- TiDB subset (10 files) 81 passed (757 s), demo camera 20 s budget now met with the async writer (no test change);
+  schema rtvis_ci_2d73cddd dropped -> docs/evidence/pytest_tidb_2026-11-28.txt.
+- Frontend typecheck/build OK, 0 unknown colour tokens -> docs/evidence/frontend_build_2026-11-28.txt.
+- ARCHITECTURE step 7 (async ordered writer, write lock, retries, evidence in DB), 13 tables; TEST_RESULTS sections 1/2/3/9/11 + new 14.
+- README status: 175 tests, 81 DB-sensitive tests on TiDB. NOTES: DB hostname redacted.
+- User filled RTVIS_ADMIN_PASSWORD + RTVIS_MASTER_KEY via secrets card. Next: e2e + ux rerun on final code, commit, push, verify prod.

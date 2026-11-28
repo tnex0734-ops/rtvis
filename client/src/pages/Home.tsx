@@ -264,9 +264,23 @@ export default function Home() {
             }
           />
           <TaskCard
+            testId="task-camera"
+            icon={ScanFace}
+            title="5. Recognise people with your camera"
+            role="operator"
+            have={can("operator")}
+            body="Turn on this device's webcam (or a phone camera). People whose faces are registered get a name tag on the picture; everyone else is shown as Unknown. Each recognition is saved as a sighting."
+            footer="Register a face first (step 4), then face the camera in good light."
+            action={
+              <LinkButton to="/camera" variant="primary" icon={<ScanFace className="size-4" />}>
+                Use my camera
+              </LinkButton>
+            }
+          />
+          <TaskCard
             testId="task-review"
             icon={ShieldAlert}
-            title="5. Review alerts and sightings"
+            title="6. Review alerts and sightings"
             role="operator"
             have={can("operator")}
             body="Every AI result waits for a person to check it. Weapon-class alerts: “Confirm weapon present” or “False alarm”. Face matches: “Verified” or “Rejected”."
@@ -285,7 +299,7 @@ export default function Home() {
           <TaskCard
             testId="task-search"
             icon={Search}
-            title="6. Search and make a report"
+            title="7. Search and make a report"
             role="viewer"
             have
             body="Find where a registered person was seen (by name or roll number, for example SYN-A001), follow their path across cameras, and save a PDF or CSV report. Making reports needs the Operator role."

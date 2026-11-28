@@ -91,7 +91,7 @@ function CameraControls({ camera, onChanged }: { camera: Camera; onChanged: () =
         </Notice>
       )}
       {!camera.enabled && <Notice tone="warn">This camera is disabled. Enable it in Camera management.</Notice>}
-      {camera.source_type === "browser" && !halted && <BrowserRelay cameraId={camera.id} running={camera.runtime.running} onChanged={onChanged} />}
+      {camera.source_type === "browser" && !halted && <BrowserRelay cameraId={camera.id} onChanged={onChanged} />}
       {camera.runtime.state === "error" && camera.runtime.message && <Notice tone="fault">{camera.runtime.message}</Notice>}
     </div>
   );

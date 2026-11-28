@@ -76,6 +76,10 @@ def test_system_status_and_logs(client, admin, viewer):
     assert status["vision"]["detector"]["tracker"].startswith("ByteTrack")
     assert status["vision"]["face"]["model"] == "insightface/buffalo_l"
     assert "processing_enabled" in status
+    from app.config import get_settings
+
+    assert status["database"] == get_settings().database_dialect in {"sqlite", "postgresql", "mysql"}
+    assert status["database_version"] and isinstance(status["database_latency_ms"], float) and status["database_latency_ms"] >= 0
     logs = client.get("/api/system/logs", params={"limit": 20}, headers=admin)
     assert logs.status_code == 200 and isinstance(logs.json(), list)
 

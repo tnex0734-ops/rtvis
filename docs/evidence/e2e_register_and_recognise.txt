@@ -1,0 +1,29 @@
+RTVIS e2e: register a face with the webcam -> recognised live on Use my camera -> chunked upload
+Run: python3 scripts/e2e_register_and_recognise.py  (against http://127.0.0.1:3000, final 2026-11-28 code; Chromium fake camera = still of synthetic_person_c.jpg)
+Date: 2026-11-28 17:01 UTC
+PASS  API login as admin -> 200
+PASS  detector and face models loaded
+PASS  fake camera prepared from synthetic_person_c.jpg
+PASS  signed in through the login form
+PASS  Start here shows the 'Recognise people with your camera' card
+PASS  sidebar has a 'Use my camera' link
+PASS  the card opens /camera
+PASS  person E2E-170140 saved; step 2 offers 'Take a photo with my camera'
+PASS  two webcam photos are listed for registration
+PASS  webcam photos were accepted as face templates (camera closed after registering)
+PASS  personal browser camera MYCAM-AF5CA3
+PASS  page shows '3 registered faces to look for'
+PASS  'In view now' shows the AI match: 'E2E Webcam Person 170140 E2E-170140'
+PASS  'Recognised on this camera' lists the recognition
+PASS  camera worker is running while the camera is on
+PASS  'Stop my camera' stops the camera worker
+PASS  camera restarted
+PASS  leaving the page stops the camera worker
+PASS  test video is 22.7 MB (needs 3 chunks of 8 MB)
+PASS  upload progress bar is shown
+PASS  upload finished and the analysis started
+PASS  uploaded video is stored and attached to its entry
+PASS  no console errors, page errors or HTTP 5xx
+ALL PASSED
+      cleanup: deleted uploaded video entry -> 200
+      cleanup: deleted test person E2E-170140 and their history -> 200

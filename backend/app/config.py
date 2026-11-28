@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+import urllib.parse
 from functools import lru_cache
 from pathlib import Path
 
@@ -24,6 +26,7 @@ class Settings(BaseSettings):
         env_file=(str(PROJECT_DIR / ".env"), str(BACKEND_DIR / ".env")),
         env_file_encoding="utf-8",
         extra="ignore",
+        populate_by_name=True,  # Settings(master_key=...) in tests; env uses the aliases
     )
 
     # RTVIS_ENV takes precedence over the generic APP_ENV, which some hosting platforms
@@ -35,11 +38,22 @@ class Settings(BaseSettings):
     frontend_origin: str = "http://localhost:5173,http://localhost:3000"
 
     database_url: str = "sqlite:///./data/rtvis.db"
+    # Outside production an external (non-SQLite) DATABASE_URL is ignored unless this is true.
+    # Hosting platforms inject the *production* database DSN into development shells too; this
+    # guard keeps tests, scripts and the dev server from writing to that shared database.
+    allow_external_database: bool = False
+    # TLS to a remote MySQL/TiDB server: "auto" verifies the server certificate for every
+    # non-local host (recommended); "disable" is for private networks only.
+    database_tls: str = "auto"
     data_dir: Path = Path("data")
     model_dir: Path = Path("models")
 
     secret_key: str = ""
     data_encryption_key: str = ""
+    # One protected secret (any random text, at least 32 characters) from which SECRET_KEY and
+    # DATA_ENCRYPTION_KEY are derived (HKDF-SHA256) when they are not set individually. Intended
+    # for hosted deployments whose secret store accepts free text rather than a Fernet key.
+    master_key: str = Field(default="", validation_alias=AliasChoices("RTVIS_MASTER_KEY", "MASTER_KEY"))
     # Production normally requires SECRET_KEY and DATA_ENCRYPTION_KEY from the environment.
     # ALLOW_GENERATED_KEYS=true lets a single-container deployment that uses the bundled
     # SQLite file generate them once under DATA_DIR/.secrets, next to the database they
@@ -60,8 +74,14 @@ class Settings(BaseSettings):
 
     # Optional one-time bootstrap: creates this administrator on startup only when no
     # administrator exists yet. There is no built-in default password.
-    bootstrap_admin_username: str = ""
-    bootstrap_admin_password: str = ""
+    # RTVIS_ADMIN_PASSWORD alone creates the administrator "admin". Changing that secret later
+    # resets this administrator's password on the next start (account recovery for hosted use).
+    bootstrap_admin_username: str = Field(
+        default="", validation_alias=AliasChoices("RTVIS_ADMIN_USERNAME", "BOOTSTRAP_ADMIN_USERNAME")
+    )
+    bootstrap_admin_password: str = Field(
+        default="", validation_alias=AliasChoices("RTVIS_ADMIN_PASSWORD", "BOOTSTRAP_ADMIN_PASSWORD")
+    )
 
     yolo_model_path: str = "models/yolov8n.pt"
     # auto = CUDA when it is usable (onnxruntime-gpu / CUDA PyTorch installed), else CPU.
@@ -116,9 +136,38 @@ class Settings(BaseSettings):
             return False
 
     @property
+    def external_database_ignored(self) -> bool:
+        """True when a non-SQLite DATABASE_URL is set but ignored by the non-production guard."""
+        return (
+            not self.database_url.startswith("sqlite")
+            and not self.is_production
+            and not self.allow_external_database
+        )
+
+    @property
+    def database_dialect(self) -> str:
+        url = self.resolved_database_url
+        return url.split(":", 1)[0].split("+", 1)[0]
+
+    @property
     def resolved_database_url(self) -> str:
-        """Resolve relative SQLite paths against the backend directory and ensure the folder exists."""
+        """Normalise DATABASE_URL into an SQLAlchemy URL.
+
+        * relative SQLite paths resolve against the backend directory (folder is created);
+        * ``postgres://`` / ``postgresql://`` use psycopg 3;
+        * ``mysql://`` uses PyMySQL. Driver-specific query options written for other clients
+          (for example ``ssl={"rejectUnauthorized":true}`` from Node's mysql2) are removed;
+          TLS is configured by :func:`database_connect_args` instead.
+        """
         url = self.database_url
+        if self.external_database_ignored:
+            _warn_once(
+                "external-db-ignored",
+                "Ignoring the external DATABASE_URL because RTVIS_ENV=%s is not production. Using the local "
+                "SQLite database instead (set ALLOW_EXTERNAL_DATABASE=true to override).",
+                self.app_env,
+            )
+            url = "sqlite:///./data/rtvis.db"
         prefix = "sqlite:///"
         if url.startswith(prefix):
             raw = url[len(prefix):]
@@ -132,6 +181,12 @@ class Settings(BaseSettings):
             return "postgresql+psycopg://" + url[len("postgres://"):]
         if url.startswith("postgresql://"):
             return "postgresql+psycopg://" + url[len("postgresql://"):]
+        if url.startswith(("mysql://", "mysql+pymysql://", "mariadb://")):
+            parts = urllib.parse.urlsplit(url)
+            query = [(k, v) for k, v in urllib.parse.parse_qsl(parts.query) if k.lower() not in _NON_PYMYSQL_QUERY_KEYS]
+            if not any(k == "charset" for k, _ in query):
+                query.append(("charset", "utf8mb4"))
+            return urllib.parse.urlunsplit(("mysql+pymysql", parts.netloc, parts.path, urllib.parse.urlencode(query), ""))
         return url
 
     @property
@@ -152,6 +207,17 @@ class Settings(BaseSettings):
         path = self.data_dir / name
         path.mkdir(parents=True, exist_ok=True)
         return path
+
+
+# Query options that PyMySQL would reject; TLS is configured in database.py instead.
+_NON_PYMYSQL_QUERY_KEYS = {"ssl", "ssl-mode", "ssl_mode", "sslmode", "sslaccept", "ssl-ca", "ssl_ca"}
+_WARNED: set[str] = set()
+
+
+def _warn_once(key: str, message: str, *args: object) -> None:
+    if key not in _WARNED:
+        _WARNED.add(key)
+        logging.getLogger("rtvis.config").warning(message, *args)
 
 
 @lru_cache

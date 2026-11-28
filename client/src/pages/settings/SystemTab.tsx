@@ -89,7 +89,20 @@ export function SystemTab() {
               items={[
                 ["Application", status.app],
                 ["Environment", <Mono key="env">{status.environment}</Mono>],
-                ["Database", <Mono key="db">{status.database}</Mono>],
+                [
+                  "Database",
+                  <span key="db" className="inline-flex flex-wrap items-center gap-2">
+                    <Mono>{status.database_version ?? status.database}</Mono>
+                    {typeof status.database_latency_ms === "number" && (
+                      <Badge
+                        tone={status.database_latency_ms > 50 ? "warn" : "muted"}
+                        title={status.database_latency_ms > 50 ? "Each database write waits this long. A database far from the server slows down saving sightings while cameras run." : "Time for one database round trip."}
+                      >
+                        {status.database_latency_ms < 1 ? "<1" : Math.round(status.database_latency_ms)} ms per query
+                      </Badge>
+                    )}
+                  </span>,
+                ],
                 ["Processing", status.processing_enabled ? <Badge key="p" tone="signal" dot>Enabled</Badge> : <Badge key="p" tone="fault" dot>Stopped by kill switch</Badge>],
                 ["Camera workers", `${status.live_workers} live · ${status.demo_workers} demo`],
                 ["Realtime clients", String(status.websocket_clients)],

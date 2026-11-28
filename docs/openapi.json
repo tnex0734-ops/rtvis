@@ -990,6 +990,28 @@
         }
       }
     },
+    "/api/cameras/personal": {
+      "post": {
+        "tags": [
+          "cameras"
+        ],
+        "summary": "Personal Camera",
+        "description": "Return the signed-in user's own browser camera, creating it on first use.\n\nUsed by the \"Use my camera\" page: the device camera (getUserMedia) is relayed to this\n``browser`` source, which runs the same detection, tracking and face recognition as any\nother camera. No administrator set-up is needed.",
+        "operationId": "personal_camera_api_cameras_personal_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CameraOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/cameras/{camera_id}": {
       "get": {
         "tags": [
@@ -1394,7 +1416,7 @@
           "analyze"
         ],
         "summary": "Analyze Video",
-        "description": "Upload a video and start analysing it straight away (one step).\n\nThe video becomes an ``upload`` source with an automatic ID (``VID-xxxx``). It is processed by\nthe real models exactly like a camera: people, recognised faces, objects and weapon-class alerts.",
+        "description": "Upload a video and start analysing it straight away (one request).\n\nThe video becomes an ``upload`` source with an automatic ID (``VID-xxxx``). It is processed by\nthe real models exactly like a camera: people, recognised faces, objects and weapon-class alerts.\nHosted deployments limit a single request to about 32 MiB; the interface therefore uses the\nchunked upload (``POST /api/analyze/uploads``), which has no such limit.",
         "operationId": "analyze_video_api_analyze_video_post",
         "requestBody": {
           "content": {
@@ -1405,6 +1427,251 @@
             }
           },
           "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CameraOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyze/uploads": {
+      "post": {
+        "tags": [
+          "analyze"
+        ],
+        "summary": "Create Upload",
+        "description": "Start a chunked video upload. Send the file in ``chunk_size`` pieces, in order, then finish.",
+        "operationId": "create_upload_api_analyze_uploads_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Upload Api Analyze Uploads Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyze/uploads/{upload_id}/chunks/{index}": {
+      "put": {
+        "tags": [
+          "analyze"
+        ],
+        "summary": "Upload Chunk",
+        "description": "Store one chunk (raw bytes, ``application/octet-stream``). Retrying a stored chunk is harmless.",
+        "operationId": "upload_chunk_api_analyze_uploads__upload_id__chunks__index__put",
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Upload Id"
+            }
+          },
+          {
+            "name": "index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Index"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Upload Chunk Api Analyze Uploads  Upload Id  Chunks  Index  Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyze/uploads/{upload_id}": {
+      "get": {
+        "tags": [
+          "analyze"
+        ],
+        "summary": "Upload Status",
+        "description": "Progress of a chunked upload (lets a client resume after a dropped connection).",
+        "operationId": "upload_status_api_analyze_uploads__upload_id__get",
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Upload Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Upload Status Api Analyze Uploads  Upload Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "analyze"
+        ],
+        "summary": "Cancel Upload",
+        "operationId": "cancel_upload_api_analyze_uploads__upload_id__delete",
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Upload Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Cancel Upload Api Analyze Uploads  Upload Id  Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyze/uploads/{upload_id}/finish": {
+      "post": {
+        "tags": [
+          "analyze"
+        ],
+        "summary": "Finish Upload",
+        "description": "Check the received file, attach it to a (new or existing) upload camera and start analysis.",
+        "operationId": "finish_upload_api_analyze_uploads__upload_id__finish_post",
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Upload Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/UploadFinish"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
         },
         "responses": {
           "201": {
@@ -6697,6 +6964,68 @@
           "notice"
         ],
         "title": "TimelineOut"
+      },
+      "UploadCreate": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Filename"
+          },
+          "size": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Size",
+            "description": "Total file size in bytes"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "loop_video": {
+            "type": "boolean",
+            "title": "Loop Video",
+            "default": false
+          },
+          "camera_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Id",
+            "description": "Replace the video of this existing upload camera instead of creating one"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "size"
+        ],
+        "title": "UploadCreate"
+      },
+      "UploadFinish": {
+        "properties": {
+          "start": {
+            "type": "boolean",
+            "title": "Start",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "UploadFinish"
       },
       "UserOut": {
         "properties": {

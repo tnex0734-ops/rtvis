@@ -5,10 +5,12 @@ import { useAuth } from "../auth/AuthProvider";
 import { CameraStateBadge, ModeBadge } from "../components/domain";
 import { useSystem } from "../components/Layout";
 import { Badge, Button, Card, Checkbox, ConfirmDialog, EmptyState, ErrorState, Field, Input, KeyValue, LinkButton, Modal, Mono, Notice, PageHeader, Select, SkeletonRows } from "../components/ui";
-import { api, ApiError, errorMessage, uploadWithProgress } from "../lib/api";
+import { useLeaveWarning } from "../components/UploadProgress";
+import { api, ApiError, errorMessage } from "../lib/api";
 import { fmt, SOURCE_LABELS } from "../lib/format";
 import { useAsync } from "../lib/hooks";
 import type { Camera, CameraTestResult, SourceType } from "../lib/types";
+import { chunkedUpload, type UploadProgress } from "../lib/upload";
 import { useBusMessages } from "../realtime/EventStream";
 
 interface CameraFormValues {
@@ -120,13 +122,12 @@ function CameraForm({ initial, editing, onSubmit, onCancel }: { initial: CameraF
 
 function VideoUpload({ camera, onUploaded }: { camera: Camera; onUploaded: () => void }) {
   const input = useRef<HTMLInputElement>(null);
-  const [progress, setProgress] = useState<number | null>(null);
+  const [progress, setProgress] = useState<UploadProgress | null>(null);
+  useLeaveWarning(progress !== null);
   const upload = async (file: File) => {
-    setProgress(0);
+    setProgress({ fraction: 0, sentBytes: 0, totalBytes: file.size, phase: "starting" });
     try {
-      const form = new FormData();
-      form.append("file", file);
-      await uploadWithProgress<Camera>(`/api/cameras/${camera.id}/video`, form, setProgress);
+      await chunkedUpload<Camera>({ file, cameraId: camera.id, start: false, onProgress: setProgress });
       toast.success(`Video uploaded to ${camera.camera_code}.`);
       onUploaded();
     } catch (error) {
@@ -139,8 +140,8 @@ function VideoUpload({ camera, onUploaded }: { camera: Camera; onUploaded: () =>
   return (
     <>
       <input ref={input} type="file" hidden accept=".mp4,.avi,.mov,.mkv,.webm,.m4v,video/*" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-      <Button size="sm" variant="outline" icon={<Upload className="size-3.5" />} loading={progress !== null} onClick={() => input.current?.click()}>
-        {progress !== null ? `Uploading ${Math.round(progress * 100)}%` : camera.has_video ? "Replace video" : "Upload video"}
+      <Button size="sm" variant="outline" icon={<Upload className="size-3.5" />} loading={progress !== null} onClick={() => input.current?.click()} title={progress ? "Keep this page open until the upload finishes" : undefined}>
+        {progress !== null ? (progress.phase === "finishing" ? "Checking video…" : `Uploading ${Math.round(progress.fraction * 100)}%`) : camera.has_video ? "Replace video" : "Upload video"}
       </Button>
     </>
   );

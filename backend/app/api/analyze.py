@@ -23,7 +23,16 @@ from ..services.photo_analysis import analyze_photo
 from ..services.serializers import event_out
 from ..settings_store import get_runtime_settings
 from ..vision.types import decode_image
-from .cameras import attach_local_video, camera_out, store_video
+from ..services.upload_sessions import UPLOADS, UploadError, write_chunk
+from .cameras import (
+    attach_local_video,
+    attach_uploaded_file,
+    camera_out,
+    check_video_name,
+    store_video,
+    upload_limit_bytes,
+    uploads_dir,
+)
 
 router = APIRouter(prefix="/api/analyze", tags=["analyze"])
 
@@ -56,24 +65,8 @@ def _counts(db: Session, camera_id: str) -> dict[str, int]:
     return {kind: int(count) for kind, count in rows}
 
 
-@router.post("/video", response_model=CameraOut, status_code=201)
-async def analyze_video(
-    request: Request,
-    file: UploadFile = File(...),
-    name: str | None = Form(default=None, max_length=120),
-    loop_video: bool = Form(default=False),
-    start: bool = Form(default=True),
-    db: Session = Depends(get_db),
-    user: AdminUser = Depends(require_admin),
-) -> CameraOut:
-    """Upload a video and start analysing it straight away (one step).
-
-    The video becomes an ``upload`` source with an automatic ID (``VID-xxxx``). It is processed by
-    the real models exactly like a camera: people, recognised faces, objects and weapon-class alerts.
-    """
-    if start and not get_runtime_settings().get("processing_enabled", True):
-        raise HTTPException(status.HTTP_409_CONFLICT, detail="Camera processing is disabled by the global kill switch (Settings).")
-    stem = Path(file.filename or "video").stem[:80] or "video"
+def _new_video_camera(db: Session, filename: str | None, name: str | None, loop_video: bool) -> Camera:
+    stem = Path(filename or "video").stem[:80] or "video"
     camera = Camera(
         camera_code=_new_video_code(db),
         name=(name.strip() if name and name.strip() else f"Video: {stem}")[:120],
@@ -86,12 +79,15 @@ async def analyze_video(
     )
     db.add(camera)
     db.commit()
-    try:
-        info = await store_video(db, camera, file, user, request)
-    except HTTPException:
-        db.delete(camera)
-        db.commit()
-        raise
+    return camera
+
+
+def _require_processing_enabled() -> None:
+    if not get_runtime_settings().get("processing_enabled", True):
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="Camera processing is disabled by the global kill switch (Settings).")
+
+
+def _launch(db: Session, camera: Camera, *, start: bool, info: dict, user: AdminUser, request: Request) -> CameraOut:
     record_audit(
         db,
         "analysis.video_started",
@@ -108,6 +104,147 @@ async def analyze_video(
             raise HTTPException(status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     db.refresh(camera)
     return camera_out(camera)
+
+
+@router.post("/video", response_model=CameraOut, status_code=201)
+async def analyze_video(
+    request: Request,
+    file: UploadFile = File(...),
+    name: str | None = Form(default=None, max_length=120),
+    loop_video: bool = Form(default=False),
+    start: bool = Form(default=True),
+    db: Session = Depends(get_db),
+    user: AdminUser = Depends(require_admin),
+) -> CameraOut:
+    """Upload a video and start analysing it straight away (one request).
+
+    The video becomes an ``upload`` source with an automatic ID (``VID-xxxx``). It is processed by
+    the real models exactly like a camera: people, recognised faces, objects and weapon-class alerts.
+    Hosted deployments limit a single request to about 32 MiB; the interface therefore uses the
+    chunked upload (``POST /api/analyze/uploads``), which has no such limit.
+    """
+    if start:
+        _require_processing_enabled()
+    camera = _new_video_camera(db, file.filename, name, loop_video)
+    try:
+        info = await store_video(db, camera, file, user, request)
+    except HTTPException:
+        db.delete(camera)
+        db.commit()
+        raise
+    return _launch(db, camera, start=start, info=info, user=user, request=request)
+
+
+# ---------------------------------------------------------------- chunked upload
+
+
+class UploadCreate(BaseModel):
+    filename: str = Field(min_length=1, max_length=255)
+    size: int = Field(gt=0, description="Total file size in bytes")
+    name: str | None = Field(default=None, max_length=120)
+    loop_video: bool = False
+    camera_id: str | None = Field(default=None, description="Replace the video of this existing upload camera instead of creating one")
+
+
+class UploadFinish(BaseModel):
+    start: bool = True
+
+
+def _upload_error(exc: UploadError) -> HTTPException:
+    return HTTPException(exc.status_code, detail=exc.detail)
+
+
+@router.post("/uploads", status_code=201)
+def create_upload(payload: UploadCreate, db: Session = Depends(get_db), user: AdminUser = Depends(require_admin)) -> dict:
+    """Start a chunked video upload. Send the file in ``chunk_size`` pieces, in order, then finish."""
+    suffix = check_video_name(payload.filename)
+    limit = upload_limit_bytes()
+    if payload.size > limit:
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, detail=f"Video exceeds {limit // 1_048_576} MB.")
+    if payload.camera_id:
+        camera = _video_camera(db, payload.camera_id)
+        payload.camera_id = camera.id
+    session = UPLOADS.create(
+        user_id=user.id,
+        filename=Path(payload.filename).name[:255],
+        size=payload.size,
+        suffix=suffix,
+        options={"name": payload.name, "loop_video": payload.loop_video, "camera_id": payload.camera_id},
+    )
+    return {**session.state(), "max_bytes": limit}
+
+
+@router.put("/uploads/{upload_id}/chunks/{index}")
+async def upload_chunk(upload_id: str, index: int, request: Request, user: AdminUser = Depends(require_admin)) -> dict:
+    """Store one chunk (raw bytes, ``application/octet-stream``). Retrying a stored chunk is harmless."""
+    try:
+        session = UPLOADS.get(upload_id, user.id)
+        length = request.headers.get("content-length")
+        return await write_chunk(session, index, request.stream(), int(length) if length and length.isdigit() else None)
+    except UploadError as exc:
+        raise _upload_error(exc) from None
+
+
+@router.get("/uploads/{upload_id}")
+def upload_status(upload_id: str, user: AdminUser = Depends(require_admin)) -> dict:
+    """Progress of a chunked upload (lets a client resume after a dropped connection)."""
+    try:
+        return UPLOADS.get(upload_id, user.id).state()
+    except UploadError as exc:
+        raise _upload_error(exc) from None
+
+
+@router.delete("/uploads/{upload_id}")
+def cancel_upload(upload_id: str, user: AdminUser = Depends(require_admin)) -> dict:
+    try:
+        UPLOADS.get(upload_id, user.id)
+    except UploadError as exc:
+        raise _upload_error(exc) from None
+    UPLOADS.discard(upload_id)
+    return {"cancelled": True}
+
+
+@router.post("/uploads/{upload_id}/finish", response_model=CameraOut, status_code=201)
+async def finish_upload(
+    upload_id: str,
+    request: Request,
+    payload: UploadFinish | None = None,
+    db: Session = Depends(get_db),
+    user: AdminUser = Depends(require_admin),
+) -> CameraOut:
+    """Check the received file, attach it to a (new or existing) upload camera and start analysis."""
+    start = payload.start if payload is not None else True
+    try:
+        session = UPLOADS.get(upload_id, user.id)
+    except UploadError as exc:
+        raise _upload_error(exc) from None
+    async with session.lock:
+        if not session.complete:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                detail=f"Upload incomplete: {session.received} of {session.size} bytes received (next chunk {session.next_index}).",
+            )
+        if start:
+            _require_processing_enabled()
+        options = session.options
+        created = False
+        if options.get("camera_id"):
+            camera = _video_camera(db, options["camera_id"])
+        else:
+            camera = _new_video_camera(db, session.filename, options.get("name"), bool(options.get("loop_video")))
+            created = True
+        destination = uploads_dir() / f"{camera.id}-{secrets.token_hex(4)}{session.suffix}"
+        session.path.replace(destination)
+        UPLOADS.discard(upload_id, delete_file=False)
+        try:
+            info = await attach_uploaded_file(db, camera, destination, session.filename, user, request)
+        except HTTPException:
+            if created:
+                db.delete(camera)
+                db.commit()
+            raise
+    info["chunked"] = True
+    return _launch(db, camera, start=start, info=info, user=user, request=request)
 
 
 @router.get("/videos")

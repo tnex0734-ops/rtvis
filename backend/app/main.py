@@ -33,19 +33,26 @@ STATIC_DIR = Path(get_settings().static_dir) if get_settings().static_dir else P
 
 def _bootstrap() -> None:
     """Migrate, seed runtime defaults, bootstrap an admin from env and reset stale camera states."""
-    from .bootstrap import bootstrap_admin_from_env
-    from .migrations import upgrade_database
-    from .security import get_fernet, get_secret_key
+    from .bootstrap import bootstrap_admin_from_env, verify_encryption_key
+    from .migrations import startup_lock, upgrade_database
+    from .security import get_fernet, get_secret_key, key_source
 
-    # Fail fast: production requires SECRET_KEY and DATA_ENCRYPTION_KEY from the environment.
+    # Fail fast: production needs RTVIS_MASTER_KEY (or SECRET_KEY + DATA_ENCRYPTION_KEY).
     get_secret_key()
     get_fernet()
+    settings = get_settings()
     upgrade_database()
-    with SessionLocal() as db:
-        ensure_defaults(db)
-        bootstrap_admin_from_env(db)
-        db.query(Camera).filter(Camera.status != "offline").update({Camera.status: "offline"}, synchronize_session=False)
-        db.commit()
+    with startup_lock():
+        with SessionLocal() as db:
+            key_state = verify_encryption_key(db)
+            ensure_defaults(db)
+            bootstrap_admin_from_env(db)
+            if settings.uses_local_sqlite:
+                # One container owns a SQLite file, so every camera is offline after a restart.
+                # A shared database may have cameras running in other instances: leave those.
+                db.query(Camera).filter(Camera.status != "offline").update({Camera.status: "offline"}, synchronize_session=False)
+            db.commit()
+    log.info("Database %s ready; encryption key %s (%s)", settings.database_dialect, key_state, key_source())
 
 
 def _preload_models() -> None:
@@ -107,7 +114,7 @@ def create_app() -> FastAPI:
             CORSMiddleware,
             allow_origins=settings.cors_origins,
             allow_credentials=False,
-            allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
             allow_headers=["Authorization", "Content-Type"],
         )
 

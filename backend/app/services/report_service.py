@@ -19,6 +19,8 @@ from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..models import Camera, DetectionEvent, IncidentReport, Person, Sighting
+from ..security import decrypt_bytes, encrypt_bytes
+from . import blobstore
 from .query_service import TRACK_SCOPE_NOTICE, search_events, search_sightings
 
 HUMAN_REVIEW_NOTICE = (
@@ -413,7 +415,36 @@ def _grid(rows: list[list[str]], widths, style: ParagraphStyle, repeat: bool = F
 
 
 def reports_dir() -> Path:
+    """Folder used by earlier versions for plaintext exports (read for compatibility)."""
     return get_settings().subdir("reports")
+
+
+def store_report_file(name: str, data: bytes, db: Session) -> None:
+    """Encrypt an export and store it in the database (survives container restarts)."""
+    blobstore.put("report", name, encrypt_bytes(data), db=db)
+
+
+def load_report_file(name: str | None, db: Session) -> bytes | None:
+    """Return the decrypted export, falling back to a legacy plaintext file on disk."""
+    if not blobstore.valid_name(name):
+        return None
+    token = blobstore.get("report", name, db=db)
+    if token is not None:
+        return decrypt_bytes(token)
+    legacy = reports_dir() / name
+    return legacy.read_bytes() if legacy.is_file() else None
+
+
+def delete_report_file(name: str | None, db: Session) -> bool:
+    if not blobstore.valid_name(name):
+        return False
+    removed = blobstore.remove("report", name, db=db)
+    try:
+        (reports_dir() / name).unlink()
+        removed = True
+    except FileNotFoundError:
+        pass
+    return removed
 
 
 def generate_report(db: Session, report: IncidentReport, generated_by: str) -> IncidentReport:
@@ -434,13 +465,11 @@ def generate_report(db: Session, report: IncidentReport, generated_by: str) -> I
     events_csv = rows_to_csv(EVENT_COLUMNS, [event_row(e) for e in data["events"]])
     csv_bytes = sightings_csv + b"\r\n" + "Events".encode() + b"\r\n" + events_csv.replace(b"\xef\xbb\xbf", b"")
     pdf_bytes = build_pdf(report.title, generated_by, generated_at, criteria, data)
-    directory = reports_dir()
-    csv_path = directory / f"{report.id}.csv"
-    pdf_path = directory / f"{report.id}.pdf"
-    csv_path.write_bytes(csv_bytes)
-    pdf_path.write_bytes(pdf_bytes)
-    report.csv_path = csv_path.name
-    report.pdf_path = pdf_path.name
+    csv_name, pdf_name = f"{report.id}.csv", f"{report.id}.pdf"
+    store_report_file(csv_name, csv_bytes, db)
+    store_report_file(pdf_name, pdf_bytes, db)
+    report.csv_path = csv_name
+    report.pdf_path = pdf_name
     report.record_count = data["summary"]["sightings"] + data["summary"]["events"]
     report.summary_json = json.dumps(data["summary"])
     report.status = "ready"

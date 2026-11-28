@@ -78,10 +78,10 @@ def main() -> int:
             log("PASS  1 demo Admin session opens with the plain-language welcome tour")
 
             # 2. Start here
-            for testid in ("task-demo", "task-video", "task-photo", "task-register", "task-review", "task-search"):
+            for testid in ("task-demo", "task-video", "task-photo", "task-register", "task-camera", "task-review", "task-search"):
                 page.locator(f"[data-testid={testid}]").wait_for()
             shot(page, "ux-02-start-here")
-            log("PASS  2 Start here shows the 5-step explanation and six task cards")
+            log("PASS  2 Start here shows the 5-step explanation and seven task cards")
 
             # 3. Watch the demo (loads demo data if needed, starts DEMO-CAM, opens Live)
             page.locator("[data-testid=task-demo]").get_by_role("button").first.click()

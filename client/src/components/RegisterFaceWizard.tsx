@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { Check, ImagePlus, ScanFace, UserPlus, X } from "lucide-react";
+import { Camera as CameraIcon, Check, ImagePlus, ScanFace, UserPlus, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -7,6 +7,7 @@ import { ApiError, api, errorMessage, fetchFile } from "../lib/api";
 import { fmt } from "../lib/format";
 import type { EnrollmentResponse, Page, Person } from "../lib/types";
 import { Badge, Button, Checkbox, Field, Input, LinkButton, Modal, Mono, Notice } from "./ui";
+import { WebcamCapture } from "./WebcamCapture";
 
 /**
  * Guided, three-step face registration:
@@ -86,6 +87,7 @@ export function RegisterFaceWizard({ open, onClose, onRegistered }: { open: bool
   const [sampleKey, setSampleKey] = useState<"a" | "b" | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<EnrollmentResponse | null>(null);
+  const [webcam, setWebcam] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -99,6 +101,7 @@ export function RegisterFaceWizard({ open, onClose, onRegistered }: { open: bool
     setFiles([]);
     setSampleKey(null);
     setResult(null);
+    setWebcam(false);
   }, [open]);
 
   const previews = useMemo(() => files.map((f) => ({ name: f.name, url: URL.createObjectURL(f) })), [files]);
@@ -190,6 +193,7 @@ export function RegisterFaceWizard({ open, onClose, onRegistered }: { open: bool
   const enroll = async () => {
     if (!person || !files.length) return;
     setBusy(true);
+    setWebcam(false);
     try {
       const form = new FormData();
       files.forEach((f) => form.append("files", f));
@@ -310,6 +314,11 @@ export function RegisterFaceWizard({ open, onClose, onRegistered }: { open: bool
               <Button variant="outline" icon={<ImagePlus className="size-4" />} onClick={() => input.current?.click()}>
                 Choose photos
               </Button>
+              {!webcam && (
+                <Button variant="outline" icon={<CameraIcon className="size-4" />} onClick={() => setWebcam(true)}>
+                  Take a photo with my camera
+                </Button>
+              )}
               <Button size="sm" variant="ghost" onClick={() => void loadSamplePhoto("a")}>
                 Use sample photo of Person A
               </Button>
@@ -317,6 +326,14 @@ export function RegisterFaceWizard({ open, onClose, onRegistered }: { open: bool
                 Use sample photo of Person B
               </Button>
             </div>
+            {webcam && (
+              <WebcamCapture
+                disabled={files.length >= 10}
+                captureLabel={files.length >= 10 ? "10 photos is the maximum" : "Take photo"}
+                onCapture={(file) => setFiles((list) => [...list, file].slice(0, 10))}
+                onClose={() => setWebcam(false)}
+              />
+            )}
             {previews.length > 0 ? (
               <ul className="flex flex-wrap gap-3" aria-label="Selected photos">
                 {previews.map((p, i) => (

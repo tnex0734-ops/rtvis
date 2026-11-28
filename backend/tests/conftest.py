@@ -16,13 +16,24 @@ from pathlib import Path
 import pytest
 
 _TMP = Path(tempfile.mkdtemp(prefix="rtvis-tests-"))
+# scripts/run_against_mysql.py sets RTVIS_TEST_DATABASE_URL to a throwaway MySQL/TiDB schema;
+# otherwise every run uses a fresh temporary SQLite file.
+_TEST_DB = os.environ.get("RTVIS_TEST_DATABASE_URL") or f"sqlite:///{_TMP}/rtvis-test.db"
 os.environ.update(
     {
         "RTVIS_ENV": "testing",
         "DATA_DIR": str(_TMP / "data"),
-        "DATABASE_URL": f"sqlite:///{_TMP}/rtvis-test.db",
+        "DATABASE_URL": _TEST_DB,
+        "ALLOW_EXTERNAL_DATABASE": "false" if _TEST_DB.startswith("sqlite") else "true",
         "SERVE_FRONTEND": "false",
         "PRELOAD_MODELS": "false",
+        # Never inherit deployment secrets: keys are generated per test run.
+        "RTVIS_MASTER_KEY": "",
+        "MASTER_KEY": "",
+        "SECRET_KEY": "",
+        "DATA_ENCRYPTION_KEY": "",
+        "RTVIS_ADMIN_USERNAME": "",
+        "RTVIS_ADMIN_PASSWORD": "",
         "BOOTSTRAP_ADMIN_USERNAME": "",
         "BOOTSTRAP_ADMIN_PASSWORD": "",
         "LOGIN_RATE_LIMIT": "5",

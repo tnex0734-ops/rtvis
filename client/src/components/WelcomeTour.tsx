@@ -25,7 +25,7 @@ const TOUR = [
   },
   {
     title: "Register a face",
-    body: "People & faces › “Register a face (guided)” takes three steps: name and consent, face photos, then a quality check. Fictional sample faces are provided, so you can try it without a real person.",
+    body: "People & faces › “Register a face (guided)” takes three steps: name and consent, face photos (upload or take one with your webcam), then a quality check. Then open “Use my camera”: registered people get a name tag when the camera sees them. Fictional sample faces are provided for practice.",
     link: "/people?register=1",
     linkLabel: "Register a face",
   },

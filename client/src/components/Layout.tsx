@@ -15,6 +15,7 @@ import {
   MonitorPlay,
   Octagon,
   Play,
+  ScanFace,
   Search,
   Settings,
   ShieldAlert,
@@ -80,6 +81,7 @@ const NAV: { section: string; items: { to: string; label: string; icon: typeof A
     section: "Watch & analyse",
     items: [
       { to: "/live", label: "Live monitoring", icon: MonitorPlay },
+      { to: "/camera", label: "Use my camera", icon: ScanFace },
       { to: "/analyze", label: "Analyse video / photo", icon: Film },
     ],
   },
@@ -322,6 +324,33 @@ function UserMenu() {
 
 // ------------------------------------------------------------------ weapon-class alerts
 
+/**
+ * "Recognised <name>" toasts for live face matches on any camera, so an operator on another page
+ * still notices. Throttled per person (60 s) and globally (5 s); DEMO events and the
+ * "Use my camera" page (which lists matches itself) are skipped.
+ */
+function RecognitionToasts() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const perPerson = useRef(new Map<string, number>());
+  const last = useRef(0);
+  useBusMessages((message) => {
+    if (message.type !== "event" || message.data.event_type !== "face_recognized") return;
+    const e = message.data;
+    if (e.source_mode === "demo" || !e.person || location.pathname.startsWith("/camera")) return;
+    const now = Date.now();
+    if (now - last.current < 5000 || now - (perPerson.current.get(e.person.id) ?? 0) < 60000) return;
+    last.current = now;
+    perPerson.current.set(e.person.id, now);
+    const person = e.person;
+    toast.success(`Recognised ${person.full_name} on ${e.camera?.name ?? e.camera?.camera_code ?? "a camera"}`, {
+      description: "AI match. Check the picture before acting on it.",
+      action: { label: "View", onClick: () => navigate(`/people/${person.id}`) },
+    });
+  });
+  return null;
+}
+
 const DISMISS_KEY = "rtvis.weapon-bar.dismissed";
 
 function WeaponAlertBar() {
@@ -480,6 +509,7 @@ export function AppLayout() {
             <UserMenu />
           </header>
           <WeaponAlertBar />
+          <RecognitionToasts />
           <main className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-[1480px] px-4 py-6 md:px-6 lg:px-8">
               <Outlet />

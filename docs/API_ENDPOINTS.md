@@ -35,7 +35,12 @@ Role = minimum role required (admin > operator > viewer). `session` = any signed
 | POST | `/api/analyze/sample` | admin | Analyse one of the bundled sample videos exactly like an uploaded video (one click) |
 | GET | `/api/analyze/samples` | viewer | Bundled sample videos and photos (with credits) for trying the product without own data |
 | GET | `/api/analyze/samples/{key}/file` | viewer | sample file |
-| POST | `/api/analyze/video` | admin | Upload a video and start analysing it straight away (one step) |
+| POST | `/api/analyze/uploads` | admin | Start a chunked video upload. Send the file in ``chunk_size`` pieces, in order, then finish |
+| DELETE | `/api/analyze/uploads/{upload_id}` | admin | cancel upload |
+| GET | `/api/analyze/uploads/{upload_id}` | admin | Progress of a chunked upload (lets a client resume after a dropped connection) |
+| PUT | `/api/analyze/uploads/{upload_id}/chunks/{index}` | admin | Store one chunk (raw bytes, ``application/octet-stream``). Retrying a stored chunk is harmless |
+| POST | `/api/analyze/uploads/{upload_id}/finish` | admin | Check the received file, attach it to a (new or existing) upload camera and start analysis |
+| POST | `/api/analyze/video` | admin | Upload a video and start analysing it straight away (one request) |
 | GET | `/api/analyze/videos` | viewer | list videos |
 | GET | `/api/analyze/videos/{camera_id}` | viewer | Everything found in one analysed video, for the results screen |
 
@@ -57,6 +62,7 @@ Role = minimum role required (admin > operator > viewer). `session` = any signed
 | --- | --- | --- | --- |
 | GET | `/api/cameras` | viewer | list cameras |
 | POST | `/api/cameras` | admin | create camera |
+| POST | `/api/cameras/personal` | operator | Return the signed-in user's own browser camera, creating it on first use |
 | POST | `/api/cameras/resume-processing` | operator | resume processing |
 | POST | `/api/cameras/stop-all` | operator | Global kill switch: stop every worker and (by default) block new starts |
 | DELETE | `/api/cameras/{camera_id}` | admin | delete camera |

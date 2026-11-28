@@ -10,12 +10,32 @@ const SEND_FPS = 8;
  * Captures the operator's camera with getUserMedia and relays JPEG frames to a "browser"
  * camera worker over `/ws/cameras/{id}/ingest`. The server runs the same AI pipeline on them.
  */
-export function BrowserRelay({ cameraId, running, onChanged }: { cameraId: string; running: boolean; onChanged: () => void }) {
+export function BrowserRelay({
+  cameraId,
+  onChanged,
+  startLabel = "Share this device's camera",
+  stopLabel = "Stop relaying",
+  stopOnLeave = false,
+  onActiveChange,
+}: {
+  cameraId: string;
+  onChanged: () => void;
+  startLabel?: string;
+  stopLabel?: string;
+  /** Stop the camera worker when this component unmounts while relaying (leaving the page). */
+  stopOnLeave?: boolean;
+  onActiveChange?: (active: boolean) => void;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
   const [active, setActive] = useState(false);
+  const activeRef = useRef(false);
+  const onActiveRef = useRef(onActiveChange);
+  onActiveRef.current = onActiveChange;
+  const stopOnLeaveRef = useRef(stopOnLeave);
+  stopOnLeaveRef.current = stopOnLeave;
   const [sent, setSent] = useState(0);
   // received: frames the server accepted; analysed: frames the pipeline actually ran on
   // (it keeps only the latest frame, so analysed can be lower than received when the CPU is busy).
@@ -33,7 +53,20 @@ export function BrowserRelay({ cameraId, running, onChanged }: { cameraId: strin
     setActive(false);
   };
 
-  useEffect(() => teardown, []);
+  useEffect(() => {
+    activeRef.current = active;
+    onActiveRef.current?.(active);
+  }, [active]);
+
+  useEffect(
+    () => () => {
+      const wasActive = activeRef.current;
+      teardown();
+      if (wasActive && stopOnLeaveRef.current) void api.post(`/api/cameras/${cameraId}/stop`).catch(() => undefined);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cameraId],
+  );
 
   const start = async () => {
     setError(null);
@@ -46,10 +79,11 @@ export function BrowserRelay({ cameraId, running, onChanged }: { cameraId: strin
         videoRef.current.srcObject = stream;
         await videoRef.current.play().catch(() => undefined);
       }
-      if (!running) {
-        await api.post(`/api/cameras/${cameraId}/start`);
-        onChanged();
-      }
+      // Always ask the server to start the worker. It is idempotent (an already running worker is
+      // kept), and a status read by the page just after a stop can be out of date, which used to
+      // leave frames streaming into a stopped camera after a quick Stop then Start.
+      await api.post(`/api/cameras/${cameraId}/start`);
+      onChanged();
       const socket = new WebSocket(await wsUrl(`/ws/cameras/${cameraId}/ingest`));
       socket.binaryType = "arraybuffer";
       socketRef.current = socket;
@@ -131,11 +165,11 @@ export function BrowserRelay({ cameraId, running, onChanged }: { cameraId: strin
       <div className="flex flex-wrap items-center gap-2">
         {active ? (
           <Button size="sm" variant="danger" icon={<Square className="size-3.5" />} onClick={stop}>
-            Stop relaying
+            {stopLabel}
           </Button>
         ) : (
           <Button size="sm" variant="primary" icon={<Video className="size-3.5" />} loading={busy} onClick={start}>
-            Share this device's camera
+            {startLabel}
           </Button>
         )}
         {active && (

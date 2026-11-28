@@ -7,14 +7,15 @@ import { api, errorMessage } from "../lib/api";
 import type { Role } from "../lib/types";
 
 const PAGES = [
-  ["Start here", "/", "The home page. Six big task cards: watch the demo, analyse a video, check a photo, register a face, review alerts, search and report. Each card says which role it needs."],
+  ["Start here", "/", "The home page. Seven big task cards: watch the demo, analyse a video, check a photo, register a face, recognise people with your camera, review alerts, search and report. Each card says which role it needs."],
   ["Dashboard", "/dashboard", "At-a-glance counts, recent activity, weapon-class alerts, camera health and processing status. LIVE means real model inference; DEMO means labelled scripted data."],
   ["Live monitoring", "/live", "Select a camera, start or stop it (Operator+), and watch the annotated picture: lime = registered person (AI match), white = not recognised, cyan = object, red = possible weapon (verify). The browser camera needs HTTPS or localhost."],
-  ["Analyse video / photo", "/analyze", "Upload a video (Admin) or try a bundled sample; it is processed by the real models with a progress bar and a results summary. The Photo tab (Operator+) checks a single picture instantly and stores nothing."],
+  ["Use my camera", "/camera", "Operator+. Turn on this device's webcam: the server finds people, matches registered faces and draws name tags on the picture. “In view now” lists who is in front of the camera; each recognition is saved as a sighting. Needs HTTPS (the published site) or localhost; leaving the page stops the camera."],
+  ["Analyse video / photo", "/analyze", "Upload a video of any size up to 500 MB (Admin; large files are sent in pieces, keep the page open) or try a bundled sample; it is processed by the real models with a progress bar and a results summary. Results are saved; the video file itself is temporary on the hosted site. The Photo tab (Operator+) checks a single picture instantly and stores nothing."],
   ["Sightings & alerts", "/sightings", "Every event and sighting, plus a Weapon alerts tab. Open a row to see evidence. Operator+ marks a face match verified or rejected, and a weapon alert “Confirm weapon present” or “False alarm”."],
   ["Search & trace", "/trace", "Search by roll number, name or tracking text, optionally filter dates and camera, follow a chronological trail, and open a person's profile. Operator+ can export the filtered CSV; exports are audited."],
   ["Reports", "/reports", "Generate a stored report for a time range and optional camera/person filters (optionally including weapon-class alerts), then download its PDF or CSV. Demo records remain labelled DEMO."],
-  ["People & faces", "/people", "The registry of people who may be recognised. Admins use “Register a face (guided)”: details and consent, face photos, then a quality check. Fictional sample faces are provided."],
+  ["People & faces", "/people", "The registry of people who may be recognised. Admins use “Register a face (guided)”: details and consent, face photos (upload them or take one with the webcam), then a quality check. Fictional sample faces are provided."],
   ["Individual profile", "/people", "Open a person to review authorization, stored face templates, sightings and movement history. Cross-camera movement is a sequence of independent matches, not GPS or unknown-person re-identification."],
   ["Cameras", "/cameras", "Review sources and status. Admins create, edit and delete cameras (RTSP/HTTP, webcam, browser camera, uploaded file). Uploaded videos for analysis also appear here as VID- cameras."],
   ["Settings", "/settings", "Administrators change processing, weapon-class and retention settings, load models, manage demo data and accounts. The System tab shows each model, its measured accuracy and licence."],
@@ -23,7 +24,7 @@ const PAGES = [
 
 const ROLE_ROWS: [string, string, string, string][] = [
   ["Dashboard, search, movement history, sightings, reports", "Read", "Read", "Read"],
-  ["Start / stop / test existing cameras; browser-camera relay", "Yes", "Yes", "No"],
+  ["Start / stop / test existing cameras; “Use my camera” and browser-camera relay", "Yes", "Yes", "No"],
   ["Review sightings, events and weapon-class alerts; create reports; read audit log", "Yes", "Yes", "No"],
   ["Check a single photo (nothing is stored)", "Yes", "Yes", "No"],
   ["Create/edit/delete cameras; upload and analyse a video", "Yes", "No", "No"],
@@ -43,7 +44,7 @@ const TASKS: Task[] = [
   { title: "Search for SYN-A001", detail: "After registering Sample Person A and analysing the walkthrough video, search the roll number to see a chronological trail and open the profile.", to: "/trace?mode=roll_number&term=SYN-A001&go=1", role: "viewer", icon: Search },
   { title: "Generate a PDF or CSV report", detail: "Set a time window and filters, optionally include weapon-class alerts, generate the report, then download the PDF and CSV. Export operations are audit logged.", to: "/reports", role: "operator", icon: Download },
   { title: "Switch to Viewer", detail: "In the top bar set “Viewing as” to Viewer. Camera controls and other write actions disappear; the API enforces this too.", to: "/", role: "viewer", icon: Fingerprint },
-  { title: "Share a browser camera", detail: "An Admin first creates a Browser camera (for example BROWSER-01). An Operator selects it in Live monitoring and shares the device camera after granting browser permission. HTTPS or localhost is required.", to: "/live", role: "operator", icon: Camera },
+  { title: "Recognise people with your camera", detail: "After registering a face, open Use my camera, press “Start my camera” and allow access. A registered person gets a lime name tag (AI match) and appears under “In view now”; others show as Unknown. No camera set-up is needed. HTTPS or localhost is required.", to: "/camera", role: "operator", icon: Camera },
 ];
 
 

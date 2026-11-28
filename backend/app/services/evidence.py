@@ -1,4 +1,9 @@
-"""Encrypted evidence thumbnails and a thread-safe pub/sub bus for WebSocket clients."""
+"""Encrypted evidence thumbnails and a thread-safe pub/sub bus for WebSocket clients.
+
+Evidence images are JPEG crops encrypted with the data key and stored in the database
+(``stored_files`` kind ``evidence``) so they survive container restarts. Images written to
+``DATA_DIR/evidence`` by earlier versions are still readable and deletable.
+"""
 
 from __future__ import annotations
 
@@ -11,8 +16,12 @@ from typing import Any
 
 import numpy as np
 
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
 from ..config import get_settings
 from ..security import decrypt_bytes, encrypt_bytes
+from . import blobstore
 from ..vision.types import clip_box, encode_jpeg, resize_max_width
 
 log = logging.getLogger("rtvis.evidence")
@@ -25,8 +34,27 @@ def _evidence_dir() -> Path:
     return get_settings().subdir("evidence")
 
 
-def save_evidence(frame: np.ndarray, bbox: tuple[float, float, float, float] | None, pad: float = 0.12) -> str | None:
-    """Crop, downscale, JPEG-encode and encrypt an evidence image. Returns a relative name."""
+def _legacy_path(name: str) -> Path:
+    return _evidence_dir() / name
+
+
+def _store(image: np.ndarray, quality: int, db: Session | None) -> str:
+    name = f"{uuid.uuid4().hex}.jpg.enc"
+    blobstore.put("evidence", name, encrypt_bytes(encode_jpeg(image, quality)), db=db)
+    return name
+
+
+def save_evidence(
+    frame: np.ndarray,
+    bbox: tuple[float, float, float, float] | None,
+    pad: float = 0.12,
+    *,
+    db: Session | None = None,
+) -> str | None:
+    """Crop, downscale, JPEG-encode and encrypt an evidence image. Returns its name.
+
+    Pass the caller's session so the image is committed (or rolled back) with the event.
+    """
     try:
         height, width = frame.shape[:2]
         image = frame
@@ -38,9 +66,11 @@ def save_evidence(frame: np.ndarray, bbox: tuple[float, float, float, float] | N
                 return None
             image = frame[cy1:cy2, cx1:cx2]
         image, _ = resize_max_width(image, 360)
-        name = f"{uuid.uuid4().hex}.jpg.enc"
-        (_evidence_dir() / name).write_bytes(encrypt_bytes(encode_jpeg(image, 82)))
-        return name
+        return _store(image, 82, db)
+    except SQLAlchemyError:
+        # A failed database write leaves the caller's transaction unusable. Re-raise so the
+        # caller rolls back (and retries) instead of carrying on with a dead session.
+        raise
     except Exception:  # pragma: no cover - defensive; evidence is optional
         log.exception("Failed to store evidence image")
         return None
@@ -53,6 +83,7 @@ def save_context_evidence(
     context: float = 1.5,
     min_side: int = 220,
     max_width: int = 520,
+    db: Session | None = None,
 ) -> tuple[str | None, list[float] | None]:
     """Store an unmodified crop around a small object with surrounding context.
 
@@ -80,32 +111,38 @@ def save_context_evidence(
             round(min(1.0, (y2 - cy1) / crop_h), 4),
         ]
         image, _ = resize_max_width(crop, max_width)
-        name = f"{uuid.uuid4().hex}.jpg.enc"
-        (_evidence_dir() / name).write_bytes(encrypt_bytes(encode_jpeg(image, 85)))
-        return name, relative
+        return _store(image, 85, db), relative
+    except SQLAlchemyError:
+        raise  # see save_evidence
     except Exception:  # pragma: no cover - defensive; evidence is optional
         log.exception("Failed to store context evidence image")
         return None, None
 
 
-def load_evidence(name: str) -> bytes | None:
-    if not name or "/" in name or "\\" in name or ".." in name:
+def load_evidence(name: str | None, db: Session | None = None) -> bytes | None:
+    """Return the decrypted JPEG, or None when it does not exist (or was pruned)."""
+    if not blobstore.valid_name(name):
         return None
-    path = _evidence_dir() / name
-    if not path.exists():
-        return None
-    return decrypt_bytes(path.read_bytes())
+    token = blobstore.get("evidence", name, db=db)
+    if token is None:
+        path = _legacy_path(name)
+        if not path.exists():
+            return None
+        token = path.read_bytes()
+    return decrypt_bytes(token)
 
 
-def delete_evidence(name: str | None) -> bool:
-    if not name or "/" in name or "\\" in name or ".." in name:
+def delete_evidence(name: str | None, db: Session | None = None) -> bool:
+    """Delete an evidence image from the database (and any legacy file). True if found."""
+    if not blobstore.valid_name(name):
         return False
-    path = _evidence_dir() / name
+    removed = blobstore.remove("evidence", name, db=db)
     try:
-        path.unlink()
-        return True
+        _legacy_path(name).unlink()
+        removed = True
     except FileNotFoundError:
-        return False
+        pass
+    return removed
 
 
 # ---------------------------------------------------------------- event bus

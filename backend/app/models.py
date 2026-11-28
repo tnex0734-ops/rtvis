@@ -1,7 +1,7 @@
 """SQLAlchemy ORM models for RTVIS.
 
 All timestamps are stored in UTC. Identifiers are UUID strings so the same schema works
-on SQLite (local/demo) and PostgreSQL (production).
+on SQLite (local/demo), PostgreSQL and MySQL/TiDB (hosted).
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
 )
@@ -329,3 +330,22 @@ class SystemSetting(Base):
     value_json: Mapped[str] = mapped_column(Text, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow, onupdate=utcnow)
     updated_by: Mapped[str | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
+
+
+class StoredFile(Base):
+    """Binary artefacts kept in the database instead of the container file system.
+
+    Hosted containers have an ephemeral disk, so evidence thumbnails (encrypted JPEG), report
+    exports (encrypted CSV/PDF) and small system markers live here. Content is split into
+    chunks of at most ``blobstore.CHUNK_BYTES`` so a single row stays well below the per-row
+    and per-packet limits of MySQL/TiDB.
+    """
+
+    __tablename__ = "stored_files"
+
+    kind: Mapped[str] = mapped_column(String(16), primary_key=True)
+    name: Mapped[str] = mapped_column(String(128), primary_key=True)
+    chunk: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    content: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    size: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)

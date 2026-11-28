@@ -13,11 +13,13 @@ import random
 import secrets
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import cast
 
+from sqlalchemy import Table, insert
 from sqlalchemy.orm import Session
 
 from ..config import PROJECT_DIR
-from ..models import Camera, DetectionEvent, Person, Sighting, TrackingSession
+from ..models import Camera, DetectionEvent, Person, Sighting, TrackingSession, new_id
 from ..security import encrypt_text
 
 SAMPLE_CSV = PROJECT_DIR / "data" / "samples" / "people_template.csv"
@@ -55,15 +57,25 @@ def load_people_template(path: Path = SAMPLE_CSV) -> list[tuple[str, str, str, s
 
 
 def seed_demo(db: Session, *, days: int = 7, seed: int = 7, with_history: bool = True) -> dict[str, int]:
+    """Create the demo identities, cameras and (optionally) a week of history.
+
+    History rows are written with three batched INSERTs (tracking sessions, sightings, events,
+    in foreign-key order) using pre-assigned IDs, instead of one round trip per row. On a hosted
+    database a round trip can cost hundreds of milliseconds, which made a row-by-row seed take
+    minutes; the batched seed issues a small, constant number of statements.
+    """
     rng = random.Random(seed)
-    people: list[Person] = []
     template = load_people_template() + [(n, r, d, "authorized") for n, r, d in EXTRA_PEOPLE]
-    for full_name, roll, department, status in template:
-        if not roll.startswith("DEMO"):
-            continue  # never seed non-synthetic identities
-        person = db.query(Person).filter(Person.roll_number == roll).one_or_none()
+    wanted = [row for row in template if row[1].startswith("DEMO")]  # never seed non-synthetic identities
+    existing_people = {
+        p.roll_number: p for p in db.query(Person).filter(Person.roll_number.in_([row[1] for row in wanted])).all()
+    }
+    people: list[Person] = []
+    for full_name, roll, department, status in wanted:
+        person = existing_people.get(roll)
         if person is None:
             person = Person(
+                id=new_id(),
                 full_name=full_name,
                 roll_number=roll,
                 department=department or None,
@@ -75,12 +87,18 @@ def seed_demo(db: Session, *, days: int = 7, seed: int = 7, with_history: bool =
                 notes="Synthetic demo identity. No face images or templates exist for this record.",
             )
             db.add(person)
+            existing_people[roll] = person
         people.append(person)
+    existing_cameras = {
+        c.camera_code: c
+        for c in db.query(Camera).filter(Camera.camera_code.in_([code for code, _, _ in DEMO_CAMERAS])).all()
+    }
     cameras: list[Camera] = []
     for code, name, location in DEMO_CAMERAS:
-        camera = db.query(Camera).filter(Camera.camera_code == code).one_or_none()
+        camera = existing_cameras.get(code)
         if camera is None:
             camera = Camera(
+                id=new_id(),
                 camera_code=code,
                 name=name,
                 location_label=location,
@@ -104,6 +122,9 @@ def seed_demo(db: Session, *, days: int = 7, seed: int = 7, with_history: bool =
     now = datetime.now(timezone.utc)
     objects = ["laptop", "backpack", "cell phone", "laptop", "backpack", "book"]
     authorized = [p for p in people if p.authorization_status == "authorized"]
+    session_rows: list[dict] = []
+    sighting_rows: list[dict] = []
+    event_rows: list[dict] = []
     for day in range(days, -1, -1):
         base = (now - timedelta(days=day)).replace(hour=7, minute=30, second=0, microsecond=0)
         visits = rng.randint(14, 26)
@@ -123,56 +144,60 @@ def seed_demo(db: Session, *, days: int = 7, seed: int = 7, with_history: bool =
                 exit_time = cursor + timedelta(seconds=duration)
                 det_conf = round(rng.uniform(0.62, 0.93), 3)
                 similarity = round(rng.uniform(0.52, 0.81), 3) if person else None
-                session = TrackingSession(
-                    camera_id=camera.id,
-                    run_id=run_id,
-                    track_key=track_key,
-                    tracker_track_id=track_number,
-                    object_class="person",
-                    source_mode="demo",
-                    first_seen_at=cursor,
-                    last_seen_at=exit_time,
-                    ended_at=exit_time,
-                    frames_seen=duration * 8,
-                    max_confidence=det_conf,
-                    person_id=person.id if person else None,
-                    identity_confidence=similarity,
-                    identity_matched_at=cursor + timedelta(seconds=2) if person else None,
-                    status="ended",
+                session_id = new_id()
+                sighting_id = new_id()
+                session_rows.append(
+                    dict(
+                        id=session_id,
+                        camera_id=camera.id,
+                        run_id=run_id,
+                        track_key=track_key,
+                        tracker_track_id=track_number,
+                        object_class="person",
+                        source_mode="demo",
+                        first_seen_at=cursor,
+                        last_seen_at=exit_time,
+                        ended_at=exit_time,
+                        frames_seen=duration * 8,
+                        max_confidence=det_conf,
+                        person_id=person.id if person else None,
+                        identity_confidence=similarity,
+                        identity_matched_at=cursor + timedelta(seconds=2) if person else None,
+                        status="ended",
+                    )
                 )
-                db.add(session)
-                db.flush()
-                sighting = Sighting(
-                    person_id=person.id if person else None,
-                    camera_id=camera.id,
-                    tracking_session_id=session.id,
-                    track_key=track_key,
-                    identity_status="recognized" if person else "unknown",
-                    first_seen_at=cursor,
-                    last_seen_at=exit_time,
-                    exited_at=exit_time,
-                    detection_confidence=det_conf,
-                    face_match_confidence=similarity,
-                    matched_at=cursor + timedelta(seconds=2) if person else None,
-                    source_mode="demo",
+                sighting_rows.append(
+                    dict(
+                        id=sighting_id,
+                        person_id=person.id if person else None,
+                        camera_id=camera.id,
+                        tracking_session_id=session_id,
+                        track_key=track_key,
+                        identity_status="recognized" if person else "unknown",
+                        first_seen_at=cursor,
+                        last_seen_at=exit_time,
+                        exited_at=exit_time,
+                        detection_confidence=det_conf,
+                        face_match_confidence=similarity,
+                        matched_at=cursor + timedelta(seconds=2) if person else None,
+                        source_mode="demo",
+                    )
                 )
-                db.add(sighting)
-                db.flush()
                 meta = json.dumps({"synthetic_seed": True, "model": "demo-script (not a model)"})
                 common = dict(
                     camera_id=camera.id,
                     track_id=track_key,
-                    tracking_session_id=session.id,
-                    sighting_id=sighting.id,
+                    tracking_session_id=session_id,
+                    sighting_id=sighting_id,
                     detection_class="person",
                     detection_confidence=det_conf,
                     source_mode="demo",
                     metadata_json=meta,
                 )
-                db.add(DetectionEvent(event_time=cursor, event_type="track_entered", **common))
+                event_rows.append(_event_row(event_time=cursor, event_type="track_entered", **common))
                 if person:
-                    db.add(
-                        DetectionEvent(
+                    event_rows.append(
+                        _event_row(
                             event_time=cursor + timedelta(seconds=2),
                             event_type="face_recognized",
                             person_id=person.id,
@@ -181,9 +206,11 @@ def seed_demo(db: Session, *, days: int = 7, seed: int = 7, with_history: bool =
                         )
                     )
                 else:
-                    db.add(DetectionEvent(event_time=cursor + timedelta(seconds=3), event_type="face_unknown", **common))
-                db.add(
-                    DetectionEvent(
+                    event_rows.append(
+                        _event_row(event_time=cursor + timedelta(seconds=3), event_type="face_unknown", **common)
+                    )
+                event_rows.append(
+                    _event_row(
                         event_time=exit_time,
                         event_type="track_exited",
                         person_id=person.id if person else None,
@@ -196,8 +223,8 @@ def seed_demo(db: Session, *, days: int = 7, seed: int = 7, with_history: bool =
                 if rng.random() < 0.45:
                     obj = rng.choice(objects)
                     obj_track = f"{camera.camera_code}:{run_id}:{track_number + 1000}"
-                    db.add(
-                        DetectionEvent(
+                    event_rows.append(
+                        _event_row(
                             camera_id=camera.id,
                             event_time=cursor + timedelta(seconds=1),
                             event_type="object_detected",
@@ -213,15 +240,54 @@ def seed_demo(db: Session, *, days: int = 7, seed: int = 7, with_history: bool =
     created["weapon_alerts"] = 0
     window_start = now - timedelta(days=days)
     for camera in cameras:
-        created["weapon_alerts"] += _seed_weapon_alerts(db, camera, rng, window_start, now)
+        alerts = _weapon_alert_rows(camera, rng, window_start, now)
+        event_rows.extend(alerts)
+        created["weapon_alerts"] += len(alerts)
+    # Foreign-key order: sessions, then the sightings that reference them, then events.
+    # Core INSERTs on the tables (not ORM bulk inserts, which omit None values and split the
+    # rows into many small batches) so each table is written with one executemany.
+    for model, rows in ((TrackingSession, session_rows), (Sighting, sighting_rows), (DetectionEvent, event_rows)):
+        if rows:
+            db.execute(insert(cast(Table, model.__table__)), rows)
     db.commit()
     return created
+
+
+_EVENT_COLUMNS = (
+    "camera_id",
+    "event_time",
+    "event_type",
+    "track_id",
+    "tracking_session_id",
+    "sighting_id",
+    "detection_class",
+    "detection_confidence",
+    "person_id",
+    "face_match_confidence",
+    "bbox_json",
+    "source_mode",
+    "metadata_json",
+    "reviewed_at",
+    "review_note",
+)
+
+
+def _event_row(**values) -> dict:
+    """One ``detection_events`` row with a uniform set of keys, so the rows batch into one INSERT."""
+    unknown = set(values) - set(_EVENT_COLUMNS) - {"human_review_status"}
+    if unknown:
+        raise ValueError(f"unexpected event columns: {sorted(unknown)}")
+    row: dict[str, object] = {column: None for column in _EVENT_COLUMNS}
+    row.update(values)
+    row["id"] = new_id()
+    row["human_review_status"] = values.get("human_review_status") or "unreviewed"
+    return row
 
 
 DEMO_WEAPON_CLASSES = [("knife", "Knife", "bladed"), ("kitchen knife", "Kitchen knife", "bladed"), ("handgun", "Handgun", "firearm")]
 
 
-def _seed_weapon_alerts(db: Session, camera: Camera, rng: random.Random, start: datetime, end: datetime) -> int:
+def _weapon_alert_rows(camera: Camera, rng: random.Random, start: datetime, end: datetime) -> list[dict]:
     """A few synthetic weapon-class alerts per demo camera so the review workflow can be tried.
 
     Clearly labelled DEMO DATA (``synthetic_seed``); some are pre-reviewed as confirmed or false
@@ -229,6 +295,7 @@ def _seed_weapon_alerts(db: Session, camera: Camera, rng: random.Random, start: 
     """
     from ..vision.weapons import ADVISORY
 
+    rows: list[dict] = []
     count = rng.randint(1, 2)
     for index in range(count):
         span = max(7200, int((end - start).total_seconds()) - 3600)
@@ -236,8 +303,8 @@ def _seed_weapon_alerts(db: Session, camera: Camera, rng: random.Random, start: 
         key, label, family = rng.choice(DEMO_WEAPON_CLASSES)
         review = rng.choice(["unreviewed", "unreviewed", "verified", "rejected"])
         x1, y1 = rng.randint(80, 700), rng.randint(120, 380)
-        db.add(
-            DetectionEvent(
+        rows.append(
+            _event_row(
                 camera_id=camera.id,
                 event_time=when,
                 event_type="weapon_detected",
@@ -268,7 +335,7 @@ def _seed_weapon_alerts(db: Session, camera: Camera, rng: random.Random, start: 
                 ),
             )
         )
-    return count
+    return rows
 
 
 def clear_demo(db: Session) -> dict[str, int]:

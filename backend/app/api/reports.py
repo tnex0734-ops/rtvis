@@ -6,7 +6,7 @@ import json
 from datetime import timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from sqlalchemy.orm import Session, joinedload
 
 from ..audit import record_audit
@@ -14,7 +14,7 @@ from ..database import get_db
 from ..deps import require_admin, require_operator, require_viewer
 from ..models import AdminUser, Camera, IncidentReport, Person
 from ..schemas import Page, ReportCreate, ReportOut
-from ..services.report_service import generate_report, reports_dir
+from ..services.report_service import delete_report_file, generate_report, load_report_file
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
 
@@ -119,21 +119,21 @@ def download_report(
     format: str = Query(default="pdf", pattern="^(pdf|csv)$"),
     db: Session = Depends(get_db),
     user: AdminUser = Depends(require_operator),
-) -> FileResponse:
+) -> Response:
     report = db.get(IncidentReport, report_id)
     if report is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Report not found.")
     name = report.pdf_path if format == "pdf" else report.csv_path
-    path = reports_dir() / name if name else None
-    if path is None or not path.exists():
+    content = load_report_file(name, db)
+    if content is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Report file is no longer available (it may have been removed by retention).")
     record_audit(db, "export.report_download", user=user, request=request, target_type="report", target_id=report.id, metadata={"format": format})
     stamp = report.created_at.strftime("%Y%m%d-%H%M")
-    return FileResponse(
-        path,
-        media_type="application/pdf" if format == "pdf" else "text/csv",
-        filename=f"rtvis-report-{stamp}-{report.id[:8]}.{format}",
-        headers={"Cache-Control": "no-store"},
+    filename = f"rtvis-report-{stamp}-{report.id[:8]}.{format}"
+    return Response(
+        content=content,
+        media_type="application/pdf" if format == "pdf" else "text/csv; charset=utf-8",
+        headers={"Cache-Control": "no-store", "Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 
@@ -143,8 +143,7 @@ def delete_report(report_id: str, request: Request, db: Session = Depends(get_db
     if report is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Report not found.")
     for name in (report.csv_path, report.pdf_path):
-        if name:
-            (reports_dir() / name).unlink(missing_ok=True)
+        delete_report_file(name, db)
     db.delete(report)
     db.commit()
     record_audit(db, "report.deleted", user=user, request=request, target_type="report", target_id=report_id)

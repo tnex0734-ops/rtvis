@@ -28,7 +28,7 @@ from ..settings_store import get_runtime_settings
 from ..vision.registry import VISION
 from ..vision.types import decode_image
 from .evidence import delete_evidence
-from .report_service import reports_dir
+from .report_service import delete_report_file
 
 log = logging.getLogger("rtvis.retention")
 
@@ -145,9 +145,9 @@ def delete_person_data(db: Session, person: Person, *, delete_history: bool) -> 
     stats["templates"] = db.query(FaceEnrollment).filter(FaceEnrollment.person_id == person.id).count()
     if delete_history:
         for (path,) in db.query(Sighting.evidence_path).filter(Sighting.person_id == person.id).all():
-            stats["evidence_files"] += int(delete_evidence(path))
+            stats["evidence_files"] += int(delete_evidence(path, db=db))
         for (path,) in db.query(DetectionEvent.thumbnail_path).filter(DetectionEvent.person_id == person.id).all():
-            stats["evidence_files"] += int(delete_evidence(path))
+            stats["evidence_files"] += int(delete_evidence(path, db=db))
         stats["events"] = db.query(DetectionEvent).filter(DetectionEvent.person_id == person.id).delete(synchronize_session=False)
         stats["sightings"] = db.query(Sighting).filter(Sighting.person_id == person.id).delete(synchronize_session=False)
         stats["recognition_records"] = (
@@ -163,9 +163,9 @@ def purge_older_than(db: Session, cutoff: datetime) -> dict[str, Any]:
     stats: dict[str, Any] = {"cutoff": cutoff.isoformat()}
     files = 0
     for (path,) in db.execute(select(DetectionEvent.thumbnail_path).where(DetectionEvent.event_time < cutoff, DetectionEvent.thumbnail_path.is_not(None))).all():
-        files += int(delete_evidence(path))
+        files += int(delete_evidence(path, db=db))
     for (path,) in db.execute(select(Sighting.evidence_path).where(Sighting.first_seen_at < cutoff, Sighting.evidence_path.is_not(None))).all():
-        files += int(delete_evidence(path))
+        files += int(delete_evidence(path, db=db))
     stats["events"] = db.execute(delete(DetectionEvent).where(DetectionEvent.event_time < cutoff)).rowcount
     stats["recognition_records"] = db.execute(delete(FaceRecognitionRecord).where(FaceRecognitionRecord.created_at < cutoff)).rowcount
     stats["sightings"] = db.execute(delete(Sighting).where(Sighting.first_seen_at < cutoff)).rowcount
@@ -176,12 +176,7 @@ def purge_older_than(db: Session, cutoff: datetime) -> dict[str, Any]:
     old_reports = db.execute(select(IncidentReport).where(IncidentReport.created_at < cutoff)).scalars().all()
     for report in old_reports:
         for name in (report.csv_path, report.pdf_path):
-            if name:
-                try:
-                    (reports_dir() / name).unlink()
-                    report_files += 1
-                except FileNotFoundError:
-                    pass
+            report_files += int(delete_report_file(name, db))
         db.delete(report)
     stats["reports"] = len(old_reports)
     stats["evidence_files"] = files

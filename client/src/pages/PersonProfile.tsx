@@ -1,4 +1,4 @@
-import { ArrowRight, ImagePlus, Pencil, ShieldOff, Trash2, Upload } from "lucide-react";
+import { ArrowRight, Camera as CameraIcon, ImagePlus, Pencil, ShieldOff, Trash2, Upload } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -9,6 +9,7 @@ import { AuthorizationBadge, EnrollmentBadge, IdentityBadge, ModeBadge, ReviewBa
 import { formToPayload, PersonForm, personToForm } from "../components/PersonForm";
 import { SightingDrawer } from "../components/RecordDrawers";
 import { Badge, Button, Card, CardHeader, ConfirmDialog, EmptyState, ErrorState, KeyValue, Modal, Mono, Notice, PageHeader, Skeleton, Table, Td, Th } from "../components/ui";
+import { WebcamCapture } from "../components/WebcamCapture";
 import { api, errorMessage } from "../lib/api";
 import { fmt, localInputToIso } from "../lib/format";
 import { useAsync } from "../lib/hooks";
@@ -22,6 +23,7 @@ function EnrollmentPanel({ person, onChanged }: { person: Person; onChanged: () 
   const [result, setResult] = useState<EnrollmentResponse | null>(null);
   const [confirm, setConfirm] = useState<"revoke" | "delete" | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
+  const [webcam, setWebcam] = useState(false);
   const enrollments = useAsync((signal) => api.get<Enrollment[]>(`/api/people/${person.id}/enrollments`, undefined, signal), [person.id, person.enrollment_count]);
   const admin = can("admin");
   const canEnroll = person.authorization_status === "authorized" && person.is_active;
@@ -37,6 +39,7 @@ function EnrollmentPanel({ person, onChanged }: { person: Person; onChanged: () 
   const enroll = async () => {
     if (!files.length) return;
     setBusy(true);
+    setWebcam(false);
     try {
       const form = new FormData();
       files.forEach((f) => form.append("files", f));
@@ -114,11 +117,29 @@ function EnrollmentPanel({ person, onChanged }: { person: Person; onChanged: () 
               <Button variant="outline" icon={<ImagePlus className="size-4" />} onClick={() => input.current?.click()}>
                 Choose face images
               </Button>
+              {!webcam && (
+                <Button variant="outline" icon={<CameraIcon className="size-4" />} onClick={() => setWebcam(true)}>
+                  Take a photo with my camera
+                </Button>
+              )}
               <Button variant="primary" icon={<Upload className="size-4" />} loading={busy} disabled={!files.length} onClick={enroll}>
                 Enroll {files.length ? `${files.length} image${files.length > 1 ? "s" : ""}` : ""}
               </Button>
               <span className="text-[12.5px] text-ink-400">1–10 clear, front-facing photos; varied lighting improves low-light matching.</span>
             </div>
+            {webcam && (
+              <div className="mt-3 max-w-xl">
+                <WebcamCapture
+                  disabled={files.length >= 10}
+                  captureLabel={files.length >= 10 ? "10 photos is the maximum" : "Take photo"}
+                  onCapture={(file) => {
+                    setFiles((list) => [...list, file].slice(0, 10));
+                    setResult(null);
+                  }}
+                  onClose={() => setWebcam(false)}
+                />
+              </div>
+            )}
             {files.length > 0 && (
               <ul className="mt-3 flex flex-wrap gap-2">
                 {files.map((f) => (

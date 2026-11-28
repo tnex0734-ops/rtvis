@@ -8,10 +8,12 @@ import { LiveViewer } from "../components/LiveViewer";
 import { CameraStateBadge, EvidenceImage, ModeBadge, ReviewBadge } from "../components/domain";
 import { PageHelp } from "../components/PageHelp";
 import { Badge, Button, Card, CardHeader, ConfirmDialog, EmptyState, ErrorState, Field, Input, LinkButton, Notice, PageHeader, SkeletonRows, Table, Tabs, Td, Th } from "../components/ui";
-import { api, downloadFile, errorMessage, fetchFile, uploadWithProgress } from "../lib/api";
+import { UploadProgressBar, useLeaveWarning } from "../components/UploadProgress";
+import { api, downloadFile, errorMessage, fetchFile } from "../lib/api";
 import { className as classLabel, fileSize, fmt, WEAPON_ADVISORY, WEAPON_REVIEW_LABELS } from "../lib/format";
 import { useAsync } from "../lib/hooks";
 import type { Camera, CameraRuntime, PhotoAnalysis, SampleItem, VideoAnalysisItem, VideoResults } from "../lib/types";
+import { chunkedUpload, type UploadProgress } from "../lib/upload";
 import { useBusMessages, useEventStream } from "../realtime/EventStream";
 
 const VIDEO_ACCEPT = ".mp4,.avi,.mov,.mkv,.webm,.m4v,.mpg,.mpeg,video/*";
@@ -83,23 +85,25 @@ function RoleGate({ need, children }: { need: "operator" | "admin"; children: Re
 function VideoStart({ samples, onStarted }: { samples: SampleItem[]; onStarted: (camera: Camera) => void }) {
   const { can } = useAuth();
   const [name, setName] = useState("");
-  const [progress, setProgress] = useState<number | null>(null);
+  const [progress, setProgress] = useState<UploadProgress | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const abort = useRef<AbortController | null>(null);
+  useLeaveWarning(progress !== null);
+  useEffect(() => () => abort.current?.abort(), []);
   const upload = async (file: File) => {
-    const form = new FormData();
-    form.append("file", file);
-    if (name.trim()) form.append("name", name.trim());
-    form.append("loop_video", "false");
-    form.append("start", "true");
-    setProgress(0);
+    const controller = new AbortController();
+    abort.current = controller;
+    setProgress({ fraction: 0, sentBytes: 0, totalBytes: file.size, phase: "starting" });
     try {
-      const camera = await uploadWithProgress<Camera>("/api/analyze/video", form, setProgress);
+      const camera = await chunkedUpload<Camera>({ file, name: name.trim() || undefined, loopVideo: false, start: true, onProgress: setProgress, signal: controller.signal });
       toast.success(`${camera.name} uploaded. Analysis started.`);
       setName("");
       onStarted(camera);
     } catch (error) {
-      toast.error(errorMessage(error));
+      if ((error as Error).name === "AbortError") toast.info("Upload cancelled.");
+      else toast.error(errorMessage(error));
     } finally {
+      abort.current = null;
       setProgress(null);
     }
   };
@@ -131,14 +135,10 @@ function VideoStart({ samples, onStarted }: { samples: SampleItem[]; onStarted: 
               disabled={!can("admin") || progress !== null}
               busy={progress !== null}
               onFile={(file) => void upload(file)}
-              title={progress !== null ? `Uploading… ${Math.round(progress * 100)}%` : "Drop a video here"}
-              hint="MP4, AVI, MOV, MKV, WEBM, M4V or MPG, up to the server's upload limit (500 MB by default). Only use video you are allowed to process."
+              title={progress !== null ? `Uploading… ${Math.round(progress.fraction * 100)}%` : "Drop a video here"}
+              hint="MP4, AVI, MOV, MKV, WEBM, M4V or MPG, up to 500 MB (large files are sent in pieces). Only use video you are allowed to process."
             />
-            {progress !== null && (
-              <div className="h-2 overflow-hidden rounded-full bg-ink-700" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Upload progress">
-                <div className="h-full bg-signal-400 transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
-              </div>
-            )}
+            {progress !== null && <UploadProgressBar progress={progress} onCancel={() => abort.current?.abort()} testId="video-upload-progress" />}
           </RoleGate>
         </div>
       </Card>
@@ -303,6 +303,23 @@ function VideoDetail({ id, onBack }: { id: string; onBack: () => void }) {
       setConfirmDelete(false);
     }
   };
+  const [reupload, setReupload] = useState<UploadProgress | null>(null);
+  const reuploadInput = useRef<HTMLInputElement>(null);
+  useLeaveWarning(reupload !== null);
+  const uploadAgain = async (file: File) => {
+    setReupload({ fraction: 0, sentBytes: 0, totalBytes: file.size, phase: "starting" });
+    try {
+      const camera = await chunkedUpload<Camera>({ file, cameraId: id, start: true, onProgress: setReupload });
+      setRuntime(camera.runtime);
+      toast.success("Video uploaded again. Analysis restarted.");
+      results.reload();
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setReupload(null);
+      if (reuploadInput.current) reuploadInput.current.value = "";
+    }
+  };
 
   if (results.error && !results.data) return <ErrorState message={results.error} onRetry={results.reload} />;
   if (!results.data) return <SkeletonRows rows={6} />;
@@ -310,6 +327,7 @@ function VideoDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const counts = { ...data.counts, ...(runtime?.counts ?? {}) };
   const percent = runtime?.progress?.percent ?? (runtime?.state === "completed" ? 100 : null);
   const state = runtime?.state ?? data.camera.runtime.state;
+  const fileMissing = !running && data.camera.has_video === false;
 
   return (
     <div>
@@ -326,10 +344,18 @@ function VideoDetail({ id, onBack }: { id: string; onBack: () => void }) {
             Stop
           </Button>
         )}
-        {can("operator") && !running && (
+        {can("operator") && !running && !fileMissing && (
           <Button size="sm" variant="outline" loading={busy} onClick={() => void control("start")} icon={<RotateCcw className="size-3.5" />}>
             Analyse again
           </Button>
+        )}
+        {can("admin") && fileMissing && (
+          <>
+            <input ref={reuploadInput} type="file" hidden accept={VIDEO_ACCEPT} onChange={(e) => e.target.files?.[0] && void uploadAgain(e.target.files[0])} />
+            <Button size="sm" variant="outline" loading={reupload !== null} onClick={() => reuploadInput.current?.click()} icon={<Upload className="size-3.5" />}>
+              Upload the video again
+            </Button>
+          </>
         )}
         {can("admin") && (
           <Button size="sm" variant="danger" disabled={busy} onClick={() => setConfirmDelete(true)} icon={<Trash2 className="size-3.5" />}>
@@ -337,6 +363,13 @@ function VideoDetail({ id, onBack }: { id: string; onBack: () => void }) {
           </Button>
         )}
       </div>
+      {fileMissing && (
+        <Notice tone="info" title="The results are saved, but the video file is no longer on the server" className="mb-4">
+          Uploaded video files are temporary: they are cleared when the hosted server restarts (it sleeps when nobody is using it). Everything found in the video (sightings, weapon alerts, evidence pictures) is kept.
+          {can("admin") ? " To replay the video with boxes, upload the same file again." : " An administrator can upload the file again to replay it."}
+        </Notice>
+      )}
+      {reupload && <UploadProgressBar progress={reupload} testId="reupload-progress" />}
 
       <div className="grid gap-4 xl:grid-cols-5">
         <Card className="overflow-hidden xl:col-span-3">

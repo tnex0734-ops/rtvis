@@ -209,7 +209,7 @@ def event_evidence(event_id: str, db: Session = Depends(get_db), _: AdminUser = 
     event = db.get(DetectionEvent, event_id)
     if event is None or not event.thumbnail_path:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No visual evidence stored for this event.")
-    data = load_evidence(event.thumbnail_path)
+    data = load_evidence(event.thumbnail_path, db=db)
     if data is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Evidence file is no longer available.")
     return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
@@ -380,7 +380,7 @@ def sighting_evidence(sighting_id: str, db: Session = Depends(get_db), _: AdminU
     sighting = db.get(Sighting, sighting_id)
     if sighting is None or not sighting.evidence_path:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No visual evidence stored for this sighting.")
-    data = load_evidence(sighting.evidence_path)
+    data = load_evidence(sighting.evidence_path, db=db)
     if data is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Evidence file is no longer available.")
     return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})

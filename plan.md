@@ -98,3 +98,16 @@ Delivered as planned, plus video/photo input and a beginner-friendly interface:
 - **Interface**: *Start here* page (Dashboard moved to `/dashboard`), task-grouped navigation, per-page *How this page works*, plain-language tour (v2), guided face registration, header weapon-alert bar, rewritten Guide.
 - **Defects fixed along the way**: duplicate DEMO identity on simultaneous tracks; finished videos reported `running=true`; a test-order dependency in the weapon fixture; undefined colour tokens; two contrast failures.
 - **Verification**: 133 backend tests passed; UX walkthrough 10/10; UI smoke 18 routes; axe 0 violations; live analyse check 33 PASS.
+
+## Hosted persistence, large uploads and live camera recognition (2026-11-28)
+
+**Problem on the published site.** Nobody could sign in (demo access is off in production and the generated admin password was only written to the server log), all data was lost whenever the hosting instance restarted (SQLite on an ephemeral disk), any upload over the gateway's ~32 MiB request limit failed, and recognising people with a camera was buried inside *Live monitoring*.
+
+**Design.**
+- **Database**: the managed MySQL-compatible database (TiDB Cloud Serverless) through `DATABASE_URL`, guarded by `ALLOW_EXTERNAL_DATABASE` outside production; TLS with the `certifi` CA bundle; Alembic migrations serialised by an advisory lock. Evidence crops and reports move into the database (`stored_files`, encrypted) because the disk is not durable. All keys derive from one `RTVIS_MASTER_KEY` (HKDF) with a key canary that refuses to start with the wrong key instead of silently writing unreadable data.
+- **Sign-in**: `RTVIS_ADMIN_PASSWORD` creates (or, when changed, resets) the `admin` account at start-up; the password is never logged.
+- **Uploads**: the browser sends 8 MiB chunks to `/api/analyze/uploads` (used by *Analyse video* and by upload cameras); the server assembles and validates the file, attaches it to a new or existing upload camera and starts the same pipeline. Limit stays `MAX_UPLOAD_MB` (500).
+- **Camera**: a top-level *Use my camera* page (`/camera`) creates the caller's personal browser camera (`POST /api/cameras/personal`), relays frames over the existing WebSocket, and shows who is in view; webcam capture added to face registration.
+- **Latency budget**: a hosted database can be 100-250 ms away. Heartbeats are written by a background coalescing writer; the demo seed uses three batched INSERTs; the status page reports the measured database round trip.
+
+**Outcome.** Implemented with tests (`test_persistence.py`, `test_uploads_and_personal_camera.py`, `test_camera_restart.py`, `test_heartbeat.py`, `test_seed_batching.py`), a browser end-to-end check (`scripts/e2e_register_and_recognise.py`) and a run of the affected suites against TiDB. Results: `docs/TEST_RESULTS.md` section 14.

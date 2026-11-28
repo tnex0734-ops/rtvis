@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
+import time
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from sqlalchemy import or_
+from sqlalchemy import or_, text
 from sqlalchemy.orm import Session
 
 from ..audit import LOG_BUFFER, record_audit
@@ -62,16 +63,43 @@ def patch_settings(
 # ---------------------------------------------------------------- system
 
 
+def _database_info(db: Session, dialect: str) -> tuple[str | None, float | None]:
+    """Server version and the fastest of three ``SELECT 1`` round trips, in milliseconds.
+
+    Every database write made while analysing video waits for at least one round trip, so a
+    distant database (tens to hundreds of milliseconds) shows up here before it shows up as
+    slow processing.
+    """
+    version: str | None = None
+    try:
+        if dialect == "sqlite":
+            version = "SQLite " + str(db.execute(text("SELECT sqlite_version()")).scalar())
+        else:
+            version = str(db.execute(text("SELECT VERSION()")).scalar())
+        timings = []
+        for _ in range(3):
+            started = time.perf_counter()
+            db.execute(text("SELECT 1")).scalar()
+            timings.append((time.perf_counter() - started) * 1000)
+        return version, round(min(timings), 1)
+    except Exception:  # pragma: no cover - reported as unknown rather than failing the page
+        return version, None
+
+
 @router.get("/system/status")
 def system_status(_: AdminUser = Depends(require_viewer), db: Session = Depends(get_db)) -> dict:
     settings = get_settings()
     runtime = get_runtime_settings(db)
     workers = CAMERAS.running()
+    dialect = settings.database_dialect
+    version, latency = _database_info(db, dialect)
     return {
         "app": settings.app_name,
         "environment": settings.app_env,
         "demo_mode_available": settings.demo_mode,
-        "database": "postgresql" if settings.resolved_database_url.startswith("postgresql") else "sqlite",
+        "database": dialect,
+        "database_version": version,
+        "database_latency_ms": latency,
         "processing_enabled": runtime.get("processing_enabled", True),
         "running_cameras": [
             {"camera_id": w.spec.id, "camera_code": w.spec.camera_code, "mode": w.mode, **w.snapshot()} for w in workers

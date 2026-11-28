@@ -153,6 +153,60 @@ def resume_processing(request: Request, db: Session = Depends(get_db), user: Adm
     return {"processing_enabled": True}
 
 
+def personal_camera_code(user: AdminUser) -> str:
+    """Stable camera ID for a user's own browser camera, e.g. ``MYCAM-3F9A1C``."""
+    import hashlib
+
+    return f"MYCAM-{hashlib.sha256(user.id.encode()).hexdigest()[:6].upper()}"
+
+
+@router.post("/personal", response_model=CameraOut)
+def personal_camera(request: Request, db: Session = Depends(get_db), user: AdminUser = Depends(require_operator)) -> CameraOut:
+    """Return the signed-in user's own browser camera, creating it on first use.
+
+    Used by the "Use my camera" page: the device camera (getUserMedia) is relayed to this
+    ``browser`` source, which runs the same detection, tracking and face recognition as any
+    other camera. No administrator set-up is needed.
+    """
+    code = personal_camera_code(user)
+    camera = db.query(Camera).filter(Camera.camera_code == code).one_or_none()
+    if camera is not None:
+        if camera.source_type != "browser":
+            raise HTTPException(status.HTTP_409_CONFLICT, detail=f"Camera ID {code} is in use by another kind of camera.")
+        if not camera.enabled:
+            camera.enabled = True
+            db.commit()
+        return camera_out(camera)
+    owner = (user.display_name or user.username).strip()[:80]
+    camera = Camera(
+        camera_code=code,
+        name=f"{owner}'s camera (browser)",
+        location_label="Browser camera of " + user.username,
+        source_type="browser",
+        source_display="Operator browser camera (getUserMedia relay)",
+        enabled=True,
+        loop_video=False,
+        is_demo=False,
+    )
+    db.add(camera)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()  # created by a parallel request
+        camera = db.query(Camera).filter(Camera.camera_code == code).one()
+        return camera_out(camera)
+    record_audit(
+        db,
+        "camera.created",
+        user=user,
+        request=request,
+        target_type="camera",
+        target_id=camera.id,
+        metadata={"camera_code": code, "source_type": "browser", "via": "personal camera"},
+    )
+    return camera_out(camera)
+
+
 @router.get("/{camera_id}", response_model=CameraOut)
 def get_camera(camera_id: str, db: Session = Depends(get_db), _: AdminUser = Depends(require_viewer)) -> CameraOut:
     return camera_out(_get_camera(db, camera_id))
@@ -208,12 +262,26 @@ def delete_camera(
     return {"deleted": True, "events_deleted": events}
 
 
-async def store_video(db: Session, camera: Camera, file: UploadFile, user: AdminUser, request: Request) -> dict:
-    """Validate, save and probe an uploaded video, then attach it to an ``upload`` camera."""
-    suffix = Path(file.filename or "").suffix.lower()
+def uploads_dir() -> Path:
+    return _uploads_dir()
+
+
+def check_video_name(filename: str | None) -> str:
+    """Return the lower-case extension, or raise 415 for unsupported video types."""
+    suffix = Path(filename or "").suffix.lower()
     if suffix not in VIDEO_EXTENSIONS:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail=f"Unsupported video type. Use one of: {', '.join(sorted(VIDEO_EXTENSIONS))}.")
-    limit = get_settings().max_upload_mb * 1024 * 1024
+    return suffix
+
+
+def upload_limit_bytes() -> int:
+    return get_settings().max_upload_mb * 1024 * 1024
+
+
+async def store_video(db: Session, camera: Camera, file: UploadFile, user: AdminUser, request: Request) -> dict:
+    """Validate, save and probe an uploaded video (single request), then attach it to ``camera``."""
+    suffix = check_video_name(file.filename)
+    limit = upload_limit_bytes()
     destination = _uploads_dir() / f"{camera.id}-{secrets.token_hex(4)}{suffix}"
     size = 0
     with destination.open("wb") as handle:
@@ -224,12 +292,24 @@ async def store_video(db: Session, camera: Camera, file: UploadFile, user: Admin
                 destination.unlink(missing_ok=True)
                 raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, detail=f"Video exceeds {get_settings().max_upload_mb} MB.")
             handle.write(chunk)
+    return await attach_uploaded_file(db, camera, destination, file.filename, user, request)
+
+
+async def attach_uploaded_file(
+    db: Session, camera: Camera, path: Path, filename: str | None, user: AdminUser, request: Request
+) -> dict:
+    """Probe a fully received video file and make it the source of ``camera``.
+
+    Shared by the single-request upload and the chunked upload. The file is deleted when it
+    is empty or cannot be decoded; a previous upload of the same camera is replaced.
+    """
+    size = path.stat().st_size if path.exists() else 0
     if size == 0:
-        destination.unlink(missing_ok=True)
+        path.unlink(missing_ok=True)
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="The uploaded file is empty.")
-    probe = await run_in_threadpool(probe_video_file, destination)
+    probe = await run_in_threadpool(probe_video_file, path)
     if probe is None:
-        destination.unlink(missing_ok=True)
+        path.unlink(missing_ok=True)
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="The file could not be decoded as video. Re-export it as H.264 MP4 (or another listed format) and upload it again.",
@@ -238,14 +318,14 @@ async def store_video(db: Session, camera: Camera, file: UploadFile, user: Admin
     if camera.source_uri_encrypted:
         try:
             old = Path(decrypt_text(camera.source_uri_encrypted))
-            if old.parent == _uploads_dir():
+            if old.parent == _uploads_dir() and old != path:
                 old.unlink(missing_ok=True)
         except Exception:
             pass
-    camera.source_uri_encrypted = encrypt_text(str(destination))
-    camera.source_display = f"Uploaded video: {(file.filename or 'video')[:120]} ({size / 1_048_576:.1f} MB, {probe['width']}x{probe['height']})"
+    camera.source_uri_encrypted = encrypt_text(str(path))
+    camera.source_display = f"Uploaded video: {(filename or 'video')[:120]} ({size / 1_048_576:.1f} MB, {probe['width']}x{probe['height']})"
     db.commit()
-    metadata = {"filename": file.filename, "bytes": size, "width": probe["width"], "height": probe["height"]}
+    metadata = {"filename": filename, "bytes": size, "width": probe["width"], "height": probe["height"]}
     record_audit(db, "camera.video_uploaded", user=user, request=request, target_type="camera", target_id=camera.id, metadata=metadata)
     return metadata
 
@@ -301,6 +381,14 @@ def start_camera(
     camera = _get_camera(db, camera_id)
     if camera.source_type == "upload" and not camera.source_uri_encrypted:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Upload a video file for this camera first.")
+    if camera.source_type == "upload" and not camera_out(camera).has_video:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail=(
+                "The video file is no longer on the server (hosted servers discard uploaded files when they "
+                "restart). Results found so far are kept. Upload the video again to analyse it again."
+            ),
+        )
     try:
         CAMERAS.start(camera)
     except RuntimeError as exc:

@@ -1,8 +1,8 @@
-RTVIS UX walkthrough against http://127.0.0.1:3000 at 2026-11-27 12:15:18 UTC
+RTVIS UX walkthrough against http://127.0.0.1:3000 at 2026-11-28 17:02:05 UTC
       screenshot docs/screenshots/ux-01-welcome-tour.png
 PASS  1 demo Admin session opens with the plain-language welcome tour
       screenshot docs/screenshots/ux-02-start-here.png
-PASS  2 Start here shows the 5-step explanation and six task cards
+PASS  2 Start here shows the 5-step explanation and seven task cards
       screenshot docs/screenshots/ux-03-live-demo.png
 PASS  3 'Watch the demo' starts the DEMO camera and opens Live monitoring with the colour legend
       screenshot docs/screenshots/ux-04-photo-knife.png

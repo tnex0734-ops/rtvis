@@ -1,0 +1,122 @@
+# RTVIS database-sensitive tests against TiDB Cloud Serverless v8.5.3 (MySQL 8.0-compatible)
+# Run: 2026-11-28 13:55-14:08 UTC on code at eaa8de2 + working tree (2026-11-28 changes)
+# Command (server URL read from a file and never printed; a throwaway schema rtvis_ci_<random> is created, migrated and dropped):
+#   cd backend && RTVIS_ENV=testing .venv/bin/python ../scripts/run_against_mysql.py --url-file <dsn file> -- .venv/bin/python -m pytest -v -p no:cacheprovider -rf --durations=10 tests/test_event_writes.py tests/test_seed_batching.py tests/test_heartbeat.py tests/test_camera_restart.py tests/test_cameras.py tests/test_persistence.py tests/test_uploads_and_personal_camera.py tests/test_weapons.py tests/test_system.py tests/test_vision_integration.py
+
+[mysql-ci] server 8.0.11-TiDB-v8.5.3-serverless; created schema rtvis_ci_2d73cddd
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /home/ubuntu/rtvis/backend/.venv/bin/python
+rootdir: /home/ubuntu/rtvis/backend
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 81 items
+
+tests/test_event_writes.py::test_deadlock_in_the_middle_of_a_batch_is_retried_without_orphans_or_duplicates PASSED [  1%]
+tests/test_event_writes.py::test_a_permanent_failure_keeps_the_other_events_and_never_links_to_rolled_back_rows PASSED [  2%]
+tests/test_event_writes.py::test_heartbeat_waits_for_the_cameras_event_writes PASSED [  3%]
+tests/test_event_writes.py::test_submit_never_waits_for_a_slow_database_and_keeps_order PASSED [  4%]
+tests/test_event_writes.py::test_queued_batches_link_to_rows_that_are_written_later PASSED [  6%]
+tests/test_event_writes.py::test_queued_events_never_reference_a_row_that_could_not_be_written PASSED [  7%]
+tests/test_event_writes.py::test_a_full_queue_applies_back_pressure PASSED [  8%]
+tests/test_event_writes.py::test_evidence_storage_passes_database_errors_to_the_caller PASSED [  9%]
+tests/test_event_writes.py::test_retryable_error_classification[error0-True] PASSED [ 11%]
+tests/test_event_writes.py::test_retryable_error_classification[error1-True] PASSED [ 12%]
+tests/test_event_writes.py::test_retryable_error_classification[error2-True] PASSED [ 13%]
+tests/test_event_writes.py::test_retryable_error_classification[error3-False] PASSED [ 14%]
+tests/test_event_writes.py::test_retryable_error_classification[error4-False] PASSED [ 16%]
+tests/test_event_writes.py::test_retryable_error_classification[error5-True] PASSED [ 17%]
+tests/test_event_writes.py::test_retryable_error_classification[error6-True] PASSED [ 18%]
+tests/test_event_writes.py::test_retryable_error_classification[error7-False] PASSED [ 19%]
+tests/test_seed_batching.py::test_demo_seed_uses_a_constant_number_of_statements PASSED [ 20%]
+tests/test_seed_batching.py::test_event_rows_have_uniform_keys_and_reject_unknown_columns PASSED [ 22%]
+tests/test_heartbeat.py::test_heartbeat_is_written_in_the_background_and_never_moves_back PASSED [ 23%]
+tests/test_heartbeat.py::test_a_slow_database_does_not_block_the_camera_thread PASSED [ 24%]
+tests/test_camera_restart.py::test_start_is_idempotent_while_running PASSED [ 25%]
+tests/test_camera_restart.py::test_start_right_after_stop_waits_for_the_old_worker_and_starts_a_new_one PASSED [ 27%]
+tests/test_camera_restart.py::test_start_reports_a_clear_error_when_the_old_worker_will_not_finish PASSED [ 28%]
+tests/test_cameras.py::test_rtsp_credentials_are_masked_and_encrypted PASSED [ 29%]
+tests/test_cameras.py::test_invalid_stream_url_and_duplicates PASSED     [ 30%]
+tests/test_cameras.py::test_upload_validation PASSED                     [ 32%]
+tests/test_cameras.py::test_upload_real_video_and_connection_test PASSED [ 33%]
+tests/test_cameras.py::test_unreachable_stream_test_fails_cleanly PASSED [ 34%]
+tests/test_cameras.py::test_demo_camera_pipeline_records_labelled_events PASSED [ 35%]
+tests/test_cameras.py::test_kill_switch_blocks_starts PASSED             [ 37%]
+tests/test_cameras.py::test_delete_camera PASSED                         [ 38%]
+tests/test_cameras.py::test_stream_failure_and_reconnect_keep_api_responsive PASSED [ 39%]
+tests/test_persistence.py::test_mysql_url_is_normalised_for_pymysql PASSED [ 40%]
+tests/test_persistence.py::test_external_database_is_ignored_outside_production PASSED [ 41%]
+tests/test_persistence.py::test_mysql_tls_is_verified_for_remote_hosts PASSED [ 43%]
+tests/test_persistence.py::test_master_key_derives_independent_stable_keys PASSED [ 44%]
+tests/test_persistence.py::test_production_without_keys_explains_master_key PASSED [ 45%]
+tests/test_persistence.py::test_encryption_key_check_refuses_a_changed_key PASSED [ 46%]
+tests/test_persistence.py::test_admin_created_from_password_secret_and_kept_across_restarts PASSED [ 48%]
+tests/test_persistence.py::test_changing_the_secret_resets_the_password_and_revokes_sessions PASSED [ 49%]
+tests/test_persistence.py::test_existing_install_is_adopted_and_weak_secret_is_rejected PASSED [ 50%]
+tests/test_persistence.py::test_blobstore_splits_large_content_into_chunks PASSED [ 51%]
+tests/test_persistence.py::test_evidence_is_stored_encrypted_in_the_database PASSED [ 53%]
+tests/test_persistence.py::test_legacy_evidence_files_remain_readable PASSED [ 54%]
+tests/test_persistence.py::test_reports_are_kept_in_the_database PASSED  [ 55%]
+tests/test_persistence.py::test_settings_singleton_uses_the_test_database PASSED [ 56%]
+tests/test_uploads_and_personal_camera.py::test_chunked_upload_reassembles_the_exact_file PASSED [ 58%]
+tests/test_uploads_and_personal_camera.py::test_chunked_upload_validation PASSED [ 59%]
+tests/test_uploads_and_personal_camera.py::test_undecodable_upload_is_rejected_and_cleaned_up PASSED [ 60%]
+tests/test_uploads_and_personal_camera.py::test_chunked_upload_can_replace_a_cameras_video PASSED [ 61%]
+tests/test_uploads_and_personal_camera.py::test_personal_browser_camera_is_created_once_per_user PASSED [ 62%]
+tests/test_weapons.py::test_catalogue_defaults_exclude_everyday_tools PASSED [ 64%]
+tests/test_weapons.py::test_single_frame_detection_never_alerts PASSED   [ 65%]
+tests/test_weapons.py::test_alert_after_min_hits_with_gap_and_metadata PASSED [ 66%]
+tests/test_weapons.py::test_cooldown_is_per_family_and_expires PASSED    [ 67%]
+tests/test_weapons.py::test_generic_label_matches_and_specific_label_wins PASSED [ 69%]
+tests/test_weapons.py::test_candidate_expires_after_ttl PASSED           [ 70%]
+tests/test_weapons.py::test_weapon_settings_validation PASSED            [ 71%]
+tests/test_weapons.py::test_weapon_event_is_object_only_with_evidence PASSED [ 72%]
+tests/test_weapons.py::test_weapon_filters_summary_and_review PASSED     [ 74%]
+tests/test_weapons.py::test_dashboard_reports_weapon_alerts PASSED       [ 75%]
+tests/test_weapons.py::test_report_includes_weapon_section PASSED        [ 76%]
+tests/test_weapons.py::test_seeded_demo_weapon_alerts_are_labelled PASSED [ 77%]
+tests/test_weapons.py::test_demo_camera_raises_labelled_demo_weapon_alert PASSED [ 79%]
+tests/test_weapons.py::test_weapon_weights_checksum_constant_matches_installed_file PASSED [ 80%]
+tests/test_system.py::test_settings_patch_validation_and_audit PASSED    [ 81%]
+tests/test_system.py::test_retention_purges_only_old_records PASSED      [ 82%]
+tests/test_system.py::test_error_responses_are_json PASSED               [ 83%]
+tests/test_system.py::test_security_headers PASSED                       [ 85%]
+tests/test_system.py::test_system_status_and_logs PASSED                 [ 86%]
+tests/test_system.py::test_logs_redact_stream_credentials PASSED         [ 87%]
+tests/test_system.py::test_data_persists_across_sessions PASSED          [ 88%]
+tests/test_system.py::test_migrations_upgrade_and_downgrade PASSED       [ 90%]
+tests/test_vision_integration.py::test_enrollment_quality_rejects_non_faces PASSED [ 91%]
+tests/test_vision_integration.py::test_enrollment_refuses_face_of_another_person PASSED [ 92%]
+tests/test_vision_integration.py::test_recognition_on_unseen_photos PASSED [ 93%]
+tests/test_vision_integration.py::test_low_light_recognition_with_enhancement PASSED [ 95%]
+tests/test_vision_integration.py::test_cross_identity_similarity_is_low PASSED [ 96%]
+tests/test_vision_integration.py::test_yolo_bytetrack_on_real_pedestrian_video PASSED [ 97%]
+tests/test_vision_integration.py::test_browser_camera_relay_over_websocket PASSED [ 98%]
+tests/test_vision_integration.py::test_full_pipeline_on_uploaded_video PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/test_vision_integration.py::test_enrollment_quality_rejects_non_faces
+tests/test_vision_integration.py::test_enrollment_refuses_face_of_another_person
+tests/test_vision_integration.py::test_recognition_on_unseen_photos
+tests/test_vision_integration.py::test_low_light_recognition_with_enhancement
+tests/test_vision_integration.py::test_cross_identity_similarity_is_low
+tests/test_vision_integration.py::test_browser_camera_relay_over_websocket
+tests/test_vision_integration.py::test_full_pipeline_on_uploaded_video
+  /home/ubuntu/rtvis/backend/.venv/lib/python3.12/site-packages/insightface/utils/face_align.py:23: FutureWarning: `estimate` is deprecated since version 0.26 and will be removed in version 2.2. Please use `SimilarityTransform.from_estimate` class constructor instead.
+    tform.estimate(lmk, dst)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+92.80s call     tests/test_vision_integration.py::test_full_pipeline_on_uploaded_video
+86.70s call     tests/test_vision_integration.py::test_browser_camera_relay_over_websocket
+61.63s call     tests/test_cameras.py::test_stream_failure_and_reconnect_keep_api_responsive
+47.29s setup    tests/test_event_writes.py::test_deadlock_in_the_middle_of_a_batch_is_retried_without_orphans_or_duplicates
+34.81s call     tests/test_uploads_and_personal_camera.py::test_chunked_upload_can_replace_a_cameras_video
+26.68s call     tests/test_cameras.py::test_demo_camera_pipeline_records_labelled_events
+26.22s call     tests/test_weapons.py::test_demo_camera_raises_labelled_demo_weapon_alert
+23.60s call     tests/test_uploads_and_personal_camera.py::test_chunked_upload_reassembles_the_exact_file
+19.57s call     tests/test_uploads_and_personal_camera.py::test_personal_browser_camera_is_created_once_per_user
+19.44s call     tests/test_weapons.py::test_report_includes_weapon_section
+================== 81 passed, 7 warnings in 757.22s (0:12:37) ==================
+[mysql-ci] dropped schema rtvis_ci_2d73cddd
+[mysql-ci] command exit code 0
+exit 0

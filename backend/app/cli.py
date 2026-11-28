@@ -82,14 +82,27 @@ def cmd_bootstrap_admin(args: argparse.Namespace) -> int:
     from .bootstrap import bootstrap_admin_from_env, create_user, generate_password
     from .models import AdminUser
 
+    from .config import get_settings
+    from .migrations import startup_lock
+
+    if get_settings().bootstrap_admin_password:
+        # Configured password (RTVIS_ADMIN_PASSWORD): create, recover or leave unchanged.
+        # Never generate or print a password in this mode.
+        with startup_lock():
+            db = _db()
+            try:
+                user = bootstrap_admin_from_env(db, warn=False)
+            finally:
+                db.close()
+        if user is not None:
+            print(f"Administrator '{user.username}' is set up with the configured password (RTVIS_ADMIN_PASSWORD).")
+        else:
+            print("Administrator bootstrap: configured password already applied; nothing to do.")
+        return 0
     db = _db()
     try:
         if db.query(AdminUser).filter(AdminUser.role == "admin", AdminUser.is_demo.is_(False)).count() > 0:
             print("An administrator account already exists; bootstrap skipped.")
-            return 0
-        user = bootstrap_admin_from_env(db, warn=False)
-        if user is not None:
-            print(f"Created administrator '{user.username}' from BOOTSTRAP_ADMIN_* environment variables.")
             return 0
         password = generate_password(20)
         try:

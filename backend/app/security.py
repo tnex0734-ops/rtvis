@@ -14,6 +14,8 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import numpy as np
 from cryptography.fernet import Fernet, InvalidToken
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from .config import get_settings
 
@@ -91,8 +93,10 @@ def _load_or_create_local_secret(name: str, factory) -> str:
     settings = get_settings()
     if settings.is_production and not (settings.allow_generated_keys and settings.uses_local_sqlite):
         raise ConfigurationError(
-            f"{name.upper()} must be provided through the environment in production. "
-            "(ALLOW_GENERATED_KEYS=true is only honoured for the bundled SQLite database inside DATA_DIR.)"
+            f"{name.upper()} must be provided in production. Set RTVIS_MASTER_KEY (one long random secret, "
+            "at least 32 characters; both keys are derived from it) or SECRET_KEY and DATA_ENCRYPTION_KEY. "
+            "Generated keys (ALLOW_GENERATED_KEYS=true) are only honoured for the bundled SQLite database "
+            "inside DATA_DIR, because keys kept on the container disk would be lost with it."
         )
     path = _local_secret_file(name)
     if path.exists():
@@ -115,19 +119,54 @@ def _load_or_create_local_secret(name: str, factory) -> str:
     return value
 
 
+MASTER_KEY_MIN_LENGTH = 32
+
+
+def derive_key(master_key: str, purpose: str, length: int = 32) -> bytes:
+    """Derive an independent key for ``purpose`` from RTVIS_MASTER_KEY (HKDF-SHA256).
+
+    Each purpose (session signing, data encryption) gets unrelated key material, so one
+    protected secret can safely replace SECRET_KEY and DATA_ENCRYPTION_KEY.
+    """
+    if len(master_key) < MASTER_KEY_MIN_LENGTH:
+        raise ConfigurationError(f"RTVIS_MASTER_KEY must contain at least {MASTER_KEY_MIN_LENGTH} characters.")
+    return HKDF(
+        algorithm=hashes.SHA256(),
+        length=length,
+        salt=b"rtvis/master-key/v1",
+        info=f"rtvis/{purpose}/v1".encode(),
+    ).derive(master_key.encode("utf-8"))
+
+
+def key_source() -> str:
+    """Where the active keys come from: environment, master-key or generated (diagnostics)."""
+    settings = get_settings()
+    if settings.data_encryption_key and settings.secret_key:
+        return "environment"
+    if settings.master_key:
+        return "master-key"
+    return "generated"
+
+
 @lru_cache
 def get_secret_key() -> str:
-    configured = get_settings().secret_key
+    settings = get_settings()
+    configured = settings.secret_key
     if configured and configured != "replace-with-a-long-random-secret":
         if len(configured) < 32:
             raise ConfigurationError("SECRET_KEY must contain at least 32 characters.")
         return configured
+    if settings.master_key:
+        return base64.urlsafe_b64encode(derive_key(settings.master_key, "session-signing", 48)).decode("ascii")
     return _load_or_create_local_secret("secret_key", lambda: secrets.token_urlsafe(48))
 
 
 @lru_cache
 def get_fernet() -> Fernet:
-    configured = get_settings().data_encryption_key
+    settings = get_settings()
+    configured = settings.data_encryption_key
+    if not configured and settings.master_key:
+        configured = base64.urlsafe_b64encode(derive_key(settings.master_key, "data-encryption", 32)).decode("ascii")
     key = configured or _load_or_create_local_secret(
         "data_encryption_key", lambda: Fernet.generate_key().decode()
     )

@@ -19,6 +19,8 @@ python-multipart>=0.0.9      # 0.0.34
 SQLAlchemy>=2.0,<3           # 2.1.9
 alembic>=1.13                # 1.20.1
 psycopg[binary]>=3.1         # 3.3.9 (PostgreSQL driver; unused with SQLite)
+PyMySQL>=1.1                 # 1.2.4 (MySQL / TiDB driver for hosted deployments)
+certifi>=2024.2.2            # 2026.11.20 (CA bundle for verified TLS to managed MySQL/TiDB)
 cryptography>=42             # 50.0.2 (Fernet at-rest encryption of templates/secrets)
 reportlab>=4.0               # 5.1.0 (PDF reports)
 
