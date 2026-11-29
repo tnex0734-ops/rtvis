@@ -13,6 +13,8 @@ import logging
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 
+from ..bootstrap import ensure_prototype_user
+from ..config import get_settings
 from ..database import SessionLocal
 from ..deps import ROLE_RANK, TICKETS
 from ..models import AdminUser, Camera
@@ -24,7 +26,11 @@ log = logging.getLogger("rtvis.ws")
 
 
 async def _authenticate(websocket: WebSocket, minimum: str = "viewer") -> AdminUser | None:
-    ticket = TICKETS.redeem(websocket.query_params.get("ticket"))
+    raw_ticket = websocket.query_params.get("ticket")
+    if not raw_ticket and not get_settings().require_auth:
+        with SessionLocal() as db:
+            return ensure_prototype_user(db)
+    ticket = TICKETS.redeem(raw_ticket)
     if ticket is None or ROLE_RANK.get(ticket.role, 0) < ROLE_RANK[minimum]:
         await websocket.close(code=4401, reason="Unauthorized")
         return None

@@ -445,7 +445,7 @@ function WeaponAlertBar() {
 export function AppLayout() {
   const system = useSystemStatus();
   const { connected } = useEventStream();
-  const { user } = useAuth();
+  const { user, authRequired } = useAuth();
   const [mobileNav, setMobileNav] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const location = useLocation();
@@ -501,12 +501,12 @@ export function AppLayout() {
               </span>
             </div>
             <KillSwitch {...system} />
-            <DemoSessionControls />
+            {authRequired && <DemoSessionControls />}
             <NavLink to="/guide" className="hidden items-center gap-1.5 rounded-md px-2 py-1.5 text-[12px] text-ink-300 hover:bg-ink-800 hover:text-ink-50 sm:inline-flex" aria-label="Open usage guide">
               <BookOpen className="size-4" /><span>Guide</span>
             </NavLink>
             <Button size="sm" variant="ghost" className="inline-flex" icon={<CircleHelp className="size-4" />} onClick={() => setTourOpen(true)} aria-label="Open welcome tour"><span className="max-sm:sr-only">Tour</span></Button>
-            <UserMenu />
+            {authRequired && <UserMenu />}
           </header>
           <WeaponAlertBar />
           <RecognitionToasts />
@@ -515,7 +515,7 @@ export function AppLayout() {
               <Outlet />
             </div>
           </main>
-          {user && <WelcomeTour username={user.username} role={user.role} forceOpen={tourOpen} onForceClose={() => setTourOpen(false)} />}
+          {user && <WelcomeTour username={user.username} role={user.role} autoOpen={authRequired} forceOpen={tourOpen} onForceClose={() => setTourOpen(false)} />}
         </div>
       </div>
     </SystemContext.Provider>

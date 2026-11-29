@@ -160,6 +160,8 @@ def demo_login(payload: DemoLoginRequest, request: Request, db: Session = Depend
 
 @router.post("/logout", status_code=204)
 def logout(request: Request, context: AuthContext = Depends(get_auth), db: Session = Depends(get_db)) -> None:
+    if context.session is None:
+        return
     session = db.get(AdminSession, context.session.id)
     if session is not None:
         session.revoked_at = utcnow()
@@ -171,7 +173,8 @@ def logout(request: Request, context: AuthContext = Depends(get_auth), db: Sessi
 def me(context: AuthContext = Depends(get_auth)) -> dict:
     return {
         "user": UserOut.model_validate(context.user).model_dump(mode="json"),
-        "session_expires_at": context.session.expires_at.isoformat(),
+        "session_expires_at": context.session.expires_at.isoformat() if context.session else None,
+        "auth_required": get_settings().require_auth,
     }
 
 
@@ -182,6 +185,8 @@ def change_password(
     context: AuthContext = Depends(get_auth),
     db: Session = Depends(get_db),
 ) -> None:
+    if context.session is None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Password management is disabled when authentication is off.")
     forbid_demo_session(context.user, "Changing the password")
     user = db.get(AdminUser, context.user.id)
     assert user is not None

@@ -60,6 +60,38 @@ def create_user(db: Session, username: str, password: str, role: str = "admin", 
 ENV_PASSWORD_MARKER = "admin-env-password"
 
 
+def ensure_prototype_user(db: Session) -> AdminUser:
+    """Return (or create) the built-in local admin profile used when REQUIRE_AUTH=false."""
+    user = db.query(AdminUser).filter(AdminUser.username == "local").one_or_none()
+    if user is None:
+        user = AdminUser(
+            username="local",
+            display_name="Local User",
+            password_hash=hash_password(secrets.token_urlsafe(32)),
+            role="admin",
+            is_active=True,
+            is_demo=False,
+        )
+        db.add(user)
+        try:
+            db.commit()
+            db.refresh(user)
+            return user
+        except IntegrityError:
+            db.rollback()
+            user = db.query(AdminUser).filter(AdminUser.username == "local").one()
+    changed = False
+    if not user.is_active:
+        user.is_active = True
+        changed = True
+    if user.role != "admin":
+        user.role = "admin"
+        changed = True
+    if changed:
+        db.commit()
+    return user
+
+
 def _real_admin_count(db: Session) -> int:
     return db.query(AdminUser).filter(AdminUser.role == "admin", AdminUser.is_demo.is_(False)).count()
 
@@ -82,7 +114,7 @@ def bootstrap_admin_from_env(db: Session, warn: bool = True) -> AdminUser | None
     settings = get_settings()
     password = settings.bootstrap_admin_password
     if not password:
-        if warn and _real_admin_count(db) == 0:
+        if warn and settings.require_auth and _real_admin_count(db) == 0:
             log.warning(
                 "No administrator account exists. Set RTVIS_ADMIN_PASSWORD or run: python -m app.cli "
                 "bootstrap-admin (a strong password is generated and printed once)"

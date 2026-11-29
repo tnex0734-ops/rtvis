@@ -49,7 +49,7 @@ const TASKS: Task[] = [
 
 
 export default function Guide() {
-  const { user, can } = useAuth();
+  const { user, authRequired, can } = useAuth();
   const [seeding, setSeeding] = useState(false);
   const [seedMessage, setSeedMessage] = useState<string | null>(null);
   const [seedError, setSeedError] = useState<string | null>(null);
@@ -70,7 +70,12 @@ export default function Guide() {
 
   return (
     <div>
-      <PageHeader eyebrow="Help & practice" title="RTVIS usage guide" description="A practical map of the application, permissions and safe demo exercises. Synthetic demo records are labelled; AI matches are advisory and always need human verification." actions={<Badge tone={user?.is_demo ? "warn" : "signal"}>{user?.is_demo ? "DEMO SESSION" : `Signed in · ${user?.role}`}</Badge>} />
+      <PageHeader
+        eyebrow="Help & practice"
+        title="RTVIS usage guide"
+        description="A practical map of the application and safe demo exercises. Synthetic demo records are labelled; AI matches are advisory and always need human verification."
+        actions={authRequired ? <Badge tone={user?.is_demo ? "warn" : "signal"}>{user?.is_demo ? "DEMO SESSION" : `Signed in · ${user?.role}`}</Badge> : undefined}
+      />
 
       <div className="grid gap-4 xl:grid-cols-[1.3fr_0.7fr]">
         <Card className="p-5">
@@ -128,17 +133,19 @@ export default function Guide() {
         </div>
       </section>
 
-      <section className="mt-8" aria-labelledby="role-matrix-title">
-        <Card>
-          <CardHeader title="Role permissions" subtitle="Demo accounts use the same server-side permissions as real accounts. Account and password management is unavailable to every demo session." />
-          <div className="overflow-x-auto">
-            <Table>
-              <thead><tr><Th>Capability</Th><Th>Admin</Th><Th>Operator</Th><Th>Viewer</Th></tr></thead>
-              <tbody>{ROLE_ROWS.map(([capability, admin, operator, viewer]) => <tr key={capability}><Td>{capability}</Td><Td>{admin}</Td><Td>{operator}</Td><Td>{viewer}</Td></tr>)}</tbody>
-            </Table>
-          </div>
-        </Card>
-      </section>
+      {authRequired && (
+        <section className="mt-8" aria-labelledby="role-matrix-title">
+          <Card>
+            <CardHeader title="Role permissions" subtitle="Demo accounts use the same server-side permissions as real accounts. Account and password management is unavailable to every demo session." />
+            <div className="overflow-x-auto">
+              <Table>
+                <thead><tr><Th>Capability</Th><Th>Admin</Th><Th>Operator</Th><Th>Viewer</Th></tr></thead>
+                <tbody>{ROLE_ROWS.map(([capability, admin, operator, viewer]) => <tr key={capability}><Td>{capability}</Td><Td>{admin}</Td><Td>{operator}</Td><Td>{viewer}</Td></tr>)}</tbody>
+              </Table>
+            </div>
+          </Card>
+        </section>
+      )}
 
       <section className="mt-8" aria-labelledby="demo-checklist-title">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
@@ -155,14 +162,14 @@ export default function Guide() {
         )}
         {user?.is_demo && user.role === "viewer" && <Notice className="mb-3" tone="info">Switch to Admin to load synthetic history, or Operator to start cameras and review sightings. Viewer remains read-only.</Notice>}
         <div className="grid gap-3 md:grid-cols-2">
-          {TASKS.map((task, i) => {
+          {TASKS.filter((task) => authRequired || task.title !== "Switch to Viewer").map((task, i) => {
             const Icon = task.icon;
             const allowed = can(task.role);
             return (
               <Card key={task.title} className="flex gap-3 p-4">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-ink-800 font-mono text-[12px] text-signal-300">{String(i + 1).padStart(2, "0")}</span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2"><h3 className="text-[13px] font-medium text-ink-100">{task.title}</h3><Badge tone={allowed ? "signal" : "muted"}>{task.role}+ role</Badge></div>
+                  <div className="flex flex-wrap items-center gap-2"><h3 className="text-[13px] font-medium text-ink-100">{task.title}</h3>{authRequired && <Badge tone={allowed ? "signal" : "muted"}>{task.role}+ role</Badge>}</div>
                   <p className="mt-1.5 text-[12px] leading-relaxed text-ink-400">{task.detail}</p>
                   <Link to={task.to} className="mt-2 inline-flex items-center gap-1.5 text-[12px] font-medium text-signal-300 hover:text-signal-200"><Icon className="size-3.5" />{allowed ? "Open exercise" : "Open page (read-only)"}<ArrowRight className="size-3" /></Link>
                 </div>

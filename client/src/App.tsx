@@ -31,11 +31,18 @@ function FullScreenLoader() {
 }
 
 function Protected({ children }: { children: ReactNode }) {
-  const { user, ready } = useAuth();
+  const { user, authRequired, ready } = useAuth();
   const location = useLocation();
   if (!ready) return <FullScreenLoader />;
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  if (authRequired && !user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   return <>{children}</>;
+}
+
+function LoginRoute() {
+  const { authRequired, ready } = useAuth();
+  if (!ready) return <FullScreenLoader />;
+  if (!authRequired) return <Navigate to="/" replace />;
+  return <LoginPage />;
 }
 
 function Page({ children }: { children: ReactNode }) {
@@ -57,7 +64,7 @@ export default function App() {
     <AuthProvider>
       <EventStreamProvider>
         <Routes>
-          <Route path="/login" element={<LoginPage />} />
+          <Route path="/login" element={<LoginRoute />} />
           <Route
             element={
               <Protected>

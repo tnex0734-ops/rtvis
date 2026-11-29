@@ -33,7 +33,7 @@ STATIC_DIR = Path(get_settings().static_dir) if get_settings().static_dir else P
 
 def _bootstrap() -> None:
     """Migrate, seed runtime defaults, bootstrap an admin from env and reset stale camera states."""
-    from .bootstrap import bootstrap_admin_from_env, verify_encryption_key
+    from .bootstrap import bootstrap_admin_from_env, ensure_prototype_user, verify_encryption_key
     from .migrations import startup_lock, upgrade_database
     from .security import get_fernet, get_secret_key, key_source
 
@@ -46,7 +46,10 @@ def _bootstrap() -> None:
         with SessionLocal() as db:
             key_state = verify_encryption_key(db)
             ensure_defaults(db)
-            bootstrap_admin_from_env(db)
+            if settings.require_auth or settings.bootstrap_admin_password:
+                bootstrap_admin_from_env(db)
+            if not settings.require_auth:
+                ensure_prototype_user(db)
             if settings.uses_local_sqlite:
                 # One container owns a SQLite file, so every camera is offline after a restart.
                 # A shared database may have cameras running in other instances: leave those.

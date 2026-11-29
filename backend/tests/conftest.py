@@ -27,6 +27,7 @@ os.environ.update(
         "ALLOW_EXTERNAL_DATABASE": "false" if _TEST_DB.startswith("sqlite") else "true",
         "SERVE_FRONTEND": "false",
         "PRELOAD_MODELS": "false",
+        "REQUIRE_AUTH": "true",
         # Never inherit deployment secrets: keys are generated per test run.
         "RTVIS_MASTER_KEY": "",
         "MASTER_KEY": "",

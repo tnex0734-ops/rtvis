@@ -6,6 +6,7 @@ const RANK: Record<Role, number> = { viewer: 1, operator: 2, admin: 3 };
 
 interface AuthValue {
   user: User | null;
+  authRequired: boolean;
   ready: boolean;
   expiredMessage: string | null;
   login: (username: string, password: string) => Promise<User>;
@@ -19,19 +20,18 @@ const AuthContext = createContext<AuthValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [authRequired, setAuthRequired] = useState(false);
   const [ready, setReady] = useState(false);
   const [expiredMessage, setExpiredMessage] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    if (!tokenStore.get()) {
-      setUser(null);
-      return;
-    }
     try {
-      const me = await api.get<{ user: User; session_expires_at: string }>("/api/auth/me");
+      const me = await api.get<{ user: User; session_expires_at: string | null; auth_required?: boolean }>("/api/auth/me");
       setUser(me.user);
+      setAuthRequired(Boolean(me.auth_required ?? false));
     } catch {
       setUser(null);
+      setAuthRequired(true);
     }
   }, []);
 
@@ -77,8 +77,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const can = useCallback((minimum: Role) => (user ? RANK[user.role] >= RANK[minimum] : false), [user]);
 
   const value = useMemo(
-    () => ({ user, ready, expiredMessage, login, enterDemo, logout, can, refresh }),
-    [user, ready, expiredMessage, login, enterDemo, logout, can, refresh],
+    () => ({ user, authRequired, ready, expiredMessage, login, enterDemo, logout, can, refresh }),
+    [user, authRequired, ready, expiredMessage, login, enterDemo, logout, can, refresh],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

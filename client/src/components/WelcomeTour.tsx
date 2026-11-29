@@ -47,7 +47,19 @@ function tourKey(username: string, role: Role) {
   return `rtvis.welcome-tour.v2:${username}:${role}`;
 }
 
-export function WelcomeTour({ username, role, forceOpen, onForceClose }: { username: string; role: Role; forceOpen: boolean; onForceClose: () => void }) {
+export function WelcomeTour({
+  username,
+  role,
+  autoOpen = true,
+  forceOpen,
+  onForceClose,
+}: {
+  username: string;
+  role: Role;
+  autoOpen?: boolean;
+  forceOpen: boolean;
+  onForceClose: () => void;
+}) {
   const key = tourKey(username, role);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
@@ -58,11 +70,11 @@ export function WelcomeTour({ username, role, forceOpen, onForceClose }: { usern
       setOpen(true);
       return;
     }
-    if (!localStorage.getItem(key)) {
+    if (autoOpen && !localStorage.getItem(key)) {
       setStep(0);
       setOpen(true);
     }
-  }, [forceOpen, key]);
+  }, [autoOpen, forceOpen, key]);
 
   const close = () => {
     localStorage.setItem(key, "seen");

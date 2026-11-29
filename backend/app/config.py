@@ -64,6 +64,9 @@ class Settings(BaseSettings):
     login_rate_window_seconds: int = Field(default=900, ge=30)
 
     demo_mode: bool = True
+    # When False (open prototype mode), RTVIS opens directly without a login screen or Bearer
+    # tokens using a built-in local admin profile. Set REQUIRE_AUTH=true for multi-user login.
+    require_auth: bool = False
     # "Explore without signing in": one-click Admin/Operator/Viewer demo sessions. Unset means
     # on outside production and off in production; DEMO_ACCESS=true forces it on (logged warning).
     demo_access: bool | None = None

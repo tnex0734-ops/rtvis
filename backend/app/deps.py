@@ -11,6 +11,7 @@ from datetime import timedelta
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from .bootstrap import ensure_prototype_user
 from .config import get_settings
 from .database import get_db, utcnow
 from .models import AdminSession, AdminUser
@@ -22,7 +23,7 @@ ROLE_RANK = {"viewer": 1, "operator": 2, "admin": 3}
 @dataclass
 class AuthContext:
     user: AdminUser
-    session: AdminSession
+    session: AdminSession | None
 
 
 def bearer_token(request: Request) -> str | None:
@@ -51,20 +52,23 @@ def resolve_session(db: Session, token: str, *, touch: bool = True) -> AuthConte
 
 def get_auth(request: Request, db: Session = Depends(get_db)) -> AuthContext:
     token = bearer_token(request)
-    if not token:
-        raise HTTPException(
-            status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    context = resolve_session(db, token)
-    if context is None:
-        raise HTTPException(
-            status.HTTP_401_UNAUTHORIZED,
-            detail="Session expired or invalid. Please sign in again.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    return context
+    if token:
+        context = resolve_session(db, token)
+        if context is not None:
+            return context
+        if get_settings().require_auth:
+            raise HTTPException(
+                status.HTTP_401_UNAUTHORIZED,
+                detail="Session expired or invalid. Please sign in again.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+    if not get_settings().require_auth:
+        return AuthContext(user=ensure_prototype_user(db), session=None)
+    raise HTTPException(
+        status.HTTP_401_UNAUTHORIZED,
+        detail="Authentication required.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
 
 
 def get_current_user(context: AuthContext = Depends(get_auth)) -> AdminUser:

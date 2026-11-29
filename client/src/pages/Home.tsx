@@ -55,6 +55,7 @@ function TaskCard({
   body,
   role,
   have,
+  showRole = true,
   action,
   footer,
   testId,
@@ -64,6 +65,7 @@ function TaskCard({
   body: ReactNode;
   role: Role;
   have: boolean;
+  showRole?: boolean;
   action: ReactNode;
   footer?: ReactNode;
   testId: string;
@@ -74,7 +76,7 @@ function TaskCard({
         <span className="flex size-10 items-center justify-center rounded-lg bg-signal-400/10 text-signal-300">
           <Icon className="size-5" aria-hidden />
         </span>
-        <RoleNeeded role={role} have={have} />
+        {showRole && <RoleNeeded role={role} have={have} />}
       </div>
       <h2 className="mt-4 text-[16px] font-semibold text-ink-50">{title}</h2>
       <div className="mt-1.5 flex-1 text-[13.5px] leading-relaxed text-ink-300">{body}</div>
@@ -95,7 +97,7 @@ function ModelChip({ label, state, ok }: { label: string; state: string; ok: boo
 }
 
 export default function Home() {
-  const { user, can } = useAuth();
+  const { user, authRequired, can } = useAuth();
   const { status, refresh } = useSystem();
   const navigate = useNavigate();
   const [starting, setStarting] = useState(false);
@@ -141,15 +143,19 @@ export default function Home() {
     <div>
       <header className="mb-6">
         <div className="mb-1 font-mono text-[11px] tracking-[0.18em] text-signal-400 uppercase">Start here</div>
-        <h1 className="text-2xl font-semibold text-ink-50">Hello{user?.display_name ? `, ${user.display_name}` : ""}. What would you like to do?</h1>
+        <h1 className="text-2xl font-semibold text-ink-50">
+          {authRequired && user?.display_name ? `Hello, ${user.display_name}. ` : ""}What would you like to do?
+        </h1>
         <p className="mt-1 max-w-3xl text-[13.5px] text-ink-300">
           RTVIS watches video, finds people and objects, recognises faces that were registered with consent, and flags possible weapons for a person to check. Pick a task below; every page also has a “How this page works” panel.
         </p>
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-[12.5px] text-ink-300">
-          <Badge tone="info">Your role: {role}</Badge>
-          <span>{ROLE_TEXT[role]}</span>
-          {user?.is_demo && <span className="text-warn-300">Demo session: change role with “Viewing as” in the top bar.</span>}
-        </div>
+        {authRequired && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-[12.5px] text-ink-300">
+            <Badge tone="info">Your role: {role}</Badge>
+            <span>{ROLE_TEXT[role]}</span>
+            {user?.is_demo && <span className="text-warn-300">Demo session: change role with “Viewing as” in the top bar.</span>}
+          </div>
+        )}
       </header>
 
       <section aria-labelledby="how-it-works" className="mb-8">
@@ -196,6 +202,7 @@ export default function Home() {
             title="1. Watch the demo"
             role="operator"
             have={can("operator")}
+            showRole={authRequired}
             body="One click starts a DEMO camera with fictional people walking past. You will see boxes, names of registered demo people, and a DEMO knife or handgun prop that raises a red weapon-class alert."
             footer={
               demoCamera
@@ -223,6 +230,7 @@ export default function Home() {
             title="2. Analyse a video"
             role="admin"
             have={can("admin")}
+            showRole={authRequired}
             body="Upload your own video file (MP4, AVI, MOV, MKV, WEBM) or use a bundled sample. The real models process it like a camera and you get a results page: people, recognised faces, objects and possible weapons."
             footer="A 15-second sample clip with a knife, a handgun and a car is included."
             action={
@@ -237,6 +245,7 @@ export default function Home() {
             title="3. Check a photo"
             role="operator"
             have={can("operator")}
+            showRole={authRequired}
             body="Drop in one photo to see what the models find in it: possible weapons, people, objects and whether a face matches someone registered. The photo is not stored."
             action={
               <LinkButton to="/analyze?tab=photo" variant="primary" icon={<ImageIcon className="size-4" />}>
@@ -250,6 +259,7 @@ export default function Home() {
             title="4. Register a face"
             role="admin"
             have={can("admin")}
+            showRole={authRequired}
             body="Add a person, record that they were told and agreed, then upload 1 to 5 clear face photos. After that the cameras can recognise them. Fictional sample faces are provided for practice."
             footer={people.data ? `${people.data.total} people registered so far.` : undefined}
             action={
@@ -269,6 +279,7 @@ export default function Home() {
             title="5. Recognise people with your camera"
             role="operator"
             have={can("operator")}
+            showRole={authRequired}
             body="Turn on this device's webcam (or a phone camera). People whose faces are registered get a name tag on the picture; everyone else is shown as Unknown. Each recognition is saved as a sighting."
             footer="Register a face first (step 4), then face the camera in good light."
             action={
@@ -283,6 +294,7 @@ export default function Home() {
             title="6. Review alerts and sightings"
             role="operator"
             have={can("operator")}
+            showRole={authRequired}
             body="Every AI result waits for a person to check it. Weapon-class alerts: “Confirm weapon present” or “False alarm”. Face matches: “Verified” or “Rejected”."
             footer={weapons.data ? `${unreviewed} weapon-class alert${unreviewed === 1 ? "" : "s"} not reviewed yet.` : undefined}
             action={
@@ -302,6 +314,7 @@ export default function Home() {
             title="7. Search and make a report"
             role="viewer"
             have
+            showRole={authRequired}
             body="Find where a registered person was seen (by name or roll number, for example SYN-A001), follow their path across cameras, and save a PDF or CSV report. Making reports needs the Operator role."
             action={
               <>

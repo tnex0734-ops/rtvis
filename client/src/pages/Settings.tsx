@@ -23,12 +23,12 @@ const TABS: { value: TabKey; label: string; role: Role }[] = [
 ];
 
 export default function SettingsPage() {
-  const { can } = useAuth();
+  const { can, authRequired } = useAuth();
   const [params, setParams] = useSearchParams();
-  const visible = TABS.filter((t) => can(t.role));
+  const visible = TABS.filter((t) => can(t.role) && (authRequired || (t.value !== "admins" && t.value !== "account")));
   const requested = params.get("tab") as TabKey | null;
-  const tab: TabKey = requested && TABS.some((t) => t.value === requested) ? requested : "processing";
-  const required = TABS.find((t) => t.value === tab)?.role ?? "viewer";
+  const tab: TabKey = requested && visible.some((t) => t.value === requested) ? requested : "processing";
+  const required = visible.find((t) => t.value === tab)?.role ?? "viewer";
 
   const body = (() => {
     switch (tab) {
