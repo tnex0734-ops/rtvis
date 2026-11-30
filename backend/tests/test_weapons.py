@@ -295,3 +295,24 @@ def test_weapon_weights_checksum_constant_matches_installed_file():
     import hashlib
 
     assert hashlib.sha256(path.read_bytes()).hexdigest() == OIV7_WEIGHTS["yolov8s-oiv7.pt"]["sha256"]
+
+
+def test_weapon_stage_overlay_expires_when_stale_and_clears_on_disable():
+    from app.services.weapon_stage import WeaponStage
+
+    logger = TraceLogger("cam-id", "CAM-W", "demo")
+    stage = WeaponStage("CAM-W", "r1", logger, "demo")
+    frame = np.zeros((240, 320, 3), dtype=np.uint8)
+    settings = {"weapon_detection_enabled": True, "weapon_confidence": 0.25, "weapon_frame_interval": 3, "weapon_min_hits": 2}
+    # Frame 1 runs immediately (not skipped until frame 3) and exposes a provisional overlay before alert confirmation.
+    stage.submit(frame, _t(0), settings, 1, scripted=[_det("knife", 0.85, (40.0, 50.0, 120.0, 90.0))])
+    provisional = stage.current_overlay(max_age_seconds=1.0)
+    assert len(provisional) == 1
+    assert provisional[0]["class"] == "knife" and provisional[0]["confirmed"] is False and stage.alerts == 0
+    assert stage.current_overlay(max_age_seconds=0.0) == []  # expired stale overlays return empty
+    # Re-populate and verify disabling clears overlay.
+    stage.submit(frame, _t(1), settings, 4, scripted=[_det("knife", 0.85, (40.0, 50.0, 120.0, 90.0))])
+    assert len(stage.current_overlay(max_age_seconds=5.0)) == 1
+    stage.submit(frame, _t(2), {**settings, "weapon_detection_enabled": False}, 5)
+    assert stage.current_overlay(max_age_seconds=5.0) == []
+

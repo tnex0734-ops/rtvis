@@ -36,7 +36,7 @@ from .weapon_stage import WeaponStage
 
 log = logging.getLogger("rtvis.camera")
 
-MAX_FACES_PER_FRAME = 3
+MAX_FACES_PER_FRAME = 5
 STREAM_MAX_WIDTH = 960
 TERMINAL_STATES = frozenset({"completed", "error", "stopped"})
 # How long a finished video waits for its queued events to be written before reporting "completed".
@@ -338,8 +338,6 @@ class CameraWorker(threading.Thread):
         )
         threshold = float(settings["recognition_threshold"])
         for state in candidates:
-            if not state.confirmed:
-                continue
             if self.mode == "live":
                 observation, match = self._recognize_live(frame, state.bbox, settings, threshold)
             else:
@@ -349,6 +347,25 @@ class CameraWorker(threading.Thread):
                     state, observation, match, now, self._frame_index, cache_seconds=cache_seconds
                 )
             )
+        if self.mode == "live" and self.spec.source_type == "browser":
+            for state in self.tracks.face_box_refresh_candidates(
+                self._frame_index,
+                frame_skip=int(settings["frame_skip"]),
+                cache_seconds=cache_seconds,
+                limit=MAX_FACES_PER_FRAME,
+            ):
+                observation = self._detect_face_box(frame, state.bbox, settings)
+                if state.confirmed:
+                    state.last_face_check_frame = self._frame_index
+                state.last_face_bbox = observation.face_bbox if observation.found else None
+        fallback_overlays: list[dict[str, Any]] = []
+        if (
+            self.mode == "live"
+            and self.spec.source_type == "browser"
+            and not any(d.class_name == "person" for d in detections)
+            and (self._frame_index - 1) % max(1, int(settings["frame_skip"])) == 0
+        ):
+            fallback_overlays = self._direct_face_overlays(frame, settings, threshold)
         if events:
             self.logger.submit(events, frame, settings)  # written by the camera's background writer
             for event in events:
@@ -358,7 +375,61 @@ class CameraWorker(threading.Thread):
         self.weapons.submit(frame, now, settings, self._frame_index, scripted=scripted)
         self.logger.heartbeat(list(self.tracks.tracks.values()))
         self.stats.active_tracks = sum(1 for t in self.tracks.tracks.values() if t.confirmed and not t.missing)
-        self._publish_frame(frame, detections, cache_seconds, threshold)
+        self._publish_frame(frame, detections, cache_seconds, threshold, fallback_overlays)
+
+    def _detect_face_box(self, frame, bbox, settings) -> FaceObservation:
+        analyzer = VISION.face_analyzer()
+        crop, offset = person_head_crop(frame, bbox)
+        return analyzer.analyze_crop(
+            crop,
+            offset,
+            min_face=int(settings["face_min_size"]),
+            low_light=bool(settings["low_light_enhancement"]),
+            low_light_threshold=float(settings["low_light_brightness_threshold"]),
+            extract_embedding=False,
+        )
+
+    def _direct_face_overlays(self, frame: np.ndarray, settings: dict, threshold: float) -> list[dict[str, Any]]:
+        """Provisional visual-only face overlays when YOLO misses a close-up person body."""
+        height, width = frame.shape[:2]
+        if height <= 0 or width <= 0:
+            return []
+        analyzer = VISION.face_analyzer()
+        matcher = VISION.get_matcher()
+        min_face = int(settings["face_min_size"])
+        faces = analyzer.faces(frame, det_size=320)
+        items: list[dict[str, Any]] = []
+        for face in faces[:MAX_FACES_PER_FRAME]:
+            fx1, fy1, fx2, fy2 = (float(v) for v in face.bbox)
+            if (fx2 - fx1) < min_face:
+                continue
+            norm_box = [
+                round(max(0.0, fx1 / width), 4),
+                round(max(0.0, fy1 / height), 4),
+                round(min(1.0, fx2 / width), 4),
+                round(min(1.0, fy2 / height), 4),
+            ]
+            emb = getattr(face, "normed_embedding", None)
+            match = matcher.match(np.asarray(emb, dtype=np.float32), threshold, analyzer.model_name) if emb is not None else None
+            item: dict[str, Any] = {
+                "class": "person",
+                "confidence": round(float(face.det_score), 3),
+                "bbox": norm_box,
+                "face_bbox": norm_box,
+                "track_id": None,
+                "track_number": None,
+                "confirmed": False,
+                "identity_status": "matched" if (match and match.matched) else "unknown",
+            }
+            if match and match.matched:
+                item["identity"] = {
+                    "person_id": match.person_id,
+                    "name": match.full_name,
+                    "roll_number": match.roll_number,
+                    "similarity": round(match.similarity or 0.0, 3),
+                }
+            items.append(item)
+        return items
 
     def _recognize_live(self, frame, bbox, settings, threshold) -> tuple[FaceObservation, MatchResult | None]:
         analyzer = VISION.face_analyzer()
@@ -390,7 +461,14 @@ class CameraWorker(threading.Thread):
             return observation, MatchResult(True, person[0], person[1], person[2], similarity, threshold, DEMO_MODEL_NAME, "matched")
         return observation, MatchResult(False, None, None, None, similarity, threshold, DEMO_MODEL_NAME, "unknown")
 
-    def _publish_frame(self, frame: np.ndarray, detections, cache_seconds: float, threshold: float) -> None:
+    def _publish_frame(
+        self,
+        frame: np.ndarray,
+        detections,
+        cache_seconds: float,
+        threshold: float,
+        extra_overlays: list[dict[str, Any]] | None = None,
+    ) -> None:
         small, _ = resize_max_width(frame, STREAM_MAX_WIDTH)
         try:
             jpeg = encode_jpeg(small, 72)
@@ -409,7 +487,9 @@ class CameraWorker(threading.Thread):
             "frames_processed": self.stats.frames_processed,
             "active_tracks": self.stats.active_tracks,
             "threshold": threshold,
-            "detections": self.tracks.overlay(detections, width, height, cache_seconds) + list(self.weapons.overlay),
+            "detections": self.tracks.overlay(detections, width, height, cache_seconds)
+            + (extra_overlays or [])
+            + self.weapons.current_overlay(),
             "weapon": {"state": self.weapons.state, "alerts": self.weapons.alerts},
             "progress": self.stats.progress,
         }

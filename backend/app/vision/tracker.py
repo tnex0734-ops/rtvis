@@ -107,6 +107,7 @@ class TrackManager:
                 )
                 self.tracks[detection.track_id] = state
             else:
+                old_bbox = state.bbox
                 state.frames += 1
                 state.last_seen = now
                 state.last_seen_mono = mono
@@ -114,6 +115,18 @@ class TrackManager:
                 state.confidence = detection.confidence
                 state.max_confidence = max(state.max_confidence, detection.confidence)
                 state.missing = False
+                if state.last_face_bbox is not None and old_bbox != detection.bbox:
+                    ow = max(1.0, old_bbox[2] - old_bbox[0])
+                    oh = max(1.0, old_bbox[3] - old_bbox[1])
+                    nw = detection.bbox[2] - detection.bbox[0]
+                    nh = detection.bbox[3] - detection.bbox[1]
+                    fx1, fy1, fx2, fy2 = state.last_face_bbox
+                    state.last_face_bbox = (
+                        detection.bbox[0] + ((fx1 - old_bbox[0]) / ow) * nw,
+                        detection.bbox[1] + ((fy1 - old_bbox[1]) / oh) * nh,
+                        detection.bbox[0] + ((fx2 - old_bbox[0]) / ow) * nw,
+                        detection.bbox[1] + ((fy2 - old_bbox[1]) / oh) * nh,
+                    )
             if not state.confirmed and state.frames >= min_track_frames:
                 state.confirmed = True
                 kind = "track_entered" if state.class_name == "person" else "object_detected"
@@ -168,10 +181,27 @@ class TrackManager:
         candidates = [
             s
             for s in self.tracks.values()
-            if self.needs_face_check(s, frame_index, frame_skip=frame_skip, cache_seconds=cache_seconds)
+            if s.confirmed and self.needs_face_check(s, frame_index, frame_skip=frame_skip, cache_seconds=cache_seconds)
         ]
         # Never-checked tracks first, then the longest-waiting ones.
         candidates.sort(key=lambda s: (s.face_checks > 0, s.last_face_check_frame))
+        return candidates[:limit]
+
+    def face_box_refresh_candidates(
+        self, frame_index: int, *, frame_skip: int, cache_seconds: float, limit: int
+    ) -> list[TrackState]:
+        """Confirmed cached tracks (or unconfirmed tracks lacking a face box) needing a live face-box update."""
+        candidates = [
+            s
+            for s in self.tracks.values()
+            if s.class_name == "person"
+            and not s.missing
+            and (
+                (not s.confirmed and s.last_face_bbox is None)
+                or (s.confirmed and self.identity_valid(s, cache_seconds) and frame_index - s.last_face_check_frame >= frame_skip)
+            )
+        ]
+        candidates.sort(key=lambda s: s.last_face_check_frame)
         return candidates[:limit]
 
     def apply_face(

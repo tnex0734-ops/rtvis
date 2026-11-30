@@ -79,22 +79,24 @@ class FaceAnalyzer:
     def runtime(self) -> str:
         return f"ONNX Runtime ({', '.join(self.providers)})"
 
-    def faces(self, image: np.ndarray, det_size: int | None = None):
-        """Detect faces and compute ArcFace embeddings.
+    def faces(self, image: np.ndarray, det_size: int | None = None, *, extract_embedding: bool = True):
+        """Detect faces and optionally compute ArcFace embeddings.
 
         ``det_size`` lets live person crops use a smaller detector input than enrollment
-        photos, which keeps CPU latency manageable.
+        photos, which keeps CPU latency manageable. ``extract_embedding=False`` refreshes
+        face bounding boxes without paying recognition inference cost.
         """
-        if det_size is None:
+        if det_size is None and extract_embedding:
             with self._lock:
                 return self.app.get(image)
         from insightface.app.common import Face
 
+        target_size = det_size or 640
         with self._lock:
-            bboxes, kpss = self.app.det_model.detect(image, input_size=(det_size, det_size), max_num=0)
+            bboxes, kpss = self.app.det_model.detect(image, input_size=(target_size, target_size), max_num=0)
             if bboxes.shape[0] == 0:
                 return []
-            recognizer = self.app.models.get("recognition")
+            recognizer = self.app.models.get("recognition") if extract_embedding else None
             faces = []
             for index in range(bboxes.shape[0]):
                 face = Face(
@@ -116,6 +118,7 @@ class FaceAnalyzer:
         low_light: bool,
         low_light_threshold: float,
         det_size: int = 320,
+        extract_embedding: bool = True,
     ) -> FaceObservation:
         if crop.size == 0 or min(crop.shape[:2]) < 24:
             return FaceObservation(found=False, reason="crop_too_small")
@@ -125,10 +128,10 @@ class FaceAnalyzer:
         if low_light and brightness < low_light_threshold:
             image = enhance_low_light(crop)
             enhanced = True
-        faces = self.faces(image, det_size)
+        faces = self.faces(image, det_size, extract_embedding=extract_embedding)
         if not faces and enhanced:
             # Fall back to the original crop if enhancement destroyed detail.
-            faces = self.faces(crop, det_size)
+            faces = self.faces(crop, det_size, extract_embedding=extract_embedding)
             enhanced = False if faces else enhanced
         if not faces:
             return FaceObservation(found=False, brightness=brightness, enhanced=enhanced, reason="no_face")
@@ -146,6 +149,8 @@ class FaceAnalyzer:
         )
         if width < min_face:
             observation.reason = "face_too_small"
+            return observation
+        if not extract_embedding:
             return observation
         embedding = getattr(face, "normed_embedding", None)
         if embedding is None:

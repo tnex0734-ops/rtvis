@@ -304,3 +304,71 @@ def test_full_pipeline_on_uploaded_video(client, admin, operator, viewer, enroll
     assert evidence.status_code in {200, 404}
     if evidence.status_code == 200:
         assert evidence.content[:2] == b"\xff\xd8"
+
+
+def test_browser_camera_stream_emits_face_and_weapon_overlays(client, admin, operator, viewer, enrolled):
+    """Browser-relayed frames must carry aligned face_bbox/identity AND weapon overlays to /stream."""
+    from app.services.camera_manager import CAMERAS
+
+    knife_path = SAMPLES / "weapons" / "openimages_knife_4b00a3af.jpg"
+    assert knife_path.exists()
+    face_a = _image("synthetic_person_a_alt")
+    knife_img = cv2.imread(str(knife_path))
+    assert knife_img is not None
+    # Compose a 1280x720 scene containing enrolled Person A on the left and a knife on the right.
+    scene = np.zeros((720, 1280, 3), dtype=np.uint8)
+    face_resized = cv2.resize(face_a, (540, 720))
+    knife_resized = cv2.resize(knife_img, (640, 720))
+    scene[:, :540] = face_resized
+    scene[:, 640:] = knife_resized
+    ok, encoded = cv2.imencode(".jpg", scene, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+    assert ok
+    frame_bytes = encoded.tobytes()
+
+    client.patch("/api/settings", json={"values": {"processing_enabled": True, "weapon_detection_enabled": True}}, headers=admin)
+    camera = client.post(
+        "/api/cameras",
+        json={"camera_code": "SYN-OVL-1", "name": "Overlay sync test", "source_type": "browser"},
+        headers=admin,
+    ).json()
+    camera_id = camera["id"]
+    assert client.post(f"/api/cameras/{camera_id}/start", headers=operator).status_code == 200
+    worker = CAMERAS.get(camera_id)
+    assert worker is not None
+    try:
+        deadline = time.monotonic() + 120
+        while worker.stats.state not in {"waiting_for_browser", "running"} and time.monotonic() < deadline:
+            time.sleep(0.2)
+
+        with client.websocket_connect(f"/ws/cameras/{camera_id}/ingest?ticket={_ticket(client, operator)}") as ingest:
+            with client.websocket_connect(f"/ws/cameras/{camera_id}/stream?ticket={_ticket(client, viewer)}") as stream:
+                matched_seen = False
+                weapon_seen = False
+                for _ in range(8):
+                    before = worker.stats.frames_processed
+                    ingest.send_bytes(frame_bytes)
+                    wait_until = time.monotonic() + 15
+                    while worker.stats.frames_processed == before and time.monotonic() < wait_until:
+                        time.sleep(0.02)
+                    # Drain stream messages until we read the frame emitted after processing.
+                    for _ in range(10):
+                        raw = stream.receive_text()
+                        msg = json.loads(raw)
+                        if msg.get("type") == "frame":
+                            stream.receive_bytes()
+                            dets = msg.get("detections", [])
+                            for d in dets:
+                                assert "embedding" not in json.dumps(d).lower()
+                                if d.get("class") == "person" and d.get("face_bbox"):
+                                    if d.get("identity_status") == "matched" and d.get("identity", {}).get("person_id") == enrolled["a"]["id"]:
+                                        matched_seen = True
+                                if d.get("kind") == "weapon" and d.get("class") in {"knife", "kitchen knife", "dagger"}:
+                                    weapon_seen = True
+                            break
+                    if matched_seen and weapon_seen:
+                        break
+                assert matched_seen, "expected matched face_bbox overlay for enrolled Person A on /stream"
+                assert weapon_seen, "expected weapon overlay on /stream"
+    finally:
+        client.post(f"/api/cameras/{camera_id}/stop", headers=operator)
+

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from datetime import datetime
 from typing import Any, Callable
 
@@ -53,6 +54,8 @@ class WeaponStage:
         self._detector: WeaponDetector | None = None
         self._load_failed = False
         self._cond = threading.Condition()
+        self._overlay_lock = threading.Lock()
+        self._overlay_at = 0.0
         self._pending: tuple[np.ndarray, datetime, dict] | None = None
         self._working = False
         self._stopped = False
@@ -87,7 +90,20 @@ class WeaponStage:
     def reset(self, run_id: str) -> None:
         """New stream run (after a reconnect): forget candidates, keep counters."""
         self.tracker = WeaponTracker(self.camera_code, run_id)
-        self.overlay = []
+        with self._overlay_lock:
+            self.overlay = []
+            self._overlay_at = 0.0
+
+    def current_overlay(self, max_age_seconds: float = 1.5) -> list[dict[str, Any]]:
+        """Thread-safe snapshot of current weapon boxes; expires stale boxes automatically."""
+        with self._overlay_lock:
+            if self.state == "disabled" or not self.overlay:
+                return []
+            if self._overlay_at > 0 and time.monotonic() - self._overlay_at > max_age_seconds:
+                self.overlay = []
+                self._overlay_at = 0.0
+                return []
+            return list(self.overlay)
 
     def stop(self, timeout: float = 2.0) -> None:
         with self._cond:
@@ -121,12 +137,14 @@ class WeaponStage:
         if not settings.get("weapon_detection_enabled", True):
             if self.state != "disabled":
                 self.state, self.message = "disabled", "Weapon-class detection is switched off in Settings."
-            self.overlay = []
+            with self._overlay_lock:
+                self.overlay = []
+                self._overlay_at = 0.0
             return
         if self.state == "disabled":
             self.state, self.message = "idle", None
         interval = max(1, int(settings.get("weapon_frame_interval", 3)))
-        if frame_index % interval != 0:
+        if (frame_index - 1) % interval != 0:
             return
         if self.mode != "live":
             classes = set(settings.get("weapon_classes") or DEFAULT_WEAPON_CLASSES)
@@ -199,7 +217,10 @@ class WeaponStage:
         if elapsed_ms is not None:
             self.last_ms = round(elapsed_ms, 1)
         height, width = frame.shape[:2]
-        self.overlay = self.tracker.overlay(width, height)
+        overlay = self.tracker.overlay(width, height)
+        with self._overlay_lock:
+            self.overlay = overlay
+            self._overlay_at = time.monotonic()
         if alerts:
             created = self.logger.handle_weapons(
                 alerts, frame, settings, model_name=model_name, model_source=model_source

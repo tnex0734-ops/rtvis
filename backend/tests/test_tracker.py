@@ -172,3 +172,26 @@ def test_matcher_threshold_and_best_template():
     assert not strict.matched and strict.result == "unknown" and strict.person_id is None
     stranger = matcher.match(rng.normal(size=512), 0.45, "m")
     assert stranger.result == "unknown" and stranger.similarity < 0.45
+
+
+def test_face_bbox_tracks_person_movement_and_refresh_candidates():
+    clock = FakeClock()
+    manager = TrackManager("CAM-1", "run", clock=clock)
+    run(manager, clock, [person(1, x=100)], frames=3)
+    run(manager, clock, [person(1, x=100), person(2, x=300)], frames=1)  # unconfirmed track 2
+    # Unconfirmed track 2 must not starve confirmed track 1 in face_candidates.
+    cands = manager.face_candidates(4, frame_skip=3, cache_seconds=10, limit=1)
+    assert [c.track_id for c in cands] == [1]
+
+    state1 = manager.tracks[1]
+    obs = FaceObservation(True, embedding=np.ones(4, dtype=np.float32), det_score=0.9, face_width=40, face_bbox=(120.0, 60.0, 160.0, 100.0))
+    manager.apply_face(state1, obs, _match(0.85, True), T0, 4, cache_seconds=20)
+    # Track moves +50 px right without re-running face recognition: face_bbox translates smoothly.
+    run(manager, clock, [person(1, x=150), person(2, x=300)], frames=1)
+    overlay = manager.overlay([person(1, x=150)], 640, 480, cache_seconds=20)[0]
+    assert overlay["face_bbox"] == [round(170 / 640, 4), round(60 / 480, 4), round(210 / 640, 4), round(100 / 480, 4)]
+
+    # Refresh candidates include unconfirmed track lacking a face box, and confirmed cached track after frame_skip.
+    refresh = manager.face_box_refresh_candidates(7, frame_skip=3, cache_seconds=20, limit=5)
+    assert {s.track_id for s in refresh} == {1, 2}
+

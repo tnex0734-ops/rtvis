@@ -217,7 +217,7 @@ export default function MyCameraPage() {
           { title: "See who was recognised", body: "Names appear on the picture and in “In view now”. Each recognition is saved as a sighting you can review later." },
         ]}
         tips={[
-          "Lime box = registered person (AI match), white = face seen but not registered, grey = still checking, red = possible weapon-class object (verify).",
+          "Lime box = registered person, white = Unknown Face, grey = detecting, orange = possible weapon-class object (verify).",
           "If the browser does not ask for permission, check the camera icon in the address bar. Embedded previews often block cameras; open the site in its own tab.",
           "Stop the camera when you are done. Leaving this page also stops it.",
         ]}
@@ -277,12 +277,23 @@ export default function MyCameraPage() {
                   </span>
                 )}
               </div>
-              <div className="border-b border-ink-700 px-4 py-3">
-                <BrowserRelay cameraId={camera.id} onChanged={() => void refresh()} startLabel="Start my camera" stopLabel="Stop my camera" stopOnLeave onActiveChange={setActive} />
+              <div className="px-4 py-3">
+                <BrowserRelay
+                  cameraId={camera.id}
+                  onChanged={() => void refresh()}
+                  startLabel="Start my camera"
+                  stopLabel="Stop my camera"
+                  stopOnLeave
+                  onActiveChange={setActive}
+                  showPreviewOverlay
+                  overlayMeta={view?.meta}
+                  overlayStatus={view?.status}
+                  idleMessage="Press “Start my camera” above and allow camera access. Live face and object boxes appear directly on the camera preview."
+                />
               </div>
-              <LiveViewer cameraId={camera.id} onUpdate={setView} idleMessage="Press “Start my camera” above and allow camera access. The analysed picture with name tags appears here." />
+              <LiveViewer cameraId={camera.id} onUpdate={setView} headless />
               <p className="border-t border-ink-700 px-4 py-2.5 text-[12px] text-ink-400">
-                The small preview is your camera; the large picture is what the AI saw, with boxes and names. A short delay between them is normal.
+                Bounding boxes and identity tags update in real time directly over your camera video. Lime = registered face, white = Unknown Face, orange = possible weapon (verify).
               </p>
             </Card>
             <div className="space-y-4 xl:col-span-2">

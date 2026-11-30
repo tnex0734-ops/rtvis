@@ -10,8 +10,90 @@ const COLORS = {
   unknown: "#e4e8e6",
   pending: "#98a1a7",
   object: "#6cc4d9",
-  weapon: "#f87171",
+  weapon: "#f97316",
 };
+
+export interface OverlayViewport {
+  offsetX: number;
+  offsetY: number;
+  width: number;
+  height: number;
+  canvasWidth: number;
+  canvasHeight: number;
+  mirrored?: boolean;
+}
+
+function parsePositionToken(token: string | undefined, fallback: number): number {
+  if (!token) return fallback;
+  if (token === "left" || token === "top") return 0;
+  if (token === "center") return 0.5;
+  if (token === "right" || token === "bottom") return 1;
+  if (token.endsWith("%")) {
+    const val = Number.parseFloat(token);
+    return Number.isFinite(val) ? Math.max(0, Math.min(1, val / 100)) : fallback;
+  }
+  return fallback;
+}
+
+/**
+ * Compute the rendered video rectangle inside a `<video>` element, accounting for intrinsic
+ * `videoWidth`/`videoHeight`, CSS `object-fit` (`contain`/`cover`/`fill`/`none`/`scale-down`),
+ * `object-position` (cropping or letterboxing), and optional horizontal mirroring.
+ */
+export function computeVideoViewport(video: HTMLVideoElement, mirrored = false): OverlayViewport | null {
+  const vw = video.videoWidth;
+  const vh = video.videoHeight;
+  const cw = video.clientWidth;
+  const ch = video.clientHeight;
+  if (vw <= 0 || vh <= 0 || cw <= 0 || ch <= 0) return null;
+
+  const style = getComputedStyle(video);
+  const fit = style.objectFit || "fill";
+  const [px, py] = (style.objectPosition || "50% 50%").trim().split(/\s+/);
+  const posX = parsePositionToken(px, 0.5);
+  const posY = parsePositionToken(py, 0.5);
+
+  let drawW = cw;
+  let drawH = ch;
+  if (fit === "contain" || fit === "scale-down") {
+    const rawScale = Math.min(cw / vw, ch / vh);
+    const scale = fit === "scale-down" ? Math.min(1, rawScale) : rawScale;
+    drawW = vw * scale;
+    drawH = vh * scale;
+  } else if (fit === "cover") {
+    const scale = Math.max(cw / vw, ch / vh);
+    drawW = vw * scale;
+    drawH = vh * scale;
+  } else if (fit === "none") {
+    drawW = vw;
+    drawH = vh;
+  }
+
+  return {
+    offsetX: (cw - drawW) * posX,
+    offsetY: (ch - drawH) * posY,
+    width: drawW,
+    height: drawH,
+    canvasWidth: cw,
+    canvasHeight: ch,
+    mirrored,
+  };
+}
+
+export function mapNormalizedBox(
+  bbox: [number, number, number, number],
+  vp: OverlayViewport,
+): [number, number, number, number] {
+  const [rawX1, y1, rawX2, y2] = bbox;
+  const x1 = vp.mirrored ? 1 - rawX2 : rawX1;
+  const x2 = vp.mirrored ? 1 - rawX1 : rawX2;
+  return [
+    vp.offsetX + x1 * vp.width,
+    vp.offsetY + y1 * vp.height,
+    vp.offsetX + x2 * vp.width,
+    vp.offsetY + y2 * vp.height,
+  ];
+}
 
 function colorFor(d: OverlayDetection): string {
   if (d.kind === "weapon") return COLORS.weapon;
@@ -21,63 +103,101 @@ function colorFor(d: OverlayDetection): string {
   return COLORS.pending;
 }
 
+function faceLabelFor(d: OverlayDetection): string[] {
+  if (d.identity_status === "matched" && d.identity) {
+    return [`Registered: ${d.identity.name} · ${Math.round(d.identity.similarity * 100)}%`];
+  }
+  if (d.identity_status === "unknown") return ["Unknown Face"];
+  if (d.identity_status === "no_face") {
+    return [`${d.track_number !== null ? `#${d.track_number} ` : ""}Person · face not visible`];
+  }
+  return [`${d.track_number !== null ? `#${d.track_number} ` : ""}Detecting face…`];
+}
+
 function labelFor(d: OverlayDetection): string[] {
   if (d.kind === "weapon") {
     const label = d.label ?? classLabel(d.class);
-    return [`Possible ${label} · verify · ${Math.round(d.confidence * 100)}%`];
+    return [`Possible ${label} · ${Math.round(d.confidence * 100)}%`, "Verify · human review"];
   }
-  const head = `${d.track_number !== null ? `#${d.track_number} ` : ""}${classLabel(d.class)} ${d.confidence.toFixed(2)}`;
-  if (d.class !== "person") return [head];
-  if (d.identity_status === "matched" && d.identity)
-    return [head, `AI match: ${d.identity.name} (${d.identity.roll_number}) ${d.identity.similarity.toFixed(2)}`];
-  if (d.identity_status === "unknown") return [head, "Unknown"];
-  if (d.identity_status === "no_face") return [head, "face not visible"];
-  return [head, "identifying…"];
+  if (d.class !== "person") {
+    return [`${d.track_number !== null ? `#${d.track_number} ` : ""}${classLabel(d.class)} · ${Math.round(d.confidence * 100)}%`];
+  }
+  return faceLabelFor(d);
 }
 
-function drawOverlay(ctx: CanvasRenderingContext2D, meta: FrameMeta, w: number, h: number) {
-  const scale = Math.max(1, w / 960);
-  ctx.lineWidth = 2 * scale;
+function drawLabelBox(
+  ctx: CanvasRenderingContext2D,
+  lines: string[],
+  bx: number,
+  by: number,
+  color: string,
+  vp: OverlayViewport,
+  scale: number,
+) {
+  const pad = 4 * scale;
+  const lh = 15 * scale;
+  const tw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + pad * 2 + 2 * scale;
+  const th = lines.length * lh + pad;
+  const minX = Math.max(0, vp.offsetX);
+  const maxX = Math.min(vp.canvasWidth, vp.offsetX + vp.width) - tw;
+  const tx = Math.max(minX, Math.min(maxX, bx));
+  const minY = Math.max(0, vp.offsetY);
+  const maxY = Math.min(vp.canvasHeight, vp.offsetY + vp.height) - th;
+  const ty = Math.max(minY, Math.min(maxY, by - th >= minY ? by - th : by));
+  ctx.fillStyle = "rgba(11,13,14,0.84)";
+  ctx.fillRect(tx, ty, tw, th);
+  ctx.fillStyle = color;
+  ctx.fillRect(tx, ty, 3 * scale, th);
+  lines.forEach((line, i) => {
+    ctx.fillStyle = i === 0 ? "#f3f5f2" : color;
+    ctx.fillText(line, tx + pad + 2 * scale, ty + pad / 2 + i * lh);
+  });
+}
+
+export function drawOverlay(ctx: CanvasRenderingContext2D, meta: FrameMeta, vp: OverlayViewport) {
+  const scale = Math.max(0.85, vp.width / 960);
   ctx.font = `${12 * scale}px "IBM Plex Mono", monospace`;
   ctx.textBaseline = "top";
   for (const d of meta.detections) {
-    const [x1, y1, x2, y2] = d.bbox;
-    const bx = x1 * w;
-    const by = y1 * h;
-    const bw = (x2 - x1) * w;
-    const bh = (y2 - y1) * h;
     const color = colorFor(d);
-    ctx.lineWidth = d.kind === "weapon" ? 3.2 * scale : 2 * scale;
+    const [bx1, by1, bx2, by2] = mapNormalizedBox(d.bbox, vp);
+    const bw = bx2 - bx1;
+    const bh = by2 - by1;
+
+    if (d.class === "person" && d.kind !== "weapon" && d.face_bbox) {
+      // Subtle outer track outline when we have a dedicated face box (unless bbox === face_bbox).
+      const [fx1, fy1, fx2, fy2] = mapNormalizedBox(d.face_bbox, vp);
+      const fw = fx2 - fx1;
+      const fh = fy2 - fy1;
+      if (Math.abs(bw - fw) > 6 || Math.abs(bh - fh) > 6) {
+        ctx.lineWidth = 1.2 * scale;
+        ctx.strokeStyle = color;
+        ctx.setLineDash([4 * scale, 4 * scale]);
+        ctx.strokeRect(bx1, by1, bw, bh);
+        ctx.setLineDash([]);
+      }
+      ctx.lineWidth = 2.4 * scale;
+      ctx.strokeStyle = color;
+      ctx.setLineDash(d.confirmed || d.identity_status === "matched" || d.identity_status === "unknown" ? [] : [6 * scale, 4 * scale]);
+      ctx.strokeRect(fx1, fy1, fw, fh);
+      ctx.setLineDash([]);
+      drawLabelBox(ctx, faceLabelFor(d), fx1, fy1, color, vp, scale);
+      continue;
+    }
+
+    ctx.lineWidth = d.kind === "weapon" ? 3 * scale : 2 * scale;
     ctx.strokeStyle = color;
     ctx.setLineDash(d.confirmed ? [] : [6 * scale, 4 * scale]);
-    ctx.strokeRect(bx, by, bw, bh);
+    ctx.strokeRect(bx1, by1, bw, bh);
     ctx.setLineDash([]);
-    if (d.face_bbox) {
-      const [fx1, fy1, fx2, fy2] = d.face_bbox;
-      ctx.lineWidth = 1.2 * scale;
-      ctx.strokeRect(fx1 * w, fy1 * h, (fx2 - fx1) * w, (fy2 - fy1) * h);
-      ctx.lineWidth = d.kind === "weapon" ? 3.2 * scale : 2 * scale;
-    }
-    const lines = labelFor(d);
-    const pad = 4 * scale;
-    const lh = 15 * scale;
-    const tw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + pad * 2;
-    const th = lines.length * lh + pad;
-    const ty = by - th >= 0 ? by - th : by;
-    ctx.fillStyle = "rgba(11,13,14,0.82)";
-    ctx.fillRect(bx, ty, tw, th);
-    ctx.fillStyle = color;
-    ctx.fillRect(bx, ty, 3 * scale, th);
-    lines.forEach((line, i) => {
-      ctx.fillStyle = i === 0 ? "#f3f5f2" : color;
-      ctx.fillText(line, bx + pad + 2 * scale, ty + pad / 2 + i * lh);
-    });
+    drawLabelBox(ctx, labelFor(d), bx1, by1, color, vp, scale);
+
     if (d.kind === "weapon" && d.alerted) {
       const markerPad = 3 * scale;
       const markerWidth = ctx.measureText("ALERT").width + markerPad * 2;
       const markerHeight = 14 * scale;
-      const markerX = Math.max(0, Math.min(w - markerWidth, bx + bw - markerWidth));
-      const markerY = Math.max(0, by);
+      const markerX = Math.max(0, Math.min(vp.canvasWidth - markerWidth, bx1 + bw - markerWidth));
+      const markerY = Math.max(0, by1);
       ctx.fillStyle = color;
       ctx.fillRect(markerX, markerY, markerWidth, markerHeight);
       ctx.fillStyle = "#0b0d0e";
@@ -89,9 +209,9 @@ function drawOverlay(ctx: CanvasRenderingContext2D, meta: FrameMeta, w: number, 
     ctx.font = `600 ${13 * scale}px Inter, sans-serif`;
     const tw = ctx.measureText(text).width + 20 * scale;
     ctx.fillStyle = "rgba(242,184,75,0.92)";
-    ctx.fillRect(w - tw - 12 * scale, 12 * scale, tw, 24 * scale);
+    ctx.fillRect(vp.offsetX + vp.width - tw - 12 * scale, vp.offsetY + 12 * scale, tw, 24 * scale);
     ctx.fillStyle = "#0b0d0e";
-    ctx.fillText(text, w - tw - 2 * scale, 17 * scale);
+    ctx.fillText(text, vp.offsetX + vp.width - tw - 2 * scale, vp.offsetY + 17 * scale);
   }
 }
 
@@ -114,6 +234,7 @@ export function LiveViewer({
   onUpdate,
   compact,
   idleMessage,
+  headless = false,
 }: {
   cameraId: string;
   className?: string;
@@ -121,11 +242,15 @@ export function LiveViewer({
   compact?: boolean;
   /** Shown instead of "Camera is not running" / "Video finished" (e.g. on the Analyse page). */
   idleMessage?: string;
+  /** Subscribe to stream metadata/status without decoding JPEG frames onto a visible canvas. */
+  headless?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [state, setState] = useState<ViewerState>({ connection: "connecting", meta: null, status: null });
   const onUpdateRef = useRef(onUpdate);
   onUpdateRef.current = onUpdate;
+  const headlessRef = useRef(headless);
+  headlessRef.current = headless;
 
   useEffect(() => {
     onUpdateRef.current?.(state);
@@ -135,9 +260,53 @@ export function LiveViewer({
     let socket: WebSocket | null = null;
     let cancelled = false;
     let pendingMeta: FrameMeta | null = null;
+    let queued: { meta: FrameMeta; blob: Blob } | null = null;
     let retry: number | undefined;
     let attempt = 0;
-    let drawing = false;
+    let rendering = false;
+
+    const pump = async () => {
+      if (rendering) return;
+      rendering = true;
+      try {
+        while (queued && !cancelled) {
+          const next = queued;
+          queued = null;
+          try {
+            const bitmap = await createImageBitmap(next.blob);
+            if (cancelled) {
+              bitmap.close();
+              break;
+            }
+            const canvas = canvasRef.current;
+            if (canvas) {
+              if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
+                canvas.width = bitmap.width;
+                canvas.height = bitmap.height;
+              }
+              const ctx = canvas.getContext("2d");
+              if (ctx) {
+                ctx.drawImage(bitmap, 0, 0);
+                drawOverlay(ctx, next.meta, {
+                  offsetX: 0,
+                  offsetY: 0,
+                  width: bitmap.width,
+                  height: bitmap.height,
+                  canvasWidth: bitmap.width,
+                  canvasHeight: bitmap.height,
+                });
+              }
+            }
+            bitmap.close();
+            setState((s) => ({ ...s, meta: next.meta, status: null }));
+          } catch {
+            /* skip undecodable frame */
+          }
+        }
+      } finally {
+        rendering = false;
+      }
+    };
 
     const connect = async () => {
       setState((s) => ({ ...s, connection: "connecting" }));
@@ -154,40 +323,32 @@ export function LiveViewer({
         attempt = 0;
         setState((s) => ({ ...s, connection: "open" }));
       };
-      socket.onmessage = async (event) => {
+      socket.onmessage = (event) => {
         if (typeof event.data === "string") {
           const message = JSON.parse(event.data);
-          if (message.type === "frame") pendingMeta = message as FrameMeta;
-          else if (message.type === "status") setState((s) => ({ ...s, status: message, meta: message.state === "stopped" ? null : s.meta }));
+          if (message.type === "frame") {
+            pendingMeta = message as FrameMeta;
+          } else if (message.type === "status") {
+            pendingMeta = null;
+            queued = null;
+            setState((s) => ({ ...s, status: message, meta: message.state === "stopped" ? null : s.meta }));
+          }
           return;
         }
         const meta = pendingMeta;
-        if (!meta || drawing) return;
-        drawing = true;
-        try {
-          const bitmap = await createImageBitmap(event.data as Blob);
-          const canvas = canvasRef.current;
-          if (canvas) {
-            if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
-              canvas.width = bitmap.width;
-              canvas.height = bitmap.height;
-            }
-            const ctx = canvas.getContext("2d");
-            if (ctx) {
-              ctx.drawImage(bitmap, 0, 0);
-              drawOverlay(ctx, meta, bitmap.width, bitmap.height);
-            }
-          }
-          bitmap.close();
+        pendingMeta = null;
+        if (!meta) return;
+        if (headlessRef.current) {
           setState((s) => ({ ...s, meta, status: null }));
-        } catch {
-          /* skip undecodable frame */
-        } finally {
-          drawing = false;
+          return;
         }
+        queued = { meta, blob: event.data as Blob };
+        void pump();
       };
       socket.onclose = () => {
         if (cancelled) return;
+        pendingMeta = null;
+        queued = null;
         setState((s) => ({ ...s, connection: "closed" }));
         scheduleRetry();
       };
@@ -206,6 +367,8 @@ export function LiveViewer({
       socket?.close();
     };
   }, [cameraId]);
+
+  if (headless) return null;
 
   const hasFrame = !!state.meta;
   const message =
