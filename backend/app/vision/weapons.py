@@ -28,7 +28,7 @@ from typing import Any
 
 import numpy as np
 
-from .types import Detection
+from .types import Detection, cpu_inference_context
 
 log = logging.getLogger("rtvis.vision.weapons")
 
@@ -116,7 +116,16 @@ class WeaponDetector:
     frames instead of queueing them, so a busy model slows alerts down rather than piling up.
     """
 
-    def __init__(self, weights: Path, *, imgsz: int = 640, device: str = "cpu", source: str = "oiv7") -> None:
+    def __init__(
+        self,
+        weights: Path,
+        *,
+        imgsz: int = 640,
+        device: str = "cpu",
+        source: str = "oiv7",
+        supplement_weights: Path | None = None,
+        supplement_min_conf: float = 0.35,
+    ) -> None:
         from .detector import VisionUnavailable
 
         try:
@@ -149,12 +158,26 @@ class WeaponDetector:
                 self.key_to_id[item.key] = class_id
                 claimed.add(class_id)
         self.id_to_key = {v: k for k, v in self.key_to_id.items()}
+        self.supplement_model_name: str | None = None
+        self.supplement_min_conf = supplement_min_conf
+        self._supplement_model = None
+        self._supplement_knife_id: int | None = None
+        if source == "oiv7" and supplement_weights is not None and supplement_weights.exists():
+            if supplement_weights.resolve() != weights.resolve():
+                supplement = YOLO(str(supplement_weights), task="detect")
+                sup_names = {canonical(v): int(k) for k, v in dict(supplement.names).items()}
+                knife_id = sup_names.get("knife")
+                if knife_id is not None:
+                    self._supplement_model = supplement
+                    self._supplement_knife_id = knife_id
+                    self.supplement_model_name = supplement_weights.name
         log.info(
-            "Loaded weapon model %s (%s, %d classes, %d weapon classes) in %d ms",
+            "Loaded weapon model %s (%s, %d classes, %d weapon classes%s) in %d ms",
             self.model_name,
             source,
             self.class_count,
             len(self.key_to_id),
+            f", +{self.supplement_model_name} knife" if self.supplement_model_name else "",
             self.load_ms,
         )
 
@@ -164,33 +187,69 @@ class WeaponDetector:
 
     def detect(self, frame: np.ndarray, confidence: float, classes: list[str]) -> tuple[list[Detection], float]:
         """Return (detections with catalogue keys as class names, inference milliseconds)."""
-        ids = sorted({self.key_to_id[c] for c in classes if c in self.key_to_id})
-        if not ids:
+        requested = {canonical(c) for c in classes}
+        ids = sorted({self.key_to_id[c] for c in requested if c in self.key_to_id})
+        run_supplement = (
+            self._supplement_model is not None
+            and self._supplement_knife_id is not None
+            and bool(requested & {"knife", "kitchen knife"})
+        )
+        if not ids and not run_supplement:
             return [], 0.0
         started = time.perf_counter()
         with self._lock:
-            results = self.model.predict(
-                frame, conf=confidence, classes=ids, imgsz=self.imgsz, device=self.device, verbose=False
-            )
+            if ids:
+                with cpu_inference_context(self.device):
+                    results = self.model.predict(
+                        frame, conf=confidence, classes=ids, imgsz=self.imgsz, device=self.device, verbose=False
+                    )
+            else:
+                results = None
+            found = self._parse(results)
+            if run_supplement and self._supplement_model is not None and self._supplement_knife_id is not None:
+                sup_conf = max(confidence, self.supplement_min_conf)
+                with cpu_inference_context(self.device):
+                    sup_results = self._supplement_model.predict(
+                        frame,
+                        conf=sup_conf,
+                        classes=[self._supplement_knife_id],
+                        imgsz=self.imgsz,
+                        device=self.device,
+                        verbose=False,
+                    )
+                _merge_knife_detections(found, self._parse_supplement(sup_results))
         elapsed = (time.perf_counter() - started) * 1000
-        return self._parse(results), elapsed
+        return found, elapsed
 
-    def _parse(self, results) -> list[Detection]:
-        found: list[Detection] = []
+    @staticmethod
+    def _iter_boxes(results) -> list[tuple[int, float, tuple[float, float, float, float]]]:
         if not results:
-            return found
+            return []
         boxes = results[0].boxes
         if boxes is None or len(boxes) == 0:
-            return found
+            return []
         xyxy = boxes.xyxy.cpu().numpy()
         conf = boxes.conf.cpu().numpy()
         cls = boxes.cls.cpu().numpy().astype(int)
-        for box, score, class_id in zip(xyxy, conf, cls):
-            key = self.id_to_key.get(int(class_id))
-            if key is None:
-                continue
-            found.append(Detection(key, float(score), (float(box[0]), float(box[1]), float(box[2]), float(box[3]))))
+        return [
+            (int(class_id), float(score), (float(box[0]), float(box[1]), float(box[2]), float(box[3])))
+            for box, score, class_id in zip(xyxy, conf, cls)
+        ]
+
+    def _parse(self, results) -> list[Detection]:
+        found: list[Detection] = []
+        for class_id, score, bbox in self._iter_boxes(results):
+            key = self.id_to_key.get(class_id)
+            if key is not None:
+                found.append(Detection(key, score, bbox))
         return found
+
+    def _parse_supplement(self, results) -> list[Detection]:
+        return [
+            Detection("knife", score, bbox)
+            for class_id, score, bbox in self._iter_boxes(results)
+            if class_id == self._supplement_knife_id
+        ]
 
 
 # --------------------------------------------------------------------------- alert logic
@@ -204,6 +263,28 @@ def iou(a: tuple[float, float, float, float], b: tuple[float, float, float, floa
         return 0.0
     union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
     return inter / union if union > 0 else 0.0
+
+
+def _merge_knife_detections(
+    primary: list[Detection],
+    supplement: list[Detection],
+    iou_threshold: float = 0.45,
+) -> list[Detection]:
+    """Append non-overlapping supplemental knife boxes, preserving specific OIV7 labels."""
+    for sup in supplement:
+        best_idx = -1
+        best_iou = iou_threshold
+        for idx, det in enumerate(primary):
+            if family_of(det.class_name) not in {"bladed", "generic"}:
+                continue
+            overlap = iou(det.bbox, sup.bbox)
+            if overlap >= best_iou:
+                best_idx, best_iou = idx, overlap
+        if best_idx < 0:
+            primary.append(sup)
+        elif primary[best_idx].class_name in {"knife", "weapon"} and sup.confidence > primary[best_idx].confidence:
+            primary[best_idx] = sup
+    return primary
 
 
 def _compatible(a: str, b: str) -> bool:

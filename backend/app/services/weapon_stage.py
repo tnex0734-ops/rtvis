@@ -94,7 +94,7 @@ class WeaponStage:
             self.overlay = []
             self._overlay_at = 0.0
 
-    def current_overlay(self, max_age_seconds: float = 1.5) -> list[dict[str, Any]]:
+    def current_overlay(self, max_age_seconds: float = 4.0) -> list[dict[str, Any]]:
         """Thread-safe snapshot of current weapon boxes; expires stale boxes automatically."""
         with self._overlay_lock:
             if self.state == "disabled" or not self.overlay:

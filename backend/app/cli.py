@@ -257,15 +257,14 @@ def cmd_clear_demo(_: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_download_models(args: argparse.Namespace) -> int:
-    settings = get_settings()
-    target = settings.yolo_model_file
+def _download_ultralytics_weights(target: Path, label: str) -> None:
+    """Download official Ultralytics weights by filename if missing."""
+    import os
+
     target.parent.mkdir(parents=True, exist_ok=True)
     if not target.exists():
-        print(f"Downloading YOLO weights to {target} ...")
+        print(f"Downloading {label} weights to {target} ...")
         from ultralytics import YOLO
-
-        import os
 
         cwd = os.getcwd()
         os.chdir(target.parent)
@@ -273,7 +272,12 @@ def cmd_download_models(args: argparse.Namespace) -> int:
             YOLO(target.name)  # Ultralytics downloads official weights by name
         finally:
             os.chdir(cwd)
-    print(f"YOLO weights: {target} ({target.stat().st_size / 1_048_576:.1f} MB)")
+    print(f"{label} weights: {target} ({target.stat().st_size / 1_048_576:.1f} MB)")
+
+
+def cmd_download_models(args: argparse.Namespace) -> int:
+    settings = get_settings()
+    _download_ultralytics_weights(settings.yolo_model_file, "YOLO")
     if not args.skip_face:
         root = settings.model_dir / "insightface"
         print(f"Preparing InsightFace '{settings.face_model_name}' under {root} (downloads on first use) ...")
@@ -292,6 +296,7 @@ def cmd_download_models(args: argparse.Namespace) -> int:
     if not getattr(args, "skip_weapon", False) and settings.enable_weapon_detection:
         if not _download_weapon_model(settings.weapon_model_file):
             return 1
+        _download_ultralytics_weights(settings.weapon_supplement_file, "Weapon knife supplement")
     return 0
 
 

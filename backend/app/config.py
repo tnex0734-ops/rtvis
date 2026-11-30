@@ -95,10 +95,12 @@ class Settings(BaseSettings):
     face_det_size: int = Field(default=640, ge=160, le=1280)
     face_recognition_threshold: float = Field(default=0.45, ge=0.1, le=0.95)
     # Weapon-class detection: a second YOLOv8 model pretrained on Open Images V7, restricted to
-    # weapon classes. When the file is missing the COCO model above is used as a reduced-coverage
-    # fallback (knife, scissors, baseball bat only). See docs/MODELS.md for measured accuracy.
+    # weapon classes, plus an optional supplemental COCO weights file for handheld knives. When the
+    # OIV7 file is missing the COCO model above is used as a reduced-coverage fallback.
     enable_weapon_detection: bool = True
     weapon_model_path: str = "models/yolov8s-oiv7.pt"
+    weapon_supplement_path: str = "models/yolov8s.pt"
+    weapon_supplement_min_confidence: float = Field(default=0.35, ge=0.05, le=0.95)
     weapon_confidence: float = Field(default=0.25, ge=0.05, le=0.95)
     weapon_imgsz: int = Field(default=640, ge=320, le=1280)
     frame_skip: int = Field(default=3, ge=1, le=60)
@@ -196,15 +198,21 @@ class Settings(BaseSettings):
     def cors_origins(self) -> list[str]:
         return [origin.strip() for origin in self.frontend_origin.split(",") if origin.strip()]
 
-    @property
-    def yolo_model_file(self) -> Path:
-        path = Path(self.yolo_model_path)
+    def _model_file(self, raw: str) -> Path:
+        path = Path(raw)
         return path if path.is_absolute() else (BACKEND_DIR / path).resolve()
 
     @property
+    def yolo_model_file(self) -> Path:
+        return self._model_file(self.yolo_model_path)
+
+    @property
     def weapon_model_file(self) -> Path:
-        path = Path(self.weapon_model_path)
-        return path if path.is_absolute() else (BACKEND_DIR / path).resolve()
+        return self._model_file(self.weapon_model_path)
+
+    @property
+    def weapon_supplement_file(self) -> Path:
+        return self._model_file(self.weapon_supplement_path)
 
     def subdir(self, name: str) -> Path:
         path = self.data_dir / name

@@ -316,3 +316,49 @@ def test_weapon_stage_overlay_expires_when_stale_and_clears_on_disable():
     stage.submit(frame, _t(2), {**settings, "weapon_detection_enabled": False}, 5)
     assert stage.current_overlay(max_age_seconds=5.0) == []
 
+
+def test_merge_knife_detections_dedupes_and_preserves_specific_oiv7_labels():
+    from app.vision.weapons import _merge_knife_detections
+
+    merged = _merge_knife_detections(
+        [_det("kitchen knife", 0.55, (10.0, 10.0, 110.0, 110.0)), _det("knife", 0.40, (200.0, 10.0, 260.0, 120.0))],
+        [_det("knife", 0.85, (12.0, 12.0, 112.0, 112.0)), _det("knife", 0.78, (202.0, 12.0, 262.0, 122.0)), _det("knife", 0.82, (320.0, 40.0, 390.0, 210.0))],
+    )
+    assert [(d.class_name, round(d.confidence, 2)) for d in merged] == [
+        ("kitchen knife", 0.55),
+        ("knife", 0.78),
+        ("knife", 0.82),
+    ]
+
+
+def test_weapon_detector_with_supplement_handles_knife_handgun_and_negative_samples():
+    import cv2
+    from app.vision.registry import VISION
+    from .conftest import SAMPLES
+
+    oiv7_path = BACKEND_DIR / "models" / "yolov8s-oiv7.pt"
+    sup_path = BACKEND_DIR / "models" / "yolov8s.pt"
+    if not oiv7_path.exists() or not sup_path.exists():
+        pytest.skip("weapon weights not installed")
+
+    detector = VISION.weapon_detector()
+    assert detector.model_name == "yolov8s-oiv7.pt" and detector.supplement_model_name == "yolov8s.pt"
+
+    knife_img = cv2.imread(str(SAMPLES / "weapons" / "openimages_knife_4b00a3af.jpg"))
+    handgun_img = cv2.imread(str(SAMPLES / "weapons" / "openimages_handgun_c7c3b5fc.jpg"))
+    neg_img = cv2.imread(str(SAMPLES / "weapons" / "openimages_negative_car_00d9efcc.jpg"))
+    assert knife_img is not None and handgun_img is not None and neg_img is not None
+
+    knife_dets, _ = detector.detect(knife_img, 0.25, DEFAULT_WEAPON_CLASSES)
+    assert len(knife_dets) == 1 and knife_dets[0].class_name in {"knife", "kitchen knife"} and knife_dets[0].confidence >= 0.7
+
+    # Disabling knife classes must also bypass the supplemental knife detector.
+    assert detector.detect(knife_img, 0.25, ["handgun"])[0] == []
+
+    gun_dets, _ = detector.detect(handgun_img, 0.25, DEFAULT_WEAPON_CLASSES)
+    assert any(d.class_name == "handgun" and d.confidence >= 0.7 for d in gun_dets)
+
+    neg_dets, _ = detector.detect(neg_img, 0.25, DEFAULT_WEAPON_CLASSES)
+    assert neg_dets == []
+
+

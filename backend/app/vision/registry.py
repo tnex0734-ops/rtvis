@@ -101,7 +101,15 @@ class VisionRegistry:
             primary = settings.weapon_model_file
             try:
                 if primary.exists():
-                    self._weapon = WeaponDetector(primary, imgsz=settings.weapon_imgsz, device=device, source="oiv7")
+                    supplement = settings.weapon_supplement_file
+                    self._weapon = WeaponDetector(
+                        primary,
+                        imgsz=settings.weapon_imgsz,
+                        device=device,
+                        source="oiv7",
+                        supplement_weights=supplement if supplement.exists() else None,
+                        supplement_min_conf=settings.weapon_supplement_min_confidence,
+                    )
                 else:
                     log.warning(
                         "Weapon model %s not found; using the COCO model for knife/scissors/baseball bat only", primary

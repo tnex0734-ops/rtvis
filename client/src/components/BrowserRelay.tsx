@@ -8,7 +8,7 @@ import { computeVideoViewport, drawOverlay } from "./LiveViewer";
 import { Badge, Button, Notice } from "./ui";
 
 const SEND_FPS = 8;
-const STALE_OVERLAY_MS = 1500;
+const STALE_OVERLAY_MS = 4000;
 
 /**
  * Captures the operator's camera with getUserMedia and relays JPEG frames to a "browser"

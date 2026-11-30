@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .types import Detection
+from .types import Detection, cpu_inference_context
 
 log = logging.getLogger("rtvis.vision.detector")
 
@@ -60,23 +60,25 @@ class YoloTracker:
 
     def track(self, frame: np.ndarray, confidence: float, class_names: list[str]) -> list[Detection]:
         classes = self.class_ids(class_names) or None
-        results = self.model.track(
-            frame,
-            persist=True,
-            tracker=self.tracker,
-            conf=confidence,
-            classes=classes,
-            imgsz=self.imgsz,
-            device=self.device,
-            verbose=False,
-        )
+        with cpu_inference_context(self.device):
+            results = self.model.track(
+                frame,
+                persist=True,
+                tracker=self.tracker,
+                conf=confidence,
+                classes=classes,
+                imgsz=self.imgsz,
+                device=self.device,
+                verbose=False,
+            )
         return self._parse(results)
 
     def detect(self, frame: np.ndarray, confidence: float, class_names: list[str] | None = None) -> list[Detection]:
         classes = self.class_ids(class_names) if class_names else None
-        results = self.model.predict(
-            frame, conf=confidence, classes=classes or None, imgsz=self.imgsz, device=self.device, verbose=False
-        )
+        with cpu_inference_context(self.device):
+            results = self.model.predict(
+                frame, conf=confidence, classes=classes or None, imgsz=self.imgsz, device=self.device, verbose=False
+            )
         return self._parse(results)
 
     def reset(self) -> None:

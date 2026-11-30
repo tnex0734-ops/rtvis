@@ -2,10 +2,25 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass, field
+import threading
 
 import cv2
 import numpy as np
+
+# Serialise PyTorch CPU inference across worker threads so Windows OpenMP pools do not contend.
+_CPU_INFERENCE_LOCK = threading.Lock()
+
+
+@contextmanager
+def cpu_inference_context(device: str):
+    """Acquire shared CPU inference lock only when running on CPU."""
+    if str(device).lower() == "cpu":
+        with _CPU_INFERENCE_LOCK:
+            yield
+    else:
+        yield
 
 
 @dataclass
