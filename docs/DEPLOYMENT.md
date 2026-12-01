@@ -23,6 +23,8 @@ curl -s localhost:3000/api/health                         # {"status":"ok","data
 
 The image runs as uid 10001 under `tini` and defines a `HEALTHCHECK` on `/api/health`. The entrypoint checks the configuration (`app.cli check-config`, see [section 11](#11-hosted-platform-with-a-managed-mysql-or-tidb-database)), applies migrations, bootstraps the first admin and starts a single Uvicorn worker with `--proxy-headers`.
 
+The production image sets `REQUIRE_AUTH=true`: viewing cameras, their alerts and evidence requires sign-in, and starting a browser camera requires an operator or administrator. The local development prototype can still open without a login. Do not expose the no-login prototype to an untrusted network.
+
 | Build arg | Default | Effect |
 | --- | --- | --- |
 | `DOWNLOAD_MODELS` | `true` | Downloads YOLOv8n and InsightFace `buffalo_l` (pruned to the detector and recogniser, ~195 MB) from their official sources at build time. With `false` you get a slim image; mount weights at `/app/backend/models`. |

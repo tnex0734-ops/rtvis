@@ -306,9 +306,7 @@ class CameraWorker(threading.Thread):
                 span = self._times[-1] - self._times[0]
                 self.stats.fps = round((len(self._times) - 1) / span, 2) if span > 0 else None
             self.stats.latency_ms = round(sum(self._latencies) / len(self._latencies), 1)
-            progress = getattr(self.source, "progress", None)
-            if callable(progress):
-                self.stats.progress = progress()
+            self.stats.progress = self.source.progress()
             elapsed = time.monotonic() - loop_start
             if elapsed < min_interval:
                 self.stop_event.wait(min_interval - elapsed)
@@ -490,7 +488,7 @@ class CameraWorker(threading.Thread):
             "detections": self.tracks.overlay(detections, width, height, cache_seconds)
             + (extra_overlays or [])
             + self.weapons.current_overlay(),
-            "weapon": {"state": self.weapons.state, "alerts": self.weapons.alerts},
+            "weapon": self.weapons.snapshot(),
             "progress": self.stats.progress,
         }
         with self._frame_lock:

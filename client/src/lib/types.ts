@@ -557,7 +557,7 @@ export interface FrameMeta {
   active_tracks: number;
   threshold: number;
   detections: OverlayDetection[];
-  weapon?: { state: string; alerts: number };
+  weapon?: WeaponStageSnapshot;
   progress?: VideoProgress | null;
 }
 

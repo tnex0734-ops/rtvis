@@ -372,3 +372,103 @@ def test_browser_camera_stream_emits_face_and_weapon_overlays(client, admin, ope
     finally:
         client.post(f"/api/cameras/{camera_id}/stop", headers=operator)
 
+
+def test_browser_camera_weapon_ingest_streams_object_overlay_and_persists_advisory(client, admin, operator, viewer, request):
+    """Knife JPEGs on the browser ingest socket yield an object-only live advisory alert; a car does not."""
+    from app.services.camera_manager import CAMERAS
+    from app.vision.weapons import ADVISORY
+
+    def encoded(name: str) -> bytes:
+        image = cv2.imread(str(SAMPLES / "weapons" / name))
+        assert image is not None, name
+        ok, buffer = cv2.imencode(".jpg", image, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+        assert ok
+        return buffer.tobytes()
+
+    knife_bytes = encoded("openimages_knife_4b00a3af.jpg")
+    car_bytes = encoded("openimages_negative_car_00d9efcc.jpg")
+    overrides = {"processing_enabled": True, "weapon_detection_enabled": True, "weapon_frame_interval": 1,
+                 "weapon_min_hits": 2, "weapon_confidence": 0.25, "store_evidence": False}
+    previous = client.get("/api/settings", headers=admin).json()["values"]
+    def restore_settings():
+        values = {key: previous[key] for key in overrides}
+        assert client.patch("/api/settings", json={"values": values}, headers=admin).status_code == 200
+    request.addfinalizer(restore_settings)
+    assert client.patch("/api/settings", json={"values": overrides}, headers=admin).status_code == 200
+    camera = client.post(
+        "/api/cameras",
+        json={"camera_code": "SYN-WPN-WS", "name": "Weapon websocket regression", "source_type": "browser"},
+        headers=admin,
+    ).json()
+    camera_id = camera["id"]
+    assert client.post(f"/api/cameras/{camera_id}/start", headers=operator).status_code == 200
+    worker = CAMERAS.get(camera_id)
+    assert worker is not None
+
+    def next_frame(stream, ingest, frame_bytes: bytes) -> dict:
+        before = worker.stats.frames_processed
+        ingest.send_bytes(frame_bytes)
+        deadline = time.monotonic() + 20
+        while worker.stats.frames_processed <= before and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert worker.stats.frames_processed > before, worker.stats.message
+        while time.monotonic() < deadline:
+            message = json.loads(stream.receive_text())
+            if message.get("type") == "frame":
+                assert stream.receive_bytes()[:2] == b"\xff\xd8"
+                return message
+        raise AssertionError("no frame metadata on the stream socket")
+
+    try:
+        deadline = time.monotonic() + 120
+        while worker.stats.state not in {"waiting_for_browser", "running"} and time.monotonic() < deadline:
+            time.sleep(0.2)
+        assert worker.stats.state == "waiting_for_browser"
+
+        with client.websocket_connect(f"/ws/cameras/{camera_id}/ingest?ticket={_ticket(client, operator)}") as ingest:
+            with client.websocket_connect(f"/ws/cameras/{camera_id}/stream?ticket={_ticket(client, viewer)}") as stream:
+                for _ in range(3):
+                    car_frame = next_frame(stream, ingest, car_bytes)
+                    assert not [d for d in car_frame["detections"] if d.get("kind") == "weapon"]
+
+                weapon_overlay = None
+                for _ in range(8):
+                    knife_frame = next_frame(stream, ingest, knife_bytes)
+                    candidates = [d for d in knife_frame["detections"] if d.get("kind") == "weapon"]
+                    confirmed = [d for d in candidates if d.get("confirmed") and d.get("alerted")]
+                    if confirmed:
+                        assert knife_frame["mode"] == "live" and knife_frame["weapon"]["state"] == "ready"
+                        assert knife_frame["weapon"]["frames_analysed"] >= 2
+                        weapon_overlay = confirmed[0]
+                        break
+                assert weapon_overlay is not None, "expected a streamed knife weapon overlay"
+                assert weapon_overlay["class"] in {"knife", "kitchen knife"}
+                assert weapon_overlay["confirmed"] is True and weapon_overlay["alerted"] is True
+                assert "identity" not in weapon_overlay and "person_id" not in weapon_overlay
+
+        event = None
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:
+            with SessionLocal() as db:
+                event = (
+                    db.query(DetectionEvent)
+                    .filter(DetectionEvent.camera_id == camera_id, DetectionEvent.event_type == "weapon_detected")
+                    .first()
+                )
+            if event is not None:
+                break
+            time.sleep(0.05)
+        assert event is not None, "knife overlay did not persist a live weapon alert"
+        assert event.source_mode == "live"
+        assert event.person_id is None and event.sighting_id is None and event.tracking_session_id is None
+        assert event.detection_class in {"knife", "kitchen knife"}
+        metadata = json.loads(event.metadata_json or "{}")
+        assert metadata["advisory"] == ADVISORY
+        assert metadata["model_source"] == "oiv7"
+        assert metadata["hits"] >= 2 and metadata["min_hits"] == 2
+        with SessionLocal() as db:
+            assert db.query(DetectionEvent).filter(
+                DetectionEvent.camera_id == camera_id, DetectionEvent.event_type == "weapon_detected"
+            ).count() == 1
+    finally:
+        client.post(f"/api/cameras/{camera_id}/stop", headers=operator)

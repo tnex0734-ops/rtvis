@@ -349,7 +349,7 @@ export function LiveViewer({
         if (cancelled) return;
         pendingMeta = null;
         queued = null;
-        setState((s) => ({ ...s, connection: "closed" }));
+        setState({ connection: "closed", meta: null, status: null });
         scheduleRetry();
       };
       socket.onerror = () => socket?.close();

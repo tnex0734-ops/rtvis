@@ -5,10 +5,11 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { BrowserRelay } from "../components/BrowserRelay";
 import { LiveViewer, type ViewerState } from "../components/LiveViewer";
+import { LiveWeaponPanel } from "../components/LiveWeaponPanel";
 import { PageHelp } from "../components/PageHelp";
 import { Badge, Card, CardHeader, ErrorState, LinkButton, Notice, PageHeader, SkeletonRows } from "../components/ui";
 import { api, errorMessage } from "../lib/api";
-import { className as classLabel, fmt, WEAPON_ADVISORY } from "../lib/format";
+import { className as classLabel, fmt } from "../lib/format";
 import { useAsync } from "../lib/hooks";
 import type { Camera, CameraRuntime, DetectionEvent, OverlayDetection, Page, Person } from "../lib/types";
 import { useBusMessages, useEventStream } from "../realtime/EventStream";
@@ -59,7 +60,6 @@ function InView({ view, active }: { view: ViewerState | null; active: boolean })
   const people = detections
     .filter((d) => d.class === "person" && d.kind !== "weapon")
     .sort((a, b) => Number(b.identity_status === "matched") - Number(a.identity_status === "matched"));
-  const weapons = detections.filter((d) => d.kind === "weapon");
   const objects = detections.filter((d) => d.class !== "person" && d.kind !== "weapon");
   const objectCounts = objects.reduce<Record<string, number>>((acc, d) => ({ ...acc, [d.class]: (acc[d.class] ?? 0) + 1 }), {});
   const live = active && view?.connection === "open" && !!view.meta;
@@ -72,8 +72,8 @@ function InView({ view, active }: { view: ViewerState | null; active: boolean })
       />
       {!live ? (
         <p className="px-4 pb-4 text-[13px] text-ink-400">Press “Start my camera”. Everyone the AI sees is listed here, with a name if their face matches someone registered.</p>
-      ) : people.length === 0 && objects.length === 0 && weapons.length === 0 ? (
-        <p className="px-4 pb-4 text-[13px] text-ink-400">Nobody in the picture right now.</p>
+      ) : people.length === 0 && objects.length === 0 ? (
+        <p className="px-4 pb-4 text-[13px] text-ink-400">No people or other objects listed in this frame.</p>
       ) : (
         <>
           {people.length > 0 && <ul className="divide-y divide-ink-700 border-t border-ink-700">{people.map((d, i) => <PersonRow key={d.track_id ?? `p${i}`} d={d} />)}</ul>}
@@ -86,13 +86,6 @@ function InView({ view, active }: { view: ViewerState | null; active: boolean })
                   {count > 1 ? ` × ${count}` : ""}
                 </Badge>
               ))}
-            </div>
-          )}
-          {weapons.length > 0 && (
-            <div className="border-t border-ink-700 p-3">
-              <Notice tone="fault" title={`Possible weapon-class object in view (${weapons.map((w) => w.label ?? classLabel(w.class)).join(", ")})`}>
-                {WEAPON_ADVISORY}
-              </Notice>
             </div>
           )}
         </>
@@ -205,14 +198,15 @@ export default function MyCameraPage() {
       <PageHeader
         eyebrow="Live recognition"
         title="Use my camera"
-        description="Point this device's camera at people. Anyone whose face is registered gets a name tag; everyone else is shown as unknown. Matches are AI suggestions, so check before acting on them."
+        description="Start your camera to see boxes around people and objects. A possible weapon gets an orange box and a label for you to review. No face registration is needed for weapon detection."
       />
       <PageHelp
         id="my-camera"
-        summary="Your browser sends the camera picture to the RTVIS server, which runs the same person detection, tracking and face matching as for any other camera, and draws the results back on the picture."
+        summary="Your browser sends frames to RTVIS. The live picture shows object detections, possible weapons and matches to registered faces."
         steps={[
-          { title: "Register a face first", body: "Under People › Register a face, add the person and upload one or more clear photos of their face (or take one with your camera)." },
           { title: "Start my camera", body: "Press “Start my camera” and allow camera access when the browser asks." },
+          { title: "Check weapon detection", body: "Look for Scanning in Live weapon detection. An orange box marks a possible object; repeated detections can create an alert. To try it safely, show a sample photo on another screen, not a real weapon." },
+          { title: "Optional: register a face", body: "For named face matches, open People › Register a face and add clear photos with the person's consent." },
           { title: "Look at the camera", body: "Face the camera in good light, about an arm's length away. A dashed box means the AI is still confirming; it turns solid in a second or two." },
           { title: "See who was recognised", body: "Names appear on the picture and in “In view now”. Each recognition is saved as a sighting you can review later." },
         ]}
@@ -239,8 +233,8 @@ export default function MyCameraPage() {
       ) : (
         <>
           {enrolled.data && withFace.length === 0 && (
-            <Notice tone="warn" title="Nobody has a registered face yet" className="mb-4">
-              Until a face is registered, everyone will show as “Unknown person”.{" "}
+            <Notice tone="info" title="Face recognition is optional" className="mb-4">
+              Weapon detection works without a registered face. To see names as well:{" "}
               {can("admin") ? (
                 <Link to="/people?register=1" className="font-medium text-signal-300 underline">
                   Register a face now
@@ -297,6 +291,7 @@ export default function MyCameraPage() {
               </p>
             </Card>
             <div className="space-y-4 xl:col-span-2">
+              <LiveWeaponPanel view={view} active={active} cameraId={camera.id} />
               <InView view={view} active={active} />
               <RecentRecognitions cameraId={camera.id} />
               <Card className="p-4">

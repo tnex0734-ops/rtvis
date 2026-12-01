@@ -53,6 +53,9 @@ class FrameSource:
     def describe(self) -> dict:
         return {}
 
+    def progress(self) -> dict | None:
+        return None  # Live inputs have no playback position.
+
 
 class OpenCVSource(FrameSource):
     def __init__(self, kind: str, target: str | int, loop_video: bool = True) -> None:

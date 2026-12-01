@@ -32,8 +32,9 @@ export default function Sightings() {
   const { can } = useAuth();
   const [params, setParams] = useSearchParams();
   const [view, setView] = useState<View>(() => (params.get("tab") === "weapons" ? "weapons" : "events"));
-  const [filters, setFilters] = useState<Filters>(EMPTY);
-  const [applied, setApplied] = useState<Filters>(EMPTY);
+  const initialFilters = () => ({ ...EMPTY, camera: params.get("camera_id") ?? "" });
+  const [filters, setFilters] = useState<Filters>(initialFilters);
+  const [applied, setApplied] = useState<Filters>(initialFilters);
   const [page, setPage] = useState(1);
   const [eventId, setEventId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);

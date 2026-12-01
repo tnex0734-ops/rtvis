@@ -1,0 +1,40 @@
+RTVIS live weapon camera smoke at 2026-12-01T13:04:10.033679+00:00
+Safety scope: bundled Open Images knife photograph only; no webcam hardware, no exported secret, no managed database
+PASS  bundled knife photograph exists: data/samples/weapons/openimages_knife_4b00a3af.jpg
+PASS  ffmpeg is installed
+PASS  one-second looping fake camera MJPEG prepared (1.3 MB)
+PASS  isolated backend ready at http://127.0.0.1:37393 (temporary SQLite, loopback only)
+PASS  local-only generated admin login -> HTTP 200
+PASS  isolated SQLite health is ok
+PASS  server reports SQLite, not a managed database
+PASS  Open Images weapon weights are present
+PASS  personal browser camera is created before UI navigation
+PASS  personal camera worker start before /camera navigation -> HTTP 200
+PASS  camera runtime is ready before /camera navigation
+PASS  personal /camera page renders weapon-camera-panel
+PASS  getUserMedia fake capture started ('Relaying · 0 sent · 0 received · 0 analysed')
+PASS  visible named advisory: 'Live weapon detection\nScanning\n\nPossible knife\n\nCheck the orange box on the picture. This is an object detection, not a judgment about a person.\n\n1 alert saved in this camera run.\n\nReview camera alerts'
+PASS  personal browser camera remains present in the isolated database
+PASS  stored record is a weapon_detected alert
+PASS  stored alert is marked LIVE model output
+PASS  stored class is knife-family: 'knife'
+PASS  stored alert is object-only (no person, sighting, or tracking-session link)
+PASS  stored alert remains reviewable/unreviewed
+PASS  stored alert has review evidence
+PASS  stored alert came from the Open Images model: 'oiv7'
+PASS  stored alert passed multi-frame confirmation (2 hits)
+PASS  stored alert is available through the review detail endpoint
+PASS  weapon review queue exposes the unreviewed alert
+PASS  camera panel exposes a review-camera-alerts link
+PASS  real person/object detector is ready ('ready')
+PASS  real Open Images weapon model is ready ('oiv7')
+PASS  getUserMedia tracks stopped cleanly (['ended'])
+PASS  camera worker stopped after the UI Stop my camera action
+PASS  /camera UI shows camera off after settled stop ('Off')
+PASS  no console errors, page errors, or HTTP errors
+DETAIL  relay badge before stop: 'Relaying · 43 sent · 40 received · 7 analysed'
+DETAIL  event id=8651e538-6b32-4495-92bb-8c4df914fda0 class=knife confidence=0.8935 evidence=True
+LIVE WEAPON CAMERA SMOKE: ALL CHECKS PASSED
+CLEANUP  temporary camera stop HTTP 200; delete HTTP 200 {'deleted': True, 'events_deleted': 1}
+SERVER LOG (tail):
+2026-12-01 13:04:27,242 WARNING rtvis.events: Weapon-class alert on MYCAM-C84CB6 (live): knife - needs human review

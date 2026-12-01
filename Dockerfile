@@ -52,6 +52,7 @@ ENV PATH=/opt/venv/bin:$PATH \
     YOLO_CONFIG_DIR=/tmp/ultralytics \
     MPLCONFIGDIR=/tmp/matplotlib \
     RTVIS_ENV=production \
+    REQUIRE_AUTH=true \
     ALLOW_GENERATED_KEYS=true \
     DATA_DIR=/app/backend/data \
     MODEL_DIR=/app/backend/models \

@@ -72,10 +72,14 @@ async def camera_stream(websocket: WebSocket, camera_id: str) -> None:
     if user is None:
         return
     last_seq = 0
+    previous_worker = None
     idle = 0
     try:
         while True:
             worker = CAMERAS.get(camera_id)
+            if worker is not previous_worker:
+                # Each worker starts at frame 1. The viewer socket survives Stop → Start.
+                previous_worker, last_seq = worker, 0
             if worker is None or not worker.is_alive():
                 await websocket.send_json({"type": "status", "state": "stopped"})
                 await asyncio.sleep(1.0)

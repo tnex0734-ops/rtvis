@@ -68,8 +68,11 @@ class WeaponStage:
         if self.mode != "live":
             return True
         if self._detector is not None:
+            if self.state == "idle":
+                self._set_loaded_state()
             return True
         if self._load_failed:
+            self.state = "unavailable"
             return False
         try:
             self._detector = VISION.weapon_detector()
@@ -79,13 +82,17 @@ class WeaponStage:
             self.message = str(exc)
             log.warning("Weapon stage disabled on %s: %s", self.camera_code, exc)
             return False
+        self._set_loaded_state()
+        return True
+
+    def _set_loaded_state(self) -> None:
+        assert self._detector is not None
         self.state = "ready" if self._detector.source == "oiv7" else "reduced"
         self.message = (
             None
             if self._detector.source == "oiv7"
             else "Reduced coverage: COCO fallback model detects knife, scissors and baseball bat only."
         )
-        return True
 
     def reset(self, run_id: str) -> None:
         """New stream run (after a reconnect): forget candidates, keep counters."""
@@ -97,7 +104,7 @@ class WeaponStage:
     def current_overlay(self, max_age_seconds: float = 4.0) -> list[dict[str, Any]]:
         """Thread-safe snapshot of current weapon boxes; expires stale boxes automatically."""
         with self._overlay_lock:
-            if self.state == "disabled" or not self.overlay:
+            if self.state in {"disabled", "error", "unavailable"} or not self.overlay:
                 return []
             if self._overlay_at > 0 and time.monotonic() - self._overlay_at > max_age_seconds:
                 self.overlay = []
@@ -181,7 +188,11 @@ class WeaponStage:
             try:
                 frame, now, settings = job  # type: ignore[misc]
                 self._analyse(frame, now, settings)
+                if self.state == "error":
+                    self._set_loaded_state()
             except Exception:  # pragma: no cover - isolation: never kill the camera
+                if self.state != "disabled":
+                    self.state, self.message = "error", "Could not analyse the latest weapon frame. Retrying."
                 log.exception("Weapon analysis failed on %s", self.camera_code)
             finally:
                 with self._cond:
