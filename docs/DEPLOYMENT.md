@@ -235,6 +235,18 @@ Some platforms (including the Manus hosting used for the published demo) run the
 | Demo access | Off in production by default (`DEMO_ACCESS` unset). Enable it only on an isolated demo instance. |
 | Development shells | The platform also injects the production `DATABASE_URL` into development sandboxes. Outside `RTVIS_ENV=production` an external `DATABASE_URL` is therefore **ignored** (local SQLite is used, with a logged warning) unless `ALLOW_EXTERNAL_DATABASE=true`. Tests, scripts and the dev server cannot write to the production database by accident. |
 
+### Recover a rejected master key
+
+First identify the **target database**. If it has ever held encrypted evidence, face templates, camera credentials or an RTVIS encryption check, restore the **exact original key** from your password manager or backup. The length check alone does not prove the database is empty. Do not delete the encryption check, reset the database, or change working keys on another deployment.
+
+For a **new, empty target**, create one independent key:
+
+1. Open PowerShell in your RTVIS checkout on a trusted Windows computer. Turn off clipboard history, clipboard sync and other clipboard managers first. Run `.\scripts\New-RtvisMasterKey.ps1`. It generates 48 random bytes locally and copies the encoded key without displaying it. A password manager's generator set to 64 random alphanumeric characters is an alternative.
+2. Save that value in your password manager. In the project's **Secrets**, paste the same value into **`RTVIS_MASTER_KEY`** for the environment being deployed. Do not use your admin password, an entire `NAME=value` line, a shell command, quotes, or surrounding whitespace. Do not paste it in chat. After saving, replace the clipboard contents with harmless text. A production-specific value takes precedence over one saved for all environments.
+3. **Publish** the GitHub checkpoint from the project Dashboard so a fresh application process receives the value. Saving a secret or pushing source code is not proof of a successful release. Look for `keys=master-key` **without** a subsequent `RTVIS cannot start:` error, then confirm the serving commit matches the published checkpoint and `/api/health` reports a healthy database.
+
+Future deployments need the *same* key. The helper does not update a secret store, rotate a key, or recover previously encrypted data.
+
 **Start-up check.** The container runs `python -m app.cli check-config` before anything else and prints one line, for example `RTVIS configuration: env=production; database=MySQL/TiDB server (TLS verified); keys=master-key; admin password=from RTVIS_ADMIN_PASSWORD`. Secret values, their lengths and database host names are never printed. When RTVIS cannot start (for example `RTVIS_MASTER_KEY` shorter than 32 characters, or no keys with an external database) it prints `RTVIS cannot start: <reason>` and exits with code 78 before migrations run. In production on a SQLite file inside the container it warns that the data is lost on restart. **When a deployment fails, look for these lines first**: hosting log viewers often truncate a Python traceback and hide its last line, which holds the reason. If the application itself fails later in start-up, it logs `RTVIS cannot start: ...` before the traceback. The image sets no `DATABASE_URL`, so the value supplied by the host is always used; without one RTVIS uses `/app/backend/data/rtvis.db`.
 
 To test the persistence layer against a real MySQL/TiDB server without touching existing data, `scripts/run_against_mysql.py` creates a throwaway schema (`rtvis_ci_<random>`), points the given command at it and drops it afterwards:

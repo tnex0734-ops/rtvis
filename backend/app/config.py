@@ -122,6 +122,12 @@ class Settings(BaseSettings):
         return self.app_env.lower() in {"production", "prod"}
 
     @property
+    def environment_label(self) -> str:
+        """Safe diagnostic label; never echo arbitrary operator input into logs."""
+        env = self.app_env.lower()
+        return env if env in {"production", "prod", "development", "dev", "testing", "test", "staging"} else "custom"
+
+    @property
     def demo_access_enabled(self) -> bool:
         if self.demo_access is None:
             return not self.is_production
@@ -170,7 +176,7 @@ class Settings(BaseSettings):
                 "external-db-ignored",
                 "Ignoring the external DATABASE_URL because RTVIS_ENV=%s is not production. Using the local "
                 "SQLite database instead (set ALLOW_EXTERNAL_DATABASE=true to override).",
-                self.app_env,
+                self.environment_label,
             )
             url = "sqlite:///./data/rtvis.db"
         prefix = "sqlite:///"

@@ -131,7 +131,9 @@ def derive_key(master_key: str, purpose: str, length: int = 32) -> bytes:
     if len(master_key) < MASTER_KEY_MIN_LENGTH:
         raise ConfigurationError(
             f"RTVIS_MASTER_KEY must contain at least {MASTER_KEY_MIN_LENGTH} characters; the configured value "
-            "is shorter. Replace it with a longer random value (for example a passphrase of several words)."
+            "is shorter. Restore the original key if the target has encrypted data. For a new empty "
+            "database only, generate a key (on Windows: scripts/New-RtvisMasterKey.ps1) and save "
+            "it as RTVIS_MASTER_KEY in the deployment's secret store."
         )
     return HKDF(
         algorithm=hashes.SHA256(),

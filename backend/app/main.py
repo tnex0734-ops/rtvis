@@ -87,7 +87,7 @@ async def lifespan(_: FastAPI):
         threading.Thread(target=_preload_models, name="model-preload", daemon=True).start()
     log.info(
         "RTVIS started (env=%s, demo_mode=%s, demo_access=%s, vision=%s)",
-        settings.app_env, settings.demo_mode, settings.demo_access_enabled, settings.enable_vision,
+        settings.environment_label, settings.demo_mode, settings.demo_access_enabled, settings.enable_vision,
     )
     if settings.is_production and settings.demo_access_enabled:
         log.warning(

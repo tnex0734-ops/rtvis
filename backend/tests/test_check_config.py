@@ -78,11 +78,44 @@ def test_short_master_key_fails_fast_with_one_clear_line(tmp_path):
     lines = [line for line in result.stderr.splitlines() if line.startswith("RTVIS cannot start:")]
     assert len(lines) == 1
     assert "RTVIS_MASTER_KEY must contain at least 32 characters" in lines[0]
-    assert "Replace it with a longer random value" in lines[0]
+    assert "Restore the original key" in lines[0] and "new empty database only" in lines[0]
+    assert "scripts/New-RtvisMasterKey.ps1" in lines[0]
     assert "Traceback" not in result.stderr
     assert "keys=master-key" in result.stdout
     _assert_no_secrets(result, short_key)
     assert str(len(short_key)) not in lines[0]  # not even the length is disclosed
+
+
+@pytest.mark.parametrize("setting", ["MAX_UPLOAD_MB", "REQUIRE_AUTH", "INFERENCE_DEVICE"])
+def test_invalid_typed_input_only_reports_its_field_name(tmp_path, setting):
+    raw = "sensitive-input-wrong-field"
+    result = _run(tmp_path, RTVIS_ENV="production", RTVIS_MASTER_KEY=GOOD_KEY, **{setting: raw})
+    assert result.returncode == 78
+    assert result.stderr.strip() == f"RTVIS cannot start: Invalid setting: {setting}."
+    _assert_no_secrets(result, raw, GOOD_KEY)
+
+
+@pytest.mark.parametrize("url", [
+    f"mysql://rtvis_user:{DB_PASSWORD}@{DB_HOST}:secret-port/db",
+    f"unsupported-secret-scheme://rtvis_user:{DB_PASSWORD}@{DB_HOST}/db",
+    f"mysql://rtvis_user:{DB_PASSWORD}@[invalid-host/db",
+])
+def test_invalid_url_fails_before_keys_or_migrations_without_echoing_dsn(tmp_path, url):
+    result = _run(tmp_path, RTVIS_ENV="production", DATABASE_URL=url)
+    assert result.returncode == 78
+    assert result.stderr.strip().splitlines() == [
+        "RTVIS cannot start: DATABASE_URL could not be used. Check its format, database driver and storage path."
+    ]
+    assert not (tmp_path / "data" / ".secrets").exists()
+    _assert_no_secrets(result, url, DB_HOST, DB_PASSWORD, "rtvis_user", "secret-port", "unsupported-secret-scheme")
+
+
+def test_custom_env_label_is_not_echoed_even_when_external_db_is_ignored(tmp_path):
+    raw = "secret-pasted-into-environment-name"
+    result = _run(tmp_path, RTVIS_ENV=raw, DATABASE_URL=f"mysql://{DB_HOST}/test", RTVIS_MASTER_KEY=GOOD_KEY)
+    assert result.returncode == 0
+    assert "env=custom" in result.stdout
+    _assert_no_secrets(result, raw, DB_HOST, GOOD_KEY)
 
 
 def test_external_database_without_keys_fails_and_hides_host_and_password(tmp_path):

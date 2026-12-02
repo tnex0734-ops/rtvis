@@ -95,7 +95,7 @@ def system_status(_: AdminUser = Depends(require_viewer), db: Session = Depends(
     version, latency = _database_info(db, dialect)
     return {
         "app": settings.app_name,
-        "environment": settings.app_env,
+        "environment": settings.environment_label,
         "demo_mode_available": settings.demo_mode,
         "database": dialect,
         "database_version": version,

@@ -56,16 +56,39 @@ def cmd_check_config(args: argparse.Namespace) -> int:
     truncate long start-up logs; a lifespan traceback can hide its own message, this cannot.
     Secret values and their lengths are never printed; database host names are not printed.
     """
-    from .database import mysql_tls_enabled
+    from pydantic import ValidationError
+    from pydantic_settings import SettingsError
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from .config import Settings
     from .security import ConfigurationError, get_fernet, get_secret_key, key_source, validate_password_strength
 
-    settings = get_settings()
+    def fail(message: str) -> int:
+        print(f"RTVIS cannot start: {message}", file=sys.stderr, flush=True)
+        return EX_CONFIG
+
+    try:
+        settings = get_settings()
+    except ValidationError as exc:
+        # Only report known field names. Pydantic error messages can contain the raw input.
+        errors = exc.errors(include_input=False, include_context=False)
+        fields = {loc[0] for error in errors if (loc := error["loc"]) and loc[0] in Settings.model_fields}
+        names = ", ".join(name.upper() for name in sorted(fields))
+        return fail(f"Invalid setting: {names}." if names else "Invalid application settings.")
+    except (SettingsError, OSError, ValueError):
+        return fail("Application settings could not be loaded. Check the environment configuration.")
+
     problems: list[str] = []
     warnings: list[str] = []
 
     try:
+        # Importing database constructs the actual engine (including driver/URL validation)
+        # but opens no connection. Keep that import inside this error boundary.
+        from .database import mysql_tls_enabled
+
         dialect = settings.database_dialect
-        if settings.uses_local_sqlite:
+        local_sqlite = settings.uses_local_sqlite
+        if local_sqlite:
             database = "SQLite file in DATA_DIR"
         elif dialect == "sqlite":
             database = "SQLite (outside DATA_DIR)"
@@ -73,16 +96,17 @@ def cmd_check_config(args: argparse.Namespace) -> int:
             tls = "TLS verified" if mysql_tls_enabled(settings.resolved_database_url) else "TLS off"
             database = f"MySQL/TiDB server ({tls})"
         else:
-            database = f"{dialect} server"
-    except Exception as exc:  # malformed DATABASE_URL
-        database = "invalid"
-        problems.append(f"DATABASE_URL could not be read ({type(exc).__name__}). Check its format.")
+            database = "postgresql server" if dialect == "postgresql" else "external server"
+    except (SQLAlchemyError, OSError, ValueError, TypeError, ImportError):
+        return fail("DATABASE_URL could not be used. Check its format, database driver and storage path.")
 
     try:
         get_secret_key()
         get_fernet()
     except ConfigurationError as exc:
         problems.append(str(exc))
+    except (OSError, UnicodeError):
+        return fail("Local key storage could not be read or written. Check DATA_DIR and its permissions.")
 
     if settings.bootstrap_admin_password:
         admin = "from RTVIS_ADMIN_PASSWORD"
@@ -94,7 +118,7 @@ def cmd_check_config(args: argparse.Namespace) -> int:
     else:
         admin = "not configured"
 
-    if settings.is_production and settings.uses_local_sqlite:
+    if settings.is_production and local_sqlite:
         warnings.append(
             "data is kept in a SQLite file on the container disk. On hosts with temporary container "
             "storage it is lost on every restart or redeploy; set DATABASE_URL to a MySQL/TiDB or "
@@ -106,7 +130,7 @@ def cmd_check_config(args: argparse.Namespace) -> int:
     except Exception:  # pragma: no cover - defensive, key_source only reads settings
         keys = "unknown"
     print(
-        f"RTVIS configuration: env={settings.app_env}; database={database}; keys={keys}; admin password={admin}",
+        f"RTVIS configuration: env={settings.environment_label}; database={database}; keys={keys}; admin password={admin}",
         flush=True,
     )
     for warning in warnings:
@@ -485,10 +509,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from .audit import configure_logging
-
-    configure_logging("WARNING")
     args = build_parser().parse_args(argv)
+    # The audit logger imports models, which initializes the engine and loads settings.
+    # Let the preflight validate them first, without the logger's import-time side effects.
+    if args.func is not cmd_check_config:
+        from .audit import configure_logging
+
+        configure_logging("WARNING")
     return int(args.func(args) or 0)
 
 
