@@ -1,0 +1,824 @@
+{
+  "protocol": {
+    "camera": "Authenticated local personal-camera JPEG ingest + viewer WebSockets, real detector, loopback, temporary SQLite. Warm model after per-duration warm-up; no production writes.",
+    "inputs": "Same bundled attributed Open Images car before and after each presentation; one knife photo with 18/26/33/38/33/26 degree in-plane transforms. Not independent object instances, physical viewpoints, or physical camera tests.",
+    "rate_fps": 8,
+    "trials_per_duration": 5,
+    "timing": "Elapsed monotonic milliseconds from sending the first positive JPEG to receiving viewer metadata, including elapsed time after object removal if necessary. Not hardware capture, paint, or persisted-event latency. Missing observations are null and not included in conditional latency medians.",
+    "controls": "Same replay script and pinned CPU affinity (0-2), pre-roll/tail, model weights, confidence and hit thresholds. First-run stock settings, cadence 3 -> 2. Not load-controlled deployment/SLA measurements.",
+    "baseline_commit": "5a82d656c7564bae777dc24e43b2f49fa3709e4f",
+    "script": "scripts/benchmark_weapon_relay.py"
+  },
+  "source_sha256": {
+    "scripts/benchmark_weapon_relay.py": "72fa8ac8eac6ede64243c24bf2f26615f1d913d7ce98231ce3ca615d034f6d9b",
+    "backend/app/services/camera_manager.py": "f8744027a13d86fa1f9bc51637a8d3fd416760f60893c58ba467ba7f61961e2a",
+    "backend/app/services/camera_sources.py": "1a61ab2eb9ef49c2d653abf159aaa7470bd51b190100f29aa6643483bf3cf421",
+    "backend/app/services/weapon_stage.py": "de8ab6174b4f8c4778119e7587ba8897c2ac74b017e5fdf72fefa2d60b5f3095",
+    "backend/app/vision/weapons.py": "ccacbf3a0cfb784df0a7b8a7e7b2cb3d42483b633d4ba3e7823ef3ec9008b486",
+    "backend/app/vision/detector.py": "9fa6a93bdf9733eb2e2e18a24155aa59c8c0d2b17768bf4c9cd59062c175a585",
+    "backend/app/settings_store.py": "4c7277c5d9f67e9cbcf4ce3bdba444b51ca144cfabc72f76726d9ff42e1cf624",
+    "backend/app/vision/types.py": "1d3bc7c8023a6950baac3a7d832d762a06dd4b4147f95e2b1859b18d28f66650"
+  },
+  "results": {
+    "previous": {
+      "settings": {
+        "weapon_detection_enabled": true,
+        "weapon_confidence": 0.25,
+        "weapon_classes": [
+          "knife",
+          "kitchen knife",
+          "dagger",
+          "sword",
+          "axe",
+          "handgun",
+          "rifle",
+          "shotgun",
+          "weapon"
+        ],
+        "weapon_frame_interval": 3,
+        "weapon_min_hits": 2,
+        "weapon_alert_cooldown_seconds": 30.0
+      },
+      "summaries": {
+        "750": {
+          "trials": 5,
+          "first_overlay_trials": 4,
+          "confirmed_trials": 0,
+          "new_event_trials": 0,
+          "new_events": 0,
+          "conditional_median_first_overlay_ms": 1152.0,
+          "conditional_median_confirmed_overlay_ms": null,
+          "first_overlay_while_present_trials": 0,
+          "confirmed_while_present_trials": 0,
+          "negative_preroll_trials_with_a_detection": 0
+        },
+        "2000": {
+          "trials": 5,
+          "first_overlay_trials": 5,
+          "confirmed_trials": 5,
+          "new_event_trials": 5,
+          "new_events": 5,
+          "conditional_median_first_overlay_ms": 1096,
+          "conditional_median_confirmed_overlay_ms": 2000,
+          "first_overlay_while_present_trials": 5,
+          "confirmed_while_present_trials": 2,
+          "negative_preroll_trials_with_a_detection": 0
+        }
+      },
+      "trials": [
+        {
+          "duration_ms": 750,
+          "trial": 1,
+          "initial_overlay_ms": 1290,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": null,
+          "confirmed_overlay_classes": [],
+          "new_persisted_alerts": 0,
+          "negative_preroll_analyzed_frames": 8,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 36
+        },
+        {
+          "duration_ms": 750,
+          "trial": 2,
+          "initial_overlay_ms": 1094,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": null,
+          "confirmed_overlay_classes": [],
+          "new_persisted_alerts": 0,
+          "negative_preroll_analyzed_frames": 6,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 31
+        },
+        {
+          "duration_ms": 750,
+          "trial": 3,
+          "initial_overlay_ms": 1210,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": null,
+          "confirmed_overlay_classes": [],
+          "new_persisted_alerts": 0,
+          "negative_preroll_analyzed_frames": 6,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 30
+        },
+        {
+          "duration_ms": 750,
+          "trial": 4,
+          "initial_overlay_ms": 959,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": null,
+          "confirmed_overlay_classes": [],
+          "new_persisted_alerts": 0,
+          "negative_preroll_analyzed_frames": 7,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 32
+        },
+        {
+          "duration_ms": 750,
+          "trial": 5,
+          "initial_overlay_ms": null,
+          "initial_overlay_classes": [],
+          "confirmed_overlay_ms": null,
+          "confirmed_overlay_classes": [],
+          "new_persisted_alerts": 0,
+          "negative_preroll_analyzed_frames": 5,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 28
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 1,
+          "initial_overlay_ms": 1264,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 2000,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 6,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 37
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 2,
+          "initial_overlay_ms": 1563,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 2386,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 7,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 37
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 3,
+          "initial_overlay_ms": 1096,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 2240,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 6,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 33
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 4,
+          "initial_overlay_ms": 1007,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 1801,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 7,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 39
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 5,
+          "initial_overlay_ms": 939,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 1675,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 7,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 42
+        }
+      ]
+    },
+    "scheduling_only_not_released": {
+      "settings": {
+        "weapon_detection_enabled": true,
+        "weapon_confidence": 0.25,
+        "weapon_classes": [
+          "knife",
+          "kitchen knife",
+          "dagger",
+          "sword",
+          "axe",
+          "handgun",
+          "rifle",
+          "shotgun",
+          "weapon"
+        ],
+        "weapon_frame_interval": 2,
+        "weapon_min_hits": 2,
+        "weapon_alert_cooldown_seconds": 30.0
+      },
+      "summaries": {
+        "750": {
+          "trials": 5,
+          "first_overlay_trials": 5,
+          "confirmed_trials": 0,
+          "new_event_trials": 0,
+          "new_events": 0,
+          "conditional_median_first_overlay_ms": 1225,
+          "conditional_median_confirmed_overlay_ms": null,
+          "first_overlay_while_present_trials": 0,
+          "confirmed_while_present_trials": 0,
+          "negative_preroll_trials_with_a_detection": 0
+        },
+        "2000": {
+          "trials": 5,
+          "first_overlay_trials": 5,
+          "confirmed_trials": 5,
+          "new_event_trials": 5,
+          "new_events": 5,
+          "conditional_median_first_overlay_ms": 1189,
+          "conditional_median_confirmed_overlay_ms": 1886,
+          "first_overlay_while_present_trials": 5,
+          "confirmed_while_present_trials": 3,
+          "negative_preroll_trials_with_a_detection": 0
+        }
+      },
+      "trials": [
+        {
+          "duration_ms": 750,
+          "trial": 1,
+          "initial_overlay_ms": 1248,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": null,
+          "confirmed_overlay_classes": [],
+          "new_persisted_alerts": 0,
+          "negative_preroll_analyzed_frames": 9,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 32
+        },
+        {
+          "duration_ms": 750,
+          "trial": 2,
+          "initial_overlay_ms": 1238,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": null,
+          "confirmed_overlay_classes": [],
+          "new_persisted_alerts": 0,
+          "negative_preroll_analyzed_frames": 10,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 35
+        },
+        {
+          "duration_ms": 750,
+          "trial": 3,
+          "initial_overlay_ms": 1225,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": null,
+          "confirmed_overlay_classes": [],
+          "new_persisted_alerts": 0,
+          "negative_preroll_analyzed_frames": 11,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 35
+        },
+        {
+          "duration_ms": 750,
+          "trial": 4,
+          "initial_overlay_ms": 1136,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": null,
+          "confirmed_overlay_classes": [],
+          "new_persisted_alerts": 0,
+          "negative_preroll_analyzed_frames": 9,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 29
+        },
+        {
+          "duration_ms": 750,
+          "trial": 5,
+          "initial_overlay_ms": 1011,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": null,
+          "confirmed_overlay_classes": [],
+          "new_persisted_alerts": 0,
+          "negative_preroll_analyzed_frames": 9,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 30
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 1,
+          "initial_overlay_ms": 1096,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 1623,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 11,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 42
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 2,
+          "initial_overlay_ms": 1228,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 2279,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 11,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 34
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 3,
+          "initial_overlay_ms": 1007,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 1695,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 9,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 33
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 4,
+          "initial_overlay_ms": 1590,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 2478,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 7,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 28
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 5,
+          "initial_overlay_ms": 1189,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 1886,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 8,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 31
+        }
+      ]
+    },
+    "independent_ingest_only_not_released": {
+      "settings": {
+        "weapon_detection_enabled": true,
+        "weapon_confidence": 0.25,
+        "weapon_classes": [
+          "knife",
+          "kitchen knife",
+          "dagger",
+          "sword",
+          "axe",
+          "handgun",
+          "rifle",
+          "shotgun",
+          "weapon"
+        ],
+        "weapon_frame_interval": 2,
+        "weapon_min_hits": 2,
+        "weapon_alert_cooldown_seconds": 30.0
+      },
+      "summaries": {
+        "750": {
+          "trials": 5,
+          "first_overlay_trials": 5,
+          "confirmed_trials": 0,
+          "new_event_trials": 0,
+          "new_events": 0,
+          "conditional_median_first_overlay_ms": 1059,
+          "conditional_median_confirmed_overlay_ms": null,
+          "first_overlay_while_present_trials": 0,
+          "confirmed_while_present_trials": 0,
+          "negative_preroll_trials_with_a_detection": 0
+        },
+        "2000": {
+          "trials": 5,
+          "first_overlay_trials": 5,
+          "confirmed_trials": 5,
+          "new_event_trials": 5,
+          "new_events": 5,
+          "conditional_median_first_overlay_ms": 1062,
+          "conditional_median_confirmed_overlay_ms": 1693,
+          "first_overlay_while_present_trials": 5,
+          "confirmed_while_present_trials": 3,
+          "negative_preroll_trials_with_a_detection": 0
+        }
+      },
+      "trials": [
+        {
+          "duration_ms": 750,
+          "trial": 1,
+          "initial_overlay_ms": 1209,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": null,
+          "confirmed_overlay_classes": [],
+          "new_persisted_alerts": 0,
+          "negative_preroll_analyzed_frames": 8,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 29
+        },
+        {
+          "duration_ms": 750,
+          "trial": 2,
+          "initial_overlay_ms": 1053,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": null,
+          "confirmed_overlay_classes": [],
+          "new_persisted_alerts": 0,
+          "negative_preroll_analyzed_frames": 10,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 30
+        },
+        {
+          "duration_ms": 750,
+          "trial": 3,
+          "initial_overlay_ms": 925,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": null,
+          "confirmed_overlay_classes": [],
+          "new_persisted_alerts": 0,
+          "negative_preroll_analyzed_frames": 7,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 27
+        },
+        {
+          "duration_ms": 750,
+          "trial": 4,
+          "initial_overlay_ms": 1059,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": null,
+          "confirmed_overlay_classes": [],
+          "new_persisted_alerts": 0,
+          "negative_preroll_analyzed_frames": 9,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 29
+        },
+        {
+          "duration_ms": 750,
+          "trial": 5,
+          "initial_overlay_ms": 1284,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": null,
+          "confirmed_overlay_classes": [],
+          "new_persisted_alerts": 0,
+          "negative_preroll_analyzed_frames": 8,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 27
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 1,
+          "initial_overlay_ms": 1441,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 2286,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 8,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 26
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 2,
+          "initial_overlay_ms": 982,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 1550,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 7,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 27
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 3,
+          "initial_overlay_ms": 1062,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 1693,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 9,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 33
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 4,
+          "initial_overlay_ms": 1264,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 2038,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 8,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 29
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 5,
+          "initial_overlay_ms": 957,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 1486,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 9,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 33
+        }
+      ]
+    },
+    "release": {
+      "settings": {
+        "weapon_detection_enabled": true,
+        "weapon_confidence": 0.25,
+        "weapon_classes": [
+          "knife",
+          "kitchen knife",
+          "dagger",
+          "sword",
+          "axe",
+          "handgun",
+          "rifle",
+          "shotgun",
+          "weapon"
+        ],
+        "weapon_frame_interval": 2,
+        "weapon_min_hits": 2,
+        "weapon_alert_cooldown_seconds": 30.0
+      },
+      "summaries": {
+        "750": {
+          "trials": 5,
+          "first_overlay_trials": 5,
+          "confirmed_trials": 5,
+          "new_event_trials": 5,
+          "new_events": 5,
+          "conditional_median_first_overlay_ms": 972,
+          "conditional_median_confirmed_overlay_ms": 1545,
+          "first_overlay_while_present_trials": 0,
+          "confirmed_while_present_trials": 0,
+          "negative_preroll_trials_with_a_detection": 0
+        },
+        "2000": {
+          "trials": 5,
+          "first_overlay_trials": 5,
+          "confirmed_trials": 5,
+          "new_event_trials": 5,
+          "new_events": 5,
+          "conditional_median_first_overlay_ms": 1090,
+          "conditional_median_confirmed_overlay_ms": 1742,
+          "first_overlay_while_present_trials": 5,
+          "confirmed_while_present_trials": 4,
+          "negative_preroll_trials_with_a_detection": 0
+        }
+      },
+      "trials": [
+        {
+          "duration_ms": 750,
+          "trial": 1,
+          "initial_overlay_ms": 1399,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 1956,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 8,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 26
+        },
+        {
+          "duration_ms": 750,
+          "trial": 2,
+          "initial_overlay_ms": 1008,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 1636,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 10,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 31
+        },
+        {
+          "duration_ms": 750,
+          "trial": 3,
+          "initial_overlay_ms": 972,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 1512,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 8,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 26
+        },
+        {
+          "duration_ms": 750,
+          "trial": 4,
+          "initial_overlay_ms": 912,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 1480,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 10,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 31
+        },
+        {
+          "duration_ms": 750,
+          "trial": 5,
+          "initial_overlay_ms": 857,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 1545,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 9,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 29
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 1,
+          "initial_overlay_ms": 1022,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 1742,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 8,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 29
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 2,
+          "initial_overlay_ms": 1528,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 2153,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 6,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 23
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 3,
+          "initial_overlay_ms": 1008,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 1732,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 7,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 27
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 4,
+          "initial_overlay_ms": 1305,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 1893,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 9,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 32
+        },
+        {
+          "duration_ms": 2000,
+          "trial": 5,
+          "initial_overlay_ms": 1090,
+          "initial_overlay_classes": [
+            "knife"
+          ],
+          "confirmed_overlay_ms": 1731,
+          "confirmed_overlay_classes": [
+            "knife"
+          ],
+          "new_persisted_alerts": 1,
+          "negative_preroll_analyzed_frames": 8,
+          "negative_preroll_overlay_classes": [],
+          "viewer_frame_count": 29
+        }
+      ]
+    }
+  }
+}

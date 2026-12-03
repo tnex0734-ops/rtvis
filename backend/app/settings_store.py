@@ -221,9 +221,10 @@ def _specs() -> dict[str, SettingSpec]:
         SettingSpec(
             "weapon_frame_interval",
             "Weapon analysis interval (frames)",
-            "Run the weapon model on every Nth processed frame per camera to limit CPU load.",
+            "Run the weapon model on every Nth processed frame per camera to limit CPU load. "
+            "The first-run default is 2; an existing saved value is preserved.",
             "int",
-            lambda: 3,
+            lambda: 2,
             1,
             30,
         ),
@@ -231,10 +232,11 @@ def _specs() -> dict[str, SettingSpec]:
             "weapon_min_hits",
             "Detections before an alert",
             "The same object must be detected in this many analysed frames (at most two misses in "
-            "between) before an alert is raised. Higher values reduce one-frame false alarms.",
+            "between) before an alert is raised. At least two analysed frames are always required; "
+            "higher values reduce false alarms.",
             "int",
             lambda: 2,
-            1,
+            2,
             10,
         ),
         SettingSpec(

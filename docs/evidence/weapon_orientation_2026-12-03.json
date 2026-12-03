@@ -1,0 +1,341 @@
+{
+  "comparison": {
+    "candidate": "primary original frame + COCO knife supplement on one 180 frame, inverse-mapped and clipped",
+    "family_rule": "generic weapon agrees with any family; otherwise family must match",
+    "iou_threshold": 0.5,
+    "previous_production": "primary original frame + COCO knife supplement on original frame",
+    "same_inputs": true,
+    "transform_proxy": "np.rot90(image, 1); normalized boxes mapped as (y1, 1-x2, y2, 1-x1); no transformed images stored",
+    "views": [
+      "natural",
+      "rotated_ccw"
+    ]
+  },
+  "data": {
+    "manifest_seed": 20261126,
+    "manifest_sha256": "3325246190906be9f67a916aaedac995a22eddcbe4b92c646e49e9999a646855",
+    "no_image_ids_in_report": true,
+    "selection": "stable SHA-256 ordering; 24 knife-positive, 24 firearm-positive, 48 negative targets for locked and development pools; development excludes locked IDs",
+    "selection_seed": 20261203,
+    "source": "Open Images V7 validation split (box annotations v5, boxable classes)"
+  },
+  "generated_utc": "2026-12-03T17:59:20Z",
+  "models": {
+    "candidate_rotation": "180",
+    "confidence": 0.25,
+    "cpu_threads": 2,
+    "imgsz": 640,
+    "primary": "yolov8s-oiv7.pt",
+    "supplement": "yolov8s.pt",
+    "supplement_confidence": 0.35
+  },
+  "schema": "rtvis.weapon_orientation_eval.v1",
+  "splits": {
+    "dev": {
+      "candidate": {
+        "latency_ms": {
+          "mean_ms": 369.31,
+          "p50_ms": 363.74,
+          "p95_ms": 491.06,
+          "warm_frames": 190
+        },
+        "metrics": {
+          "aggregate_two_views": {
+            "family_correct": {
+              "bladed": 76,
+              "firearm": 29,
+              "generic": 1
+            },
+            "family_localised": {
+              "bladed": 78,
+              "firearm": 37,
+              "generic": 1
+            },
+            "negative_alerts": 0,
+            "negative_boxes": 0,
+            "negative_images": 96,
+            "positive_hits": 55,
+            "positive_images": 96,
+            "positive_localised": 54,
+            "target_boxes": 206,
+            "target_boxes_by_class": {
+              "Dagger": 34,
+              "Handgun": 16,
+              "Kitchen knife": 24,
+              "Knife": 36,
+              "Rifle": 50,
+              "Shotgun": 16,
+              "Sword": 14,
+              "Weapon": 16
+            },
+            "target_boxes_localised": 116,
+            "target_boxes_localised_by_class": {
+              "Dagger": 25,
+              "Handgun": 9,
+              "Kitchen knife": 20,
+              "Knife": 28,
+              "Rifle": 21,
+              "Shotgun": 7,
+              "Sword": 5,
+              "Weapon": 1
+            }
+          },
+          "views": {
+            "natural": {
+              "negative_alerts": 0,
+              "negative_boxes": 0,
+              "negative_images": 48,
+              "positive_hits": 33,
+              "positive_images": 48,
+              "positive_localised": 33,
+              "target_boxes": 103,
+              "target_boxes_localised": 67
+            },
+            "rotated_ccw": {
+              "negative_alerts": 0,
+              "negative_boxes": 0,
+              "negative_images": 48,
+              "positive_hits": 22,
+              "positive_images": 48,
+              "positive_localised": 21,
+              "target_boxes": 103,
+              "target_boxes_localised": 49
+            }
+          }
+        }
+      },
+      "counts": {
+        "firearm_positive_images": 24,
+        "images": 96,
+        "knife_positive_images": 24,
+        "negative_images": 48,
+        "positive_images": 48,
+        "views": 192
+      },
+      "previous_production": {
+        "latency_ms": {
+          "mean_ms": 370.12,
+          "p50_ms": 358.29,
+          "p95_ms": 497.65,
+          "warm_frames": 190
+        },
+        "metrics": {
+          "aggregate_two_views": {
+            "family_correct": {
+              "bladed": 66,
+              "firearm": 30,
+              "generic": 2
+            },
+            "family_localised": {
+              "bladed": 70,
+              "firearm": 37,
+              "generic": 2
+            },
+            "negative_alerts": 1,
+            "negative_boxes": 1,
+            "negative_images": 96,
+            "positive_hits": 56,
+            "positive_images": 96,
+            "positive_localised": 54,
+            "target_boxes": 206,
+            "target_boxes_by_class": {
+              "Dagger": 34,
+              "Handgun": 16,
+              "Kitchen knife": 24,
+              "Knife": 36,
+              "Rifle": 50,
+              "Shotgun": 16,
+              "Sword": 14,
+              "Weapon": 16
+            },
+            "target_boxes_localised": 109,
+            "target_boxes_localised_by_class": {
+              "Dagger": 21,
+              "Handgun": 9,
+              "Kitchen knife": 20,
+              "Knife": 24,
+              "Rifle": 21,
+              "Shotgun": 7,
+              "Sword": 5,
+              "Weapon": 2
+            }
+          },
+          "views": {
+            "natural": {
+              "negative_alerts": 1,
+              "negative_boxes": 1,
+              "negative_images": 48,
+              "positive_hits": 36,
+              "positive_images": 48,
+              "positive_localised": 35,
+              "target_boxes": 103,
+              "target_boxes_localised": 68
+            },
+            "rotated_ccw": {
+              "negative_alerts": 0,
+              "negative_boxes": 0,
+              "negative_images": 48,
+              "positive_hits": 20,
+              "positive_images": 48,
+              "positive_localised": 19,
+              "target_boxes": 103,
+              "target_boxes_localised": 41
+            }
+          }
+        }
+      }
+    },
+    "locked": {
+      "candidate": {
+        "latency_ms": {
+          "mean_ms": 385.79,
+          "p50_ms": 372.79,
+          "p95_ms": 522.97,
+          "warm_frames": 190
+        },
+        "metrics": {
+          "aggregate_two_views": {
+            "family_correct": {
+              "bladed": 66,
+              "firearm": 26,
+              "generic": 1
+            },
+            "family_localised": {
+              "bladed": 66,
+              "firearm": 28,
+              "generic": 1
+            },
+            "negative_alerts": 0,
+            "negative_boxes": 0,
+            "negative_images": 96,
+            "positive_hits": 46,
+            "positive_images": 96,
+            "positive_localised": 46,
+            "target_boxes": 216,
+            "target_boxes_by_class": {
+              "Dagger": 28,
+              "Handgun": 4,
+              "Kitchen knife": 12,
+              "Knife": 46,
+              "Rifle": 60,
+              "Shotgun": 30,
+              "Sword": 20,
+              "Weapon": 16
+            },
+            "target_boxes_localised": 95,
+            "target_boxes_localised_by_class": {
+              "Dagger": 17,
+              "Handgun": 3,
+              "Kitchen knife": 12,
+              "Knife": 37,
+              "Rifle": 16,
+              "Shotgun": 9,
+              "Weapon": 1
+            }
+          },
+          "views": {
+            "natural": {
+              "negative_alerts": 0,
+              "negative_boxes": 0,
+              "negative_images": 48,
+              "positive_hits": 30,
+              "positive_images": 48,
+              "positive_localised": 30,
+              "target_boxes": 108,
+              "target_boxes_localised": 59
+            },
+            "rotated_ccw": {
+              "negative_alerts": 0,
+              "negative_boxes": 0,
+              "negative_images": 48,
+              "positive_hits": 16,
+              "positive_images": 48,
+              "positive_localised": 16,
+              "target_boxes": 108,
+              "target_boxes_localised": 36
+            }
+          }
+        }
+      },
+      "counts": {
+        "firearm_positive_images": 24,
+        "images": 96,
+        "knife_positive_images": 25,
+        "negative_images": 48,
+        "positive_images": 48,
+        "views": 192
+      },
+      "previous_production": {
+        "latency_ms": {
+          "mean_ms": 381.38,
+          "p50_ms": 374.14,
+          "p95_ms": 505.4,
+          "warm_frames": 190
+        },
+        "metrics": {
+          "aggregate_two_views": {
+            "family_correct": {
+              "bladed": 62,
+              "firearm": 26,
+              "generic": 1
+            },
+            "family_localised": {
+              "bladed": 62,
+              "firearm": 28,
+              "generic": 1
+            },
+            "negative_alerts": 2,
+            "negative_boxes": 2,
+            "negative_images": 96,
+            "positive_hits": 49,
+            "positive_images": 96,
+            "positive_localised": 46,
+            "target_boxes": 216,
+            "target_boxes_by_class": {
+              "Dagger": 28,
+              "Handgun": 4,
+              "Kitchen knife": 12,
+              "Knife": 46,
+              "Rifle": 60,
+              "Shotgun": 30,
+              "Sword": 20,
+              "Weapon": 16
+            },
+            "target_boxes_localised": 91,
+            "target_boxes_localised_by_class": {
+              "Dagger": 15,
+              "Handgun": 3,
+              "Kitchen knife": 12,
+              "Knife": 35,
+              "Rifle": 16,
+              "Shotgun": 9,
+              "Weapon": 1
+            }
+          },
+          "views": {
+            "natural": {
+              "negative_alerts": 0,
+              "negative_boxes": 0,
+              "negative_images": 48,
+              "positive_hits": 32,
+              "positive_images": 48,
+              "positive_localised": 31,
+              "target_boxes": 108,
+              "target_boxes_localised": 59
+            },
+            "rotated_ccw": {
+              "negative_alerts": 2,
+              "negative_boxes": 2,
+              "negative_images": 48,
+              "positive_hits": 17,
+              "positive_images": 48,
+              "positive_localised": 15,
+              "target_boxes": 108,
+              "target_boxes_localised": 32
+            }
+          }
+        }
+      }
+    }
+  }
+}

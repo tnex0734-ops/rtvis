@@ -1,0 +1,19 @@
+........................................................................ [ 30%]
+........................................................................ [ 61%]
+........................................................................ [ 92%]
+..................                                                       [100%]
+=============================== warnings summary ===============================
+tests/test_analyze.py::test_photo_check_reports_unknown_face
+tests/test_vision_integration.py::test_enrollment_quality_rejects_non_faces
+tests/test_vision_integration.py::test_enrollment_refuses_face_of_another_person
+tests/test_vision_integration.py::test_recognition_on_unseen_photos
+tests/test_vision_integration.py::test_low_light_recognition_with_enhancement
+tests/test_vision_integration.py::test_cross_identity_similarity_is_low
+tests/test_vision_integration.py::test_browser_camera_relay_over_websocket
+tests/test_vision_integration.py::test_full_pipeline_on_uploaded_video
+tests/test_vision_integration.py::test_browser_camera_stream_emits_face_and_weapon_overlays
+  /home/ubuntu/rtvis/backend/.venv/lib/python3.12/site-packages/insightface/utils/face_align.py:23: FutureWarning: `estimate` is deprecated since version 0.26 and will be removed in version 2.2. Please use `SimilarityTransform.from_estimate` class constructor instead.
+    tform.estimate(lmk, dst)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+234 passed, 9 warnings in 269.84s (0:04:29)

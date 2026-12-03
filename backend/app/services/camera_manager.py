@@ -14,7 +14,7 @@ import threading
 import time
 from collections import deque
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import numpy as np
@@ -41,6 +41,7 @@ STREAM_MAX_WIDTH = 960
 TERMINAL_STATES = frozenset({"completed", "error", "stopped"})
 # How long a finished video waits for its queued events to be written before reporting "completed".
 FINAL_WRITE_SECONDS = 120.0
+WEAPON_DRAIN_SECONDS = 5.0
 
 
 @dataclass
@@ -99,7 +100,16 @@ class CameraWorker(threading.Thread):
         self._latencies: deque[float] = deque(maxlen=30)
         self._frame_index = 0
         self._demo_people: dict[str, tuple[str, str, str]] = {}
+        # Upload event times follow source playback position, anchored to the first
+        # processed frame. The cycle fields keep looped uploads chronological.
+        self._upload_time_origin: datetime | None = None
+        self._upload_last_position = 0.0
+        self._upload_cycle_offset = 0.0
+        self._upload_duration: float | None = None
         self.weapons = WeaponStage(spec.camera_code, self.run_id, self.logger, self.mode, self._count_weapon_alerts)
+        self._browser_weapon_lock = threading.Lock()
+        self._browser_weapon_stop: threading.Event | None = None
+        self._browser_weapon_thread: threading.Thread | None = None
 
     def _count_weapon_alerts(self, created: int) -> None:
         self.stats.counts["weapon_detected"] = self.stats.counts.get("weapon_detected", 0) + created
@@ -110,6 +120,14 @@ class CameraWorker(threading.Thread):
         self.stop_event.set()
         with self._frame_lock:
             self._frame_lock.notify_all()
+        # A browser listener waits on the source condition rather than polling;
+        # wake it immediately so _process_stream can join it before replacement.
+        source = self.source
+        if isinstance(source, BrowserRelaySource):
+            with self._browser_weapon_lock:
+                if self._browser_weapon_stop is not None:
+                    self._browser_weapon_stop.set()
+            source.wake()
 
     def latest(self) -> LiveFrame | None:
         return self._latest
@@ -203,6 +221,7 @@ class CameraWorker(threading.Thread):
                     self._set_state("connecting", "Opening source")
                     self.source = build_source(self.spec, list(self._demo_people))
                     self.source.open()
+                    self._reset_upload_clock()
                 except SourceError as exc:
                     if self.spec.source_type == "upload":
                         self._set_state("error", str(exc))
@@ -220,6 +239,12 @@ class CameraWorker(threading.Thread):
                     # Results pages read the database: only report "completed" once every queued
                     # event of this video has been written.
                     self._set_state("running", "Saving the last results")
+                    # A final upload frame may already be in the bounded weapon
+                    # slot. Let that admitted work finish before the event writer
+                    # flush and completed status; explicit stop/reset paths do not
+                    # use this drain and continue to invalidate stale work.
+                    if not self.weapons.drain(WEAPON_DRAIN_SECONDS):
+                        log.warning("Camera %s: weapon work still pending at natural end", self.spec.camera_code)
                     if not self.logger.flush(timeout=FINAL_WRITE_SECONDS):
                         log.warning("Camera %s: results still being saved after %.0fs", self.spec.camera_code, FINAL_WRITE_SECONDS)
                     self._set_state("completed", "Video file finished.")
@@ -270,6 +295,102 @@ class CameraWorker(threading.Thread):
     # ------------------------------------------------------------ processing
 
     def _process_stream(self, tracker) -> str:
+        self._start_browser_weapon_listener()
+        try:
+            return self._process_stream_loop(tracker)
+        finally:
+            # The source is closed by run() only after this join. No old browser
+            # cursor can submit into a replacement stream epoch.
+            self._stop_browser_weapon_listener()
+
+    def _start_browser_weapon_listener(self) -> None:
+        source = self.source
+        if self.mode != "live" or not isinstance(source, BrowserRelaySource):
+            return
+        if self.stop_event.is_set():
+            return
+        with self._browser_weapon_lock:
+            if self._browser_weapon_thread is not None and self._browser_weapon_thread.is_alive():
+                return
+            stop = threading.Event()
+            listener = threading.Thread(
+                target=self._browser_weapon_loop,
+                args=(source, stop),
+                name=f"browser-weapons-{self.spec.camera_code}",
+                daemon=True,
+            )
+            self._browser_weapon_stop = stop
+            self._browser_weapon_thread = listener
+            listener.start()
+
+    def _stop_browser_weapon_listener(self) -> None:
+        with self._browser_weapon_lock:
+            stop = self._browser_weapon_stop
+            listener = self._browser_weapon_thread
+        if stop is None or listener is None:
+            return
+        stop.set()
+        source = self.source
+        if isinstance(source, BrowserRelaySource):
+            source.wake()
+        if listener is not threading.current_thread():
+            listener.join()
+        with self._browser_weapon_lock:
+            if self._browser_weapon_thread is listener:
+                self._browser_weapon_thread = None
+                self._browser_weapon_stop = None
+
+    def _browser_weapon_loop(self, source: BrowserRelaySource, stop: threading.Event) -> None:
+        """Admit browser frames to weapons independently from person/face work.
+
+        ``source.wait_latest`` owns the condition wait and keeps only its newest
+        decoded frame. The listener's local cursor prevents double-reading while
+        max_processing_fps bounds offers; WeaponStage then applies its own
+        weapon_frame_interval and one-pending-slot budget.
+        """
+        cursor = 0
+        offer_index = 0
+        next_due = 0.0
+        weapon_enabled: bool | None = None
+        while not stop.is_set() and not self.stop_event.is_set():
+            settings = get_runtime_settings()
+            if not settings.get("processing_enabled", True):
+                # Invalidate any delayed weapon result immediately. Leave the
+                # camera loop to publish the normal kill-switch state once its
+                # current face operation returns.
+                self.weapons.stop()
+                return
+            max_fps = max(1.0, float(settings.get("max_processing_fps", 10.0)))
+            result = source.wait_latest(
+                cursor,
+                timeout=1.0,
+                not_before=next_due if next_due > time.monotonic() else None,
+                stop_event=stop,
+            )
+            if result is None:
+                continue
+            cursor, frame = result
+            # Re-read settings after the condition wait so a runtime cadence or
+            # disable change takes effect on the very next admitted frame.
+            settings = get_runtime_settings()
+            if not settings.get("processing_enabled", True):
+                self.weapons.stop()
+                return
+            now_mono = time.monotonic()
+            max_fps = max(1.0, float(settings.get("max_processing_fps", max_fps)))
+            next_due = now_mono + 1.0 / max_fps
+            offer_index += 1
+            enabled = bool(settings.get("weapon_detection_enabled", True))
+            if not enabled:
+                if weapon_enabled is not False:
+                    self.weapons.submit(frame, self._frame_time(), settings, offer_index)
+                weapon_enabled = False
+                continue
+            weapon_enabled = True
+            normalized, _ = resize_max_width(frame, 1280)
+            self.weapons.submit(normalized, self._frame_time(), settings, offer_index)
+
+    def _process_stream_loop(self, tracker) -> str:
         assert self.source is not None
         running_announced = False
         while not self.stop_event.is_set():
@@ -312,9 +433,55 @@ class CameraWorker(threading.Thread):
                 self.stop_event.wait(min_interval - elapsed)
         return "stopped"
 
+    def _reset_upload_clock(self) -> None:
+        self._upload_time_origin = None
+        self._upload_last_position = 0.0
+        self._upload_cycle_offset = 0.0
+        self._upload_duration = None
+
+    def _frame_time(self) -> datetime:
+        """Return a weapon event time without using delayed inference completion time.
+
+        Uploads are anchored to wall-clock UTC at the first processed frame, then
+        advance by ``progress()['position_seconds']``. This preserves the existing
+        datetime API while making delayed weapon events refer to source time. Face
+        and tracking events continue to use their existing wall-clock timestamps.
+        Live and demo weapon inputs retain current wall-clock semantics.
+        """
+        wall_now = utcnow()
+        if self.spec.source_type != "upload" or self.source is None:
+            return wall_now
+        progress = self.source.progress() or {}
+        try:
+            position = max(0.0, float(progress.get("position_seconds") or 0.0))
+        except (TypeError, ValueError):
+            return wall_now
+        duration = progress.get("duration_seconds")
+        try:
+            if duration is not None:
+                self._upload_duration = max(0.0, float(duration))
+        except (TypeError, ValueError):
+            pass
+        # Looping uploads are the only supported source transition that moves
+        # backward. Add one duration so event ordering remains chronological.
+        if self._upload_time_origin is not None and position + 0.05 < self._upload_last_position:
+            self._upload_cycle_offset += self._upload_duration or self._upload_last_position
+        logical_position = self._upload_cycle_offset + position
+        if self._upload_time_origin is None:
+            self._upload_time_origin = wall_now - timedelta(seconds=logical_position)
+        self._upload_last_position = position
+        return self._upload_time_origin + timedelta(seconds=logical_position)
+
     def _process_frame(self, frame: np.ndarray, tracker, settings: dict) -> None:
         now = datetime.now(timezone.utc)
+        weapon_now = self._frame_time()
         self._frame_index += 1
+        if self.mode == "live" and self.spec.source_type != "browser":
+            # Nonblocking admission happens before the synchronous person/face
+            # path, so a first weapon observation is not delayed by recognition.
+            # The stage owns a one-working/one-pending budget and configured
+            # cadence, so this cannot create an inference queue or block faces.
+            self.weapons.submit(frame, weapon_now, settings, self._frame_index)
         classes = list(settings.get("object_classes") or ["person"])
         if self.mode == "live":
             detections = tracker.track(frame, float(settings["detection_confidence"]), classes)
@@ -370,7 +537,8 @@ class CameraWorker(threading.Thread):
                 if event.kind in {"track_entered", "object_detected", "face_recognized", "face_unknown"}:
                     self.stats.counts[event.kind] = self.stats.counts.get(event.kind, 0) + 1
         scripted = self.source.weapon_truth if isinstance(self.source, DemoSource) else None
-        self.weapons.submit(frame, now, settings, self._frame_index, scripted=scripted)
+        if self.mode != "live":
+            self.weapons.submit(frame, weapon_now, settings, self._frame_index, scripted=scripted)
         self.logger.heartbeat(list(self.tracks.tracks.values()))
         self.stats.active_tracks = sum(1 for t in self.tracks.tracks.values() if t.confirmed and not t.missing)
         self._publish_frame(frame, detections, cache_seconds, threshold, fallback_overlays)

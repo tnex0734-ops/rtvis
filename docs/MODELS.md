@@ -35,11 +35,17 @@ Without weights the API and UI still work. Starting a live camera then fails wit
 
 The weapon stage uses **YOLOv8s pretrained on Open Images V7** (601 classes), stored as `backend/models/yolov8s-oiv7.pt`. The file is gitignored and is about 22 MB. The official download URL is <https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8s-oiv7.pt>; its SHA-256 is `4663086e1b8edbc4202a9ec589b03195ed149ef8aa8beeb4b503e0e35ff1731a`. `download-models` checks this hash while downloading, and `check-models` loads the file and prints its status.
 
-If the Open Images V7 file is missing, RTVIS falls back to the COCO YOLOv8n person/object model. That fallback has reduced weapon coverage: **knife, scissors and baseball bat only**. **Settings → System & models** shows whether the active source is `oiv7` or `coco-fallback`; if the weapon stage fails, only that stage is disabled. The stage runs separately on every `weapon_frame_interval` analysed frame for DEMO, uploaded video, RTSP and browser-camera sources. DEMO mode uses a scripted drawn prop labelled **DEMO PROP** (knife or handgun on alternate 48 s cycles, from about 6 s to 15 s) and records `model_source=demo-script`, `synthetic=true`; it is not model output.
+If the Open Images V7 file is missing, RTVIS falls back to the COCO YOLOv8n person/object model. That fallback has reduced weapon coverage: **knife, scissors and baseball bat only**. **Settings → System & models** shows whether the active source is `oiv7` or `coco-fallback`; if the weapon stage fails, only that stage is disabled. Browser cameras, webcams, RTSP feeds and uploads share the weapon stage. DEMO mode uses scripted boxes labelled **DEMO PROP** and records `model_source=demo-script`, `synthetic=true`; it is not model output.
 
 ### Alert rule and configuration
 
-`WeaponTracker` confirms a candidate only after it appears in at least `weapon_min_hits` analysed frames (default **2**), allowing at most **2** missed frames (`max_gap=2`). A candidate expires after **4 s** unseen. Alerts have a per-camera, per-family (bladed / firearm / tool / generic) `weapon_alert_cooldown_seconds` cooldown (default **30 s**) and produce one alert per candidate. A generic `weapon` label can merge with a specific label; incompatible families never merge.
+On the personal camera, the first match is shown immediately after its inference result reaches the viewer: **Possible knife**, with a dashed box. The system requires at least two analysed frames before it can save a camera alert. A solid box is a repeated model observation, **not** human verification. In contrast, photo analysis reports a single observation and does not store an alert.
+
+Browser frames are offered to the weapon detector independently of the face-processing loop. A slow face analysis need not finish before the detector can sample the next camera frame. Each stage reads the latest frame, rather than accumulating a backlog. On existing installations the saved **Weapon analysis interval (frames)** is preserved. To use the new-install sampling cadence, an administrator can select **2** under **Settings → Recognition & processing**; the two-observation confirmation rule is separate.
+
+While a frame is being analysed, the stage can retain one independent capture from the following half-second. If a new candidate appears, that nearby capture gets its **own inference**; only another matching observation can confirm it. Ordinary negative frames do not trigger a second inference. This prevents a fast-moving subject from being replaced by the background before the confirmation check. An alert can arrive after the object left the picture: review the timestamped evidence rather than treating the overlay as proof that an object is still there.
+
+`WeaponTracker` allows at most **2** missed analyses (`max_gap=2`). After **4 s** without a fresh match, even a detection in the same place starts a new candidate. Matching normally requires overlapping boxes. For a single knife whose box changes from long and horizontal to long and vertical (or vice versa), adjacent detections can also match if the boxes intersect and have nearly the same centre and length. This exception cannot bridge a missed analysis, unrelated labels, or competing objects. Alerts have a per-camera, per-family (bladed / firearm / tool / generic) cooldown (default **30 s**). A generic `weapon` label can match a specific label by ordinary overlap; incompatible families never merge.
 
 Process-level environment variables:
 
@@ -48,6 +54,8 @@ Process-level environment variables:
 | `ENABLE_WEAPON_DETECTION` | `true` | Enable the weapon stage. |
 | `WEAPON_MODEL_PATH` | `backend/models/yolov8s-oiv7.pt` | Primary Open Images V7 weights file. |
 | `WEAPON_CONFIDENCE` | `0.25` | Primary model confidence threshold. |
+| `WEAPON_SUPPLEMENT_PATH` | `models/yolov8s.pt` | Optional COCO model used alongside the primary model for the `knife` class. Not a firearm model. |
+| `WEAPON_SUPPLEMENT_MIN_CONFIDENCE` | `0.35` | Floor for supplemental knife predictions; a higher configured detection threshold still applies. |
 | `WEAPON_IMGSZ` | `640` | Weapon-model inference size in pixels. |
 
 Admin-only runtime settings in **Settings → Recognition & processing**:
@@ -57,17 +65,33 @@ Admin-only runtime settings in **Settings → Recognition & processing**:
 | `weapon_detection_enabled` | `true` | Enable weapon-class detection. |
 | `weapon_confidence` | `0.25` | Confidence threshold, range 0.05–0.95. |
 | `weapon_classes` | `knife, kitchen knife, dagger, sword, axe, handgun, rifle, shotgun, weapon` | Default classes; opt-in tools are scissors, baseball bat, hammer, chainsaw, and bow and arrow. |
-| `weapon_frame_interval` | `3` | Run the weapon model on every third analysed frame. |
-| `weapon_min_hits` | `2` | Confirm after this many hits. |
+| `weapon_frame_interval` | `2` | Offer every second processed frame when scanning. A new candidate requests a follow-up without waiting for the full interval. Explicitly saved intervals are retained. |
+| `weapon_min_hits` | `2` | Confirm after this many actual observations (2–10); a single frame does not save a live alert. |
 | `weapon_alert_cooldown_seconds` | `30` | Per-camera, per-family cooldown. |
 
-### Why this model and 640 px
+### December 3: angle coverage with the existing weights
+
+The primary detector still sees the original frame. When the `knife` class and its COCO supplement are available, the supplement sees the image turned 180° instead of repeating the upright view. Its boxes are mapped back to the original image. There is no third model pass, no change to face recognition or confidence thresholds, and no retraining on the evaluation set. Other enabled classes benefit from earlier frame sampling, not a new class-specific model.
+
+On 48 labelled positive photos and 48 negative-control photos, evaluated both as supplied and after a 90° image rotation, the results were:
+
+| Measure | Previous upright supplement | Half-turn supplement |
+| --- | ---: | ---: |
+| Annotated boxes with a matching location, original photos (IoU ≥ 0.5) | 59/108 | 59/108 |
+| Annotated boxes with a matching location, rotated photos | 32/108 | 36/108 |
+| Positive photos with a localized box, original / rotated | 31/48 · 15/48 | 30/48 · 16/48 |
+| Negative views with a prediction, original / rotated | 0/48 · 2/48 | 0/48 · 0/48 |
+| Warm total detector time, CPU median / p95 | 374 / 505 ms | 373 / 523 ms |
+
+The gain is modest. It improved annotation coverage in rotated photos, not the total number of positive photo views with a localization. Each annotation is matched to its best overlapping prediction; this is **not** one-to-one average precision, and paired rotations are not independent photos. The model still missed most rotated targets. These numbers do not measure arbitrary physical viewpoints, edge-on objects, blur, occlusion, or performance on your camera. The latency gains in the live replay come from the camera pipeline, not from a faster neural network. See [aggregate results](evidence/weapon_orientation_2026-12-03.json) and the [angle benchmark](../scripts/weapon_orientation_eval.py). Use its `--cache` option with a cache prepared by `scripts/weapon_eval.py fetch`.
+
+### Historical primary-model baseline: why 640 px
 
 YOLOv8s-oiv7 is used instead of the nano Open Images V7 model because at confidence **0.25** the nano model raised alerts on only **69/323 (21.4%)** positive images, while the `s` model is the measured release choice. The default **640 px** input is the speed/coverage choice for the CPU pipeline: weapon-stage latency is a median **114.5 ms** and p95 **172.1 ms** per image at 640 px. At 960 px the median is **205.5 ms** with no gain in the measured set, so the larger input costs more without improving this evaluation.
 
-### Measured performance at the default threshold
+### Historical primary-model performance at the default threshold
 
-The evaluation used Open Images V7 validation photographs: **323** positive images with a human-drawn weapon box and **600** images labelled with no weapon. These are close-up photographs, not CCTV. All rows below use confidence **0.25** and 640 px unless noted. Full reports: [640 px text](evidence/weapon_model_eval_640.txt), [640 px JSON](evidence/weapon_model_eval_640.json), and [960 px comparison](evidence/weapon_model_eval_960.txt).
+The evaluation used Open Images V7 validation photographs: **323** positive images with a human-drawn weapon box and **600** images not annotated as containing a weapon. These are photo results for the **primary model alone**: the percentages below are not end-to-end camera accuracy, and the latency excludes the supplemental model, camera capture, and display. All rows use confidence **0.25** and 640 px unless noted. Full reports: [640 px text](evidence/weapon_model_eval_640.txt), [640 px JSON](evidence/weapon_model_eval_640.json), and [960 px comparison](evidence/weapon_model_eval_960.txt).
 
 | View | Result |
 | --- | --- |

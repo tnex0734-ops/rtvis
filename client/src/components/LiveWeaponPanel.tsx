@@ -32,7 +32,8 @@ export function LiveWeaponPanel({ view, active, cameraId }: { view: ViewerState 
       <div className="space-y-2 border-t border-ink-700 px-4 py-3 text-[13px]">
         {labels.length > 0 && <div role="status" className="rounded-md border border-warn-400/35 bg-warn-400/8 px-3 py-2 text-ink-100">
           <p className="flex items-center gap-2 font-semibold"><ShieldAlert aria-hidden className="size-4 shrink-0 text-warn-400" />{labels.map((label) => `Possible ${label}`).join(" · ")}</p>
-          <p className="mt-1 text-ink-300">Check the orange box on the picture. This is an object detection, not a judgment about a person.</p>
+          <p className="mt-1 text-ink-300">{hits.some((d) => !d.confirmed) ? "A dashed box marks an initial match. The camera checks another frame before saving an alert." : "The object matched across frames. Review the image before taking any action."}</p>
+          <p className="mt-1 text-ink-300">An object detection is not a judgment about a person.</p>
         </div>}
         {(labels.length === 0 || warning) && <p className="text-ink-300">{hint}</p>}
         {stage && stage.alerts > 0 && <p className="text-ink-300">{stage.alerts} {stage.alerts === 1 ? "alert" : "alerts"} saved in this camera run.</p>}

@@ -163,6 +163,11 @@ class BrowserRelaySource(FrameSource):
     def open(self) -> None:
         return None
 
+    def wake(self) -> None:
+        """Wake readers which are waiting for a frame without consuming one."""
+        with self._cond:
+            self._cond.notify_all()
+
     def push(self, jpeg: bytes) -> bool:
         frame = decode_image(jpeg)
         if frame is None:
@@ -174,14 +179,56 @@ class BrowserRelaySource(FrameSource):
             self._cond.notify_all()
         return True
 
-    def read(self) -> tuple[str, np.ndarray | None]:
+    def wait_latest(
+        self,
+        after_seq: int,
+        timeout: float | None = None,
+        *,
+        not_before: float | None = None,
+        stop_event: threading.Event | None = None,
+    ) -> tuple[int, np.ndarray] | None:
+        """Wait for the newest decoded frame after ``after_seq``.
+
+        The cursor belongs to the caller, so the face loop and a browser weapon
+        listener can consume the same bounded latest-frame slot independently.
+        ``not_before`` lets a listener sleep on this condition until its cadence
+        is due while still returning the newest frame, rather than polling or
+        accumulating a queue. The condition is released before returning so
+        callers never hold the source lock during resize or inference admission.
+        """
+        deadline = None if timeout is None else time.monotonic() + max(0.0, timeout)
         with self._cond:
-            if self._seq == self._read_seq:
-                self._cond.wait(timeout=1.0)
-            if self._seq == self._read_seq or self._frame is None:
-                return "wait", None
-            self._read_seq = self._seq
-            return "ok", self._frame
+            while True:
+                if stop_event is not None and stop_event.is_set():
+                    return None
+                now = time.monotonic()
+                if self._seq > after_seq and (not_before is None or now >= not_before):
+                    assert self._frame is not None
+                    return self._seq, self._frame
+                wait_for: float | None = None
+                if deadline is not None:
+                    wait_for = max(0.0, deadline - now)
+                if not_before is not None:
+                    due_in = max(0.0, not_before - now)
+                    wait_for = due_in if wait_for is None else min(wait_for, due_in)
+                if wait_for == 0.0:
+                    return None
+                self._cond.wait(wait_for)
+                if deadline is not None and time.monotonic() >= deadline:
+                    return None
+
+    def read(self) -> tuple[str, np.ndarray | None]:
+        result = self.wait_latest(self._read_seq, timeout=1.0)
+        if result is None:
+            return "wait", None
+        seq, frame = result
+        self._read_seq = seq
+        return "ok", frame
+
+    def close(self) -> None:
+        # Browser frames are owned by the relay and need no decoder release, but
+        # close must wake a listener so the worker can join it before replacement.
+        self.wake()
 
 
 class DemoSource(FrameSource):

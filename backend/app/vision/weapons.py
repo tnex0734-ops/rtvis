@@ -105,6 +105,55 @@ def catalogue_payload() -> list[dict[str, Any]]:
     ]
 
 
+def _frame_dimensions(frame_shape: tuple[int, ...] | None) -> tuple[int, int] | None:
+    if frame_shape is None or len(frame_shape) < 2:
+        return None
+    return int(frame_shape[1]), int(frame_shape[0])
+
+
+def _clip_bbox(
+    bbox: tuple[float, float, float, float], width: int, height: int
+) -> tuple[float, float, float, float] | None:
+    """Clip a model box to the actual frame and reject degenerate boxes."""
+    x1, y1, x2, y2 = bbox
+    clipped = (
+        max(0.0, min(float(width), float(x1))),
+        max(0.0, min(float(height), float(y1))),
+        max(0.0, min(float(width), float(x2))),
+        max(0.0, min(float(height), float(y2))),
+    )
+    return clipped if clipped[2] > clipped[0] and clipped[3] > clipped[1] else None
+
+
+def _inverse_rotate_ccw_box(
+    bbox: tuple[float, float, float, float], width: int, height: int
+) -> tuple[float, float, float, float]:
+    """Map a box from ``np.rot90(frame, 1)`` coordinates back to the source frame."""
+    x1, y1, x2, y2 = bbox
+    return (float(width) - y2, x1, float(width) - y1, x2)
+
+
+def _inverse_rotate_180_box(
+    bbox: tuple[float, float, float, float], width: int, height: int
+) -> tuple[float, float, float, float]:
+    """Map a box from a 180-degree rotated frame back to source coordinates."""
+    x1, y1, x2, y2 = bbox
+    return (float(width) - x2, float(height) - y2, float(width) - x1, float(height) - y1)
+
+
+def _nms_detections(detections: list[Detection], iou_threshold: float = 0.45) -> list[Detection]:
+    """Suppress only overlapping boxes of the same output label, retaining every object."""
+    kept: list[Detection] = []
+    for detection in sorted(detections, key=lambda item: item.confidence, reverse=True):
+        if any(
+            detection.class_name == previous.class_name and iou(detection.bbox, previous.bbox) >= iou_threshold
+            for previous in kept
+        ):
+            continue
+        kept.append(detection)
+    return kept
+
+
 # --------------------------------------------------------------------------- detector
 
 
@@ -125,6 +174,7 @@ class WeaponDetector:
         source: str = "oiv7",
         supplement_weights: Path | None = None,
         supplement_min_conf: float = 0.35,
+        supplement_orientation: str = "rotate_180",
     ) -> None:
         from .detector import VisionUnavailable
 
@@ -160,6 +210,9 @@ class WeaponDetector:
         self.id_to_key = {v: k for k, v in self.key_to_id.items()}
         self.supplement_model_name: str | None = None
         self.supplement_min_conf = supplement_min_conf
+        if supplement_orientation not in {"none", "rotate_ccw", "rotate_180"}:
+            raise ValueError("supplement_orientation must be 'none', 'rotate_ccw' or 'rotate_180'")
+        self.supplement_orientation = supplement_orientation
         self._supplement_model = None
         self._supplement_knife_id: int | None = None
         if source == "oiv7" and supplement_weights is not None and supplement_weights.exists():
@@ -192,7 +245,8 @@ class WeaponDetector:
         run_supplement = (
             self._supplement_model is not None
             and self._supplement_knife_id is not None
-            and bool(requested & {"knife", "kitchen knife"})
+            # COCO has only a generic knife class. It must never be relabelled as kitchen knife.
+            and "knife" in requested
         )
         if not ids and not run_supplement:
             return [], 0.0
@@ -205,19 +259,34 @@ class WeaponDetector:
                     )
             else:
                 results = None
-            found = self._parse(results)
+            found = self._parse(results, frame.shape)
             if run_supplement and self._supplement_model is not None and self._supplement_knife_id is not None:
                 sup_conf = max(confidence, self.supplement_min_conf)
+                supplement_frame = frame
+                inverse_box = None
+                if self.supplement_orientation in {"rotate_ccw", "rotate_180"}:
+                    # np.rot90 is deliberately materialised: Ultralytics/PyTorch does not accept
+                    # the negative strides returned by a view; 180 degrees keeps the source shape.
+                    turns = 1 if self.supplement_orientation == "rotate_ccw" else 2
+                    supplement_frame = np.ascontiguousarray(np.rot90(frame, turns))
+                    height, width = frame.shape[:2]
+                    if self.supplement_orientation == "rotate_ccw":
+                        inverse_box = lambda box: _inverse_rotate_ccw_box(box, width, height)
+                    else:
+                        inverse_box = lambda box: _inverse_rotate_180_box(box, width, height)
                 with cpu_inference_context(self.device):
                     sup_results = self._supplement_model.predict(
-                        frame,
+                        supplement_frame,
                         conf=sup_conf,
                         classes=[self._supplement_knife_id],
                         imgsz=self.imgsz,
                         device=self.device,
                         verbose=False,
                     )
-                _merge_knife_detections(found, self._parse_supplement(sup_results))
+                _merge_knife_detections(
+                    found,
+                    self._parse_supplement(sup_results, frame.shape, inverse_box=inverse_box),
+                )
         elapsed = (time.perf_counter() - started) * 1000
         return found, elapsed
 
@@ -236,20 +305,36 @@ class WeaponDetector:
             for box, score, class_id in zip(xyxy, conf, cls)
         ]
 
-    def _parse(self, results) -> list[Detection]:
+    def _parse(self, results, frame_shape: tuple[int, ...] | None = None) -> list[Detection]:
         found: list[Detection] = []
+        dimensions = _frame_dimensions(frame_shape)
         for class_id, score, bbox in self._iter_boxes(results):
             key = self.id_to_key.get(class_id)
             if key is not None:
-                found.append(Detection(key, score, bbox))
+                clipped = _clip_bbox(bbox, *dimensions) if dimensions else bbox
+                if clipped is not None:
+                    found.append(Detection(key, score, clipped))
         return found
 
-    def _parse_supplement(self, results) -> list[Detection]:
-        return [
-            Detection("knife", score, bbox)
-            for class_id, score, bbox in self._iter_boxes(results)
-            if class_id == self._supplement_knife_id
-        ]
+    def _parse_supplement(
+        self,
+        results,
+        frame_shape: tuple[int, ...] | None = None,
+        *,
+        inverse_box=None,
+    ) -> list[Detection]:
+        dimensions = _frame_dimensions(frame_shape)
+        found: list[Detection] = []
+        for class_id, score, bbox in self._iter_boxes(results):
+            # Keep the supplement strictly knife-only even if a caller supplies a model with
+            # unexpected class output. This also keeps class filtering independent of merge logic.
+            if class_id != self._supplement_knife_id:
+                continue
+            mapped = inverse_box(bbox) if inverse_box is not None else bbox
+            clipped = _clip_bbox(mapped, *dimensions) if dimensions else mapped
+            if clipped is not None:
+                found.append(Detection("knife", score, clipped))
+        return _nms_detections(found)
 
 
 # --------------------------------------------------------------------------- alert logic
@@ -325,10 +410,32 @@ class WeaponAlert:
     extra: dict[str, Any] = field(default_factory=dict)
 
 
+def _knife_pivot(previous: WeaponCandidate, detection: Detection) -> bool:
+    """Narrow fallback for an isolated knife turning around nearly the same centre.
+
+    Long, thin axis-aligned boxes can overlap very little after a turn. Require a
+    crossed axis, intersecting boxes, similar lengths and a small centre shift. No
+    extrapolation on a miss, no generic-label promotion, no merging across tools.
+    """
+    if previous.misses or {previous.class_name, detection.class_name} - {"knife", "kitchen knife"}:
+        return False
+    a, b = previous.bbox, detection.bbox
+    aw, ah = a[2] - a[0], a[3] - a[1]
+    bw, bh = b[2] - b[0], b[3] - b[1]
+    if min(aw, ah, bw, bh) <= 0 or (aw >= ah) == (bw >= bh) or iou(a, b) <= 0:
+        return False
+    shorter_length = min(max(aw, ah), max(bw, bh))
+    if shorter_length < 0.7 * max(aw, ah, bw, bh) or max(min(aw, ah), min(bw, bh)) > 0.5 * shorter_length:
+        return False
+    dx = (a[0] + a[2] - b[0] - b[2]) / 2
+    dy = (a[1] + a[3] - b[1] - b[3]) / 2
+    return dx * dx + dy * dy <= (0.15 * shorter_length) ** 2
+
+
 class WeaponTracker:
     """Confirm weapon-class detections across analysed frames before alerting.
 
-    * A candidate is matched to the previous analysed frame by IoU (same family or generic).
+    * Match by IoU (same family or generic); allow a tightly centred pivot for a lone knife.
     * It raises one alert once it was detected in ``min_hits`` analysed frames, allowing at
       most ``max_gap`` consecutive analysed frames without a detection in between.
     * After an alert, a new candidate of the same family on this camera is not alerted again
@@ -361,10 +468,17 @@ class WeaponTracker:
     ) -> list[WeaponAlert]:
         mono = self._clock()
         alerts: list[WeaponAlert] = []
-        for candidate in self.candidates.values():
+        for number, candidate in list(self.candidates.items()):
+            # Expire BEFORE looking for matches: a stream stall or a jump in the
+            # source timeline must not confirm a new appearance with an old hit.
+            age = (now - candidate.last_seen).total_seconds()
+            if mono - candidate.last_mono > ttl_seconds or not 0 <= age <= ttl_seconds:
+                del self.candidates[number]
+                continue
             candidate.seen_now = False
         # Greedy association, highest-confidence detections first.
         unmatched = set(self.candidates)
+        lone_pair = len(unmatched) == 1 and len(detections) == 1
         for detection in sorted(detections, key=lambda d: d.confidence, reverse=True):
             best, best_iou = None, iou_threshold
             for number in unmatched:
@@ -374,6 +488,10 @@ class WeaponTracker:
                 overlap = iou(candidate.bbox, detection.bbox)
                 if overlap >= best_iou:
                     best, best_iou = number, overlap
+                elif lone_pair and mono - candidate.last_mono <= 1.0 and (
+                    now - candidate.last_seen
+                ).total_seconds() <= 1.0 and _knife_pivot(candidate, detection):
+                    best = number
             if best is None:
                 number = self._next
                 self._next += 1

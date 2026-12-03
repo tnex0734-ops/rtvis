@@ -1,0 +1,29 @@
+PASS  isolated backend ready at http://127.0.0.1:51721 (temporary SQLite, loopback only)
+PASS: isolated authenticated session
+PASS: fresh install: no cameras before the user opens the camera page
+PASS  bundled knife photograph exists: data/samples/weapons/openimages_knife_4b00a3af.jpg
+PASS  ffmpeg is installed
+PASS  one-second looping fake camera MJPEG prepared (1.3 MB)
+PASS: UI creates/reuses exactly one personal camera
+PASS: worker stopped before UI click
+PASS: knife real browser frames processed: 2
+PASS: cold UI start showed Possible knife
+PASS: camera saved reviewable object-only alert with evidence
+PASS: review link visible
+PASS: knife camera stopped and browser tracks ended or detached
+PASS: knife no page or server errors
+PASS  bundled knife photograph exists: data/samples/weapons/openimages_negative_car_00d9efcc.jpg
+PASS  ffmpeg is installed
+PASS  one-second looping fake camera MJPEG prepared (0.4 MB)
+PASS: UI creates/reuses exactly one personal camera
+PASS: worker stopped before UI click
+PASS: car real browser frames processed: 12
+PASS: negative car control: no new alert over 12+ analyzed frames
+PASS: old advisory not shown during negative run
+PASS: car camera stopped and browser tracks ended or detached
+PASS: car no page or server errors
+PASS: photo analysis positive control
+PASS: photo analysis negative control
+PASS: sample video submitted
+PASS: completed video results include handgun, knife
+PASS: video results retain real-model review evidence
