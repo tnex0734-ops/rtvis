@@ -28,7 +28,13 @@ function WeaponStageChip({ weapon }: { weapon?: Camera["runtime"]["weapon"] }) {
     idle: "Weapon check: idle",
   };
   const tone = weapon.state === "ready" ? "signal" : weapon.state === "demo" || weapon.state === "reduced" ? "warn" : weapon.state === "unavailable" ? "fault" : "muted";
-  return <Badge tone={tone} title={weapon.message ?? undefined}>{labels[weapon.state] ?? `Weapon check: ${weapon.state}`}</Badge>;
+  const diagnostics = [
+    weapon.message,
+    weapon.last_inference_ms !== null ? `Last inference: ${Math.round(weapon.last_inference_ms)} ms` : null,
+    `Frames checked: ${weapon.frames_analysed}`,
+    `Frames dropped: ${weapon.frames_dropped}`,
+  ].filter(Boolean).join(" · ");
+  return <Badge tone={tone} title={diagnostics || undefined}>{labels[weapon.state] ?? `Weapon check: ${weapon.state}`}</Badge>;
 }
 
 function CameraControls({ camera, onChanged }: { camera: Camera; onChanged: () => void }) {
@@ -204,7 +210,7 @@ export default function LiveMonitoring() {
         steps={[
           { title: "Pick a camera", body: "Choose one from the list, then use Single or Grid view." },
           { title: "Start a stream", body: "Operators can press Start; viewers can watch but cannot control streams." },
-          { title: "Read the boxes", body: "Weapon-class alerts are red and say possible object, verify. DEMO cameras use scripted data." },
+          { title: "Read the boxes", body: "Weapon-class alerts are red and say possible object, verify. The bundled test clip runs real object detection; DEMO cameras use scripted data." },
           { title: "Stop when done", body: "Press Stop on the selected camera to end processing." },
         ]}
         tips={["Human review is required before acting on a weapon-class alert."]}
@@ -213,7 +219,7 @@ export default function LiveMonitoring() {
       <PageHeader
         eyebrow="Monitor"
         title="Live monitoring"
-        description="Frames are processed server-side by YOLOv8 + ByteTrack, with ArcFace matching for enrolled, authorized individuals. Admins can launch the bundled 15-second weapon test clip here; it uses the real detector."
+        description="Frames are processed server-side by YOLOv8 + ByteTrack, with ArcFace matching for enrolled, authorized individuals. Admins can launch a 15-second weapon-class test clip here. It checks visible objects, not threatening actions or intent."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {can("admin") && (
@@ -311,7 +317,10 @@ export default function LiveMonitoring() {
                   <span className="tabular">fps {meta?.fps?.toFixed(1) ?? "—"}</span>
                   <span className="tabular">latency {meta?.latency_ms !== null && meta?.latency_ms !== undefined ? `${Math.round(meta.latency_ms)} ms` : "—"}</span>
                         <span className="tabular">tracks {meta?.active_tracks ?? "—"}</span>
-                        <WeaponStageChip weapon={selected.runtime.weapon} />
+                  <WeaponStageChip weapon={selected.runtime.weapon} />
+                  {selected.runtime.weapon?.last_inference_ms !== null && selected.runtime.weapon?.last_inference_ms !== undefined && (
+                    <span className="tabular">weapon inference {Math.round(selected.runtime.weapon.last_inference_ms)} ms</span>
+                  )}
                   <span className="tabular">frames {fmt.int(meta?.frames_processed ?? selected.runtime.frames_processed)}</span>
                   <span className="tabular ml-auto">{meta ? fmt.time(meta.timestamp) : ""}</span>
                 </div>
