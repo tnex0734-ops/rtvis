@@ -135,8 +135,29 @@ export default function LiveMonitoring() {
   const [layout, setLayout] = useState<"single" | "grid">("single");
   const [view, setView] = useState<ViewerState | null>(null);
   const [eventId, setEventId] = useState<string | null>(null);
+  const [weaponSampleBusy, setWeaponSampleBusy] = useState(false);
+  const { can } = useAuth();
   const { runtimes, recent } = useEventStream();
   const cameras = useAsync((signal) => api.get<Camera[]>("/api/cameras", undefined, signal), [], 15000);
+
+  const runWeaponSample = async () => {
+    if (!can("admin") || weaponSampleBusy) return;
+    setWeaponSampleBusy(true);
+    try {
+      const camera = await api.post<Camera>("/api/analyze/sample", { key: "weapon-video" });
+      cameras.setData((previous) => [
+        camera,
+        ...(previous ?? []).filter((item) => item.id !== camera.id),
+      ]);
+      select(camera.id);
+      setLayout("single");
+      toast.success("Weapon test clip started. Watching for possible knife and handgun objects.");
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setWeaponSampleBusy(false);
+    }
+  };
   useBusMessages((m) => {
     if (m.type === "camera_status") cameras.setData((prev) => prev?.map((c) => (c.id === m.camera_id ? { ...c, runtime: { ...c.runtime, ...m.data } } : c)));
   });
@@ -192,15 +213,29 @@ export default function LiveMonitoring() {
       <PageHeader
         eyebrow="Monitor"
         title="Live monitoring"
-        description="Frames are processed server-side by YOLOv8 + ByteTrack, with ArcFace matching for enrolled, authorized individuals. Boxes, confidences and track IDs come straight from the pipeline."
+        description="Frames are processed server-side by YOLOv8 + ByteTrack, with ArcFace matching for enrolled, authorized individuals. Admins can launch the bundled 15-second weapon test clip here; it uses the real detector."
         actions={
-          <div className="flex rounded-md border border-ink-600 p-0.5" role="group" aria-label="Layout">
-            <Button size="sm" variant={layout === "single" ? "secondary" : "ghost"} icon={<SingleIcon className="size-3.5" />} onClick={() => setLayout("single")}>
-              Single
-            </Button>
-            <Button size="sm" variant={layout === "grid" ? "secondary" : "ghost"} icon={<Grid2x2 className="size-3.5" />} onClick={() => setLayout("grid")}>
-              Grid
-            </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {can("admin") && (
+              <Button
+                size="sm"
+                variant="primary"
+                icon={<Play className="size-3.5" />}
+                loading={weaponSampleBusy}
+                disabled={weaponSampleBusy}
+                onClick={() => void runWeaponSample()}
+              >
+                Run weapon sample
+              </Button>
+            )}
+            <div className="flex rounded-md border border-ink-600 p-0.5" role="group" aria-label="Layout">
+              <Button size="sm" variant={layout === "single" ? "secondary" : "ghost"} icon={<SingleIcon className="size-3.5" />} onClick={() => setLayout("single")}>
+                Single
+              </Button>
+              <Button size="sm" variant={layout === "grid" ? "secondary" : "ghost"} icon={<Grid2x2 className="size-3.5" />} onClick={() => setLayout("grid")}>
+                Grid
+              </Button>
+            </div>
           </div>
         }
       />
@@ -240,7 +275,7 @@ export default function LiveMonitoring() {
                     <span className="truncate text-[12.5px] text-ink-300">{c.name}</span>
                     <span className="flex items-center gap-1.5 text-[11.5px] text-ink-400">
                       {SOURCE_LABELS[c.source_type]}
-                      {c.is_demo && <ModeBadge mode="demo" />}
+                      {c.is_demo && <ModeBadge mode="demo" />}{c.name.startsWith("Sample:") && <Badge tone="warn">TEST CLIP</Badge>}
                       <WeaponStageChip weapon={c.runtime.weapon} />
                     </span>
                   </button>
